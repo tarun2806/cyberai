@@ -73,7 +73,7 @@ serviceAccountKey.json
 *.sqlite
 *.sqlite3
 *.log
-logs/
+/logs/
 
 # Raw Datasets (too large for GitHub — 6.7 GB)
 data/
