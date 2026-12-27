@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            width: 300px;
+            padding: 16px;
+            background-color: #0a0e17;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        h1 {
+            font-size: 18px;
+            margin-top: 0;
+            color: #00f2ff;
+        }
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            background-color: #00ff9d;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ff9d;
+        }
+        .stats {
+            font-size: 12px;
+            color: #ccc;
+        }
+        button {
+            width: 100%;
+            padding: 8px;
+            background: rgba(0, 242, 255, 0.1);
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            color: #00f2ff;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: rgba(0, 242, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <h1>ThreatForge Sentinel</h1>
+    
+    <div class="status">
+        <div class="dot"></div>
+        <div>
+            <div style="font-weight: bold;">System Active</div>
+            <div style="font-size: 12px; opacity: 0.7;">Protection Enabled</div>
+        </div>
+    </div>
+
+    <div class="stats">
+        <p>• Phishing Scanner: <strong>Active</strong></p>
+        <p>• Download Guard: <strong>Active</strong></p>
+        <p>• Backend: <strong>Connected</strong></p>
+    </div>
+
+    <button id="dashboardBtn">Open Dashboard</button>
+
+    <script src="popup.js"></script>
+</body>
+</html>

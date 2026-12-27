@@ -1,0 +1,42 @@
+# OS & Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.vercel
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+backend/serviceAccountKey.json
+backend/*firebase-adminsdk*.json
+backend/users.json
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
