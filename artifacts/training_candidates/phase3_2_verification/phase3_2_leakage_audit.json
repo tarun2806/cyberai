@@ -1,0 +1,23 @@
+{
+  "generated_utc": "2026-12-27T18:39:10.751127+00:00",
+  "phishing_url": {
+    "split_strategy": "domain_grouped_70_15_15",
+    "cross_split_url_leak": 0,
+    "cross_split_host_leak": 0,
+    "external_urlset_2013_used_in_training": false,
+    "is_https_removed_in_fe23": true,
+    "status": "PASS"
+  },
+  "network_cicids": {
+    "multi_year_external_test_untouched_during_fit": true,
+    "note": "Multi-year 2018 holdout test (40%) was never seen during training, validation, or threshold selection; however, it comes from the SAME 2018 capture days (random stratified split within 2018), so it measures within-year held-out generalization, NOT unseen-day generalization.",
+    "status": "PASS_WITH_DISCLOSURE"
+  },
+  "malware_pe": {
+    "direction": "EMBER_2017_train -> EMBER_2018_test",
+    "sha256_overlap": 0,
+    "unlabeled_minus1_excluded": true,
+    "thresholds_val_only": true,
+    "status": "PASS"
+  }
+}

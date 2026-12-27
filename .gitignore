@@ -77,3 +77,6 @@ serviceAccountKey.json
 
 # Raw Datasets (too large for GitHub — 6.7 GB)
 data/
+
+# Research Candidate Model Binaries (too large for GitHub; scripts & manifests are tracked)
+artifacts/training_candidates/**/*.joblib

@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-28T00:15:00+00:00",
+  "status": "PHASE 3.4 COMPLETE — INTEGRATION PLAN READY",
+  "blockers": [
+    {
+      "id": "BLK-PHISH-001",
+      "module": "phishing_url",
+      "severity": "HIGH",
+      "root_cause": "Scheme population mismatch: PhiUSIIL 100% scheme-present vs urlset_legacy_2013 99.99% scheme-less.",
+      "evidence": "core8_lightgbm ext_fpr=0.5495 even at val_target_fpr=0.1%; fe23_no_https ext_fpr=1.0000.",
+      "resolution": "Acquire modern mixed scheme-present & scheme-less URL datasets; keep scheme-less URLs blocked.",
+      "status": "DOCUMENTED_UNRESOLVED"
+    },
+    {
+      "id": "BLK-EMAIL-001",
+      "module": "phishing_email",
+      "severity": "HIGH",
+      "root_cause": "enron_spam_data.csv is 1999-2005 spam vs ham; emails.csv is unlabeled.",
+      "evidence": "No genuine targeted phishing email labels exist in data/.",
+      "resolution": "Acquire Nazario or modern phishing email corpus before replacing phishing_email_logistic_v2.pkl.",
+      "status": "DOCUMENTED_UNRESOLVED"
+    },
+    {
+      "id": "BLK-NET-001",
+      "module": "network_cicids",
+      "severity": "HIGH",
+      "root_cause": "77-feat CICIDS contract vs 78-feat production scaler (67 exact, 9 renamed, 1 added protocol, 2 unavailable).",
+      "evidence": "network_schema_mapping.json; fwd_header_length.1 is an upstream duplicate; destination_port is droppable/derivable.",
+      "resolution": "Adopt versioned schema contract and verify live sensor unit parity before model swap.",
+      "status": "PARTIALLY_RESOLVED"
+    },
+    {
+      "id": "BLK-NET-002",
+      "module": "network_cicids",
+      "severity": "CRITICAL",
+      "root_cause": "Silent zero-fill of missing network features in backend/app/agents/network_agent.py:57.",
+      "evidence": "ordered_feats = {k: features_dict['features'].get(k, 0) for k in expected_cols}",
+      "resolution": "Implement proposed fail-closed validation policy in a separate approved PR.",
+      "status": "PROPOSAL_READY"
+    },
+    {
+      "id": "BLK-MAL-001",
+      "module": "malware_pe",
+      "severity": "MEDIUM",
+      "root_cause": "3.66% external FPR on 2018 PE test projects ~3,660 false alerts per 100,000 benign files.",
+      "evidence": "malware_robustness_results.json (XGBoost @ thr=0.9028: FPR=0.0366, Recall=0.8079).",
+      "resolution": "Keep alert-only/human-review policy; block automated quarantine; run benign-heavy replay test.",
+      "status": "PARTIALLY_RESOLVED"
+    },
+    {
+      "id": "BLK-MAL-002",
+      "module": "malware_non_pe",
+      "severity": "MEDIUM",
+      "root_cause": "Zero non-PE datasets acquired (PDF/Office/scripts/archives/APK/ELF).",
+      "evidence": "data/malware/{pdf,office,images,archives,scripts,android,linux} are empty.",
+      "resolution": "Acquire format-specific datasets; never route non-PE files into EMBER PE model.",
+      "status": "DOCUMENTED_UNRESOLVED"
+    }
+  ]
+}

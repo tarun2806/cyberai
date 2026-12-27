@@ -4,6 +4,11 @@ from .base_agent import BaseAgent
 from ..model_loader import ModelLoader
 from ..core.temporal_engine import TemporalEngine
 from ..core.port_scan_detector import PortScanDetector
+from ..core.network_feature_validator import (
+    NETWORK_FEATURE_CONTRACT_VERSION,
+    NetworkFeatureValidationError,
+    validate_network_features,
+)
 
 class NetworkAgent(BaseAgent):
     def __init__(self, temporal_engine=None):
@@ -52,21 +57,85 @@ class NetworkAgent(BaseAgent):
                 "explanation_reason": "MODEL_FAILURE_FALLBACK"
             }
 
-        # 1. Primary Statistical Anomaly
-        expected_cols = scaler.feature_names_in_ if hasattr(scaler, 'feature_names_in_') else list(features_dict['features'].keys())
-        ordered_feats = {k: features_dict['features'].get(k, 0) for k in expected_cols}
-        feat_df = pd.DataFrame([ordered_feats])
-        
+        # 1. Strict fail-closed feature validation (never silently zero-fill missing telemetry)
+        raw_input_features = features_dict.get('features') if isinstance(features_dict, dict) else None
+        expected_cols = (
+            list(scaler.feature_names_in_)
+            if hasattr(scaler, 'feature_names_in_')
+            else []
+        )
+        if not expected_cols:
+            return {
+                "status": "invalid_input",
+                "prediction": None,
+                "risk_score": None,
+                "threat_score": None,
+                "zeroday_score": None,
+                "source_ip": features_dict.get('source_ip', 'unknown') if isinstance(features_dict, dict) else 'unknown',
+                "confidence": 0.0,
+                "validation_errors": {
+                    "error": "network_feature_contract_unavailable",
+                    "message": "Production scaler does not expose feature_names_in_ contract.",
+                    "feature_contract_version": NETWORK_FEATURE_CONTRACT_VERSION,
+                },
+                "model_version": network_model_name,
+                "feature_contract_version": NETWORK_FEATURE_CONTRACT_VERSION,
+            }
+
+        try:
+            ordered_feats = validate_network_features(raw_input_features, expected_cols)
+        except NetworkFeatureValidationError as exc:
+            self.logger.warning(
+                "[Fail-Closed] Network feature contract violation: missing=%d unexpected=%d invalid=%d",
+                len(exc.missing_features),
+                len(exc.unexpected_features),
+                len(exc.invalid_values),
+            )
+            return {
+                "status": "invalid_input",
+                "prediction": None,
+                "risk_score": None,
+                "threat_score": None,
+                "zeroday_score": None,
+                "source_ip": features_dict.get('source_ip', 'unknown') if isinstance(features_dict, dict) else 'unknown',
+                "confidence": 0.0,
+                "validation_errors": exc.to_dict(),
+                "model_version": network_model_name,
+                "feature_contract_version": NETWORK_FEATURE_CONTRACT_VERSION,
+            }
+
+        feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
         scaled = scaler.transform(feat_df)
         raw_score = float(model.decision_function(scaled)[0])
         stat_threat = float(1.0 / (1.0 + np.exp(raw_score * 5)))
 
-        # Zero-Day Evaluation
+        # Zero-Day Evaluation (strict validation against zero-day scaler contract too)
         zeroday_score = 0.0
         if zd_model and zd_scaler:
-            zd_expected = zd_scaler.feature_names_in_ if hasattr(zd_scaler, 'feature_names_in_') else list(features_dict['features'].keys())
-            zd_feats = {k: features_dict['features'].get(k, 0) for k in zd_expected}
-            zd_df = pd.DataFrame([zd_feats])
+            zd_expected = (
+                list(zd_scaler.feature_names_in_)
+                if hasattr(zd_scaler, 'feature_names_in_')
+                else expected_cols
+            )
+            try:
+                zd_feats = validate_network_features(raw_input_features, zd_expected)
+            except NetworkFeatureValidationError as exc:
+                self.logger.warning(
+                    "[Fail-Closed] Zero-day network feature contract violation: %s", exc.message
+                )
+                return {
+                    "status": "invalid_input",
+                    "prediction": None,
+                    "risk_score": None,
+                    "threat_score": None,
+                    "zeroday_score": None,
+                    "source_ip": features_dict.get('source_ip', 'unknown'),
+                    "confidence": 0.0,
+                    "validation_errors": exc.to_dict(),
+                    "model_version": network_model_name,
+                    "feature_contract_version": NETWORK_FEATURE_CONTRACT_VERSION,
+                }
+            zd_df = pd.DataFrame([zd_feats], columns=zd_expected)
             zd_scaled = zd_scaler.transform(zd_df)
             zd_raw = float(zd_model.decision_function(zd_scaled)[0])
             zeroday_score = float(1.0 / (1.0 + np.exp(zd_raw * 5)))
@@ -97,6 +166,8 @@ class NetworkAgent(BaseAgent):
 
     def act(self, decision: dict) -> dict:
         """Autonomous Response: Firewall rule updates and IP blocking."""
+        if decision.get("status") == "invalid_input" or decision.get("threat_score") is None:
+            return {"action": "NO_ACTION_INVALID_INPUT", "target": decision.get("source_ip")}
         threat = decision.get("threat_score", 0)
         action = "ALLOW"
         

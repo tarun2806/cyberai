@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-27T18:21:43.436720+00:00",
+  "git_branch": "main",
+  "git_head": "60777b9ad358ccedd8720264fab3727b25166dc7",
+  "seed": 42,
+  "status": "TRAINING PARTIALLY COMPLETE \u2014 SOME MODULES BLOCKED",
+  "production_artifacts_modified": false,
+  "modules": {
+    "phishing_url": {
+      "best_compat": "core8/lightgbm",
+      "best_research": "fe24/xgboost",
+      "results_file": "artifacts/training_candidates/phishing_url/phishing_url_results.json",
+      "total_seconds": 29.38
+    },
+    "phishing_email_spam": {
+      "label": "ENRON SPAM/HAM BASELINE \u2014 NOT A PHISHING DETECTOR",
+      "best": "tfidf_linear_svm_calibrated",
+      "results_file": "artifacts/training_candidates/phishing_email_spam/enron_spam_results.json"
+    },
+    "malware_pe": {
+      "best_auc": "lightgbm",
+      "best_f1": "xgboost",
+      "results_file": "artifacts/training_candidates/malware_pe/malware_pe_results.json",
+      "total_seconds": 357.85
+    },
+    "network_cicids": {
+      "best_xyear_auc": "random_forest",
+      "best_xyear_f1": "lightgbm",
+      "results_file": "artifacts/training_candidates/network_cicids/network_cicids77_results.json",
+      "total_seconds": 116.69
+    },
+    "network_ctu13": {
+      "status": "SKIPPED_OPTIONAL_BENCHMARK_ONLY",
+      "reason": "Incompatible 9-feature schema (0/78); 95.61% background traffic."
+    }
+  }
+}

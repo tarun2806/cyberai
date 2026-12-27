@@ -1,0 +1,636 @@
+{
+  "generated_utc": "2026-12-27T18:30:43.560662+00:00",
+  "seed": 42,
+  "runtime_seconds": 205.24,
+  "top_15_shifted_features_ks": {
+    "Fwd IAT Min": {
+      "ks_stat": 0.3566,
+      "med_2017": 3.0,
+      "med_2018": 51.0
+    },
+    "Fwd Packet Length Min": {
+      "ks_stat": 0.3514,
+      "med_2017": 6.0,
+      "med_2018": 0.0
+    },
+    "Packet Length Min": {
+      "ks_stat": 0.3433,
+      "med_2017": 6.0,
+      "med_2018": 0.0
+    },
+    "Fwd IAT Total": {
+      "ks_stat": 0.3194,
+      "med_2017": 97.0,
+      "med_2018": 81201.0
+    },
+    "Fwd IAT Max": {
+      "ks_stat": 0.3151,
+      "med_2017": 93.0,
+      "med_2018": 61806.0
+    },
+    "Fwd IAT Mean": {
+      "ks_stat": 0.3116,
+      "med_2017": 82.0,
+      "med_2018": 32550.5
+    },
+    "Fwd Seg Size Min": {
+      "ks_stat": 0.3075,
+      "med_2017": 20.0,
+      "med_2018": 20.0
+    },
+    "Bwd Packet Length Min": {
+      "ks_stat": 0.3066,
+      "med_2017": 6.0,
+      "med_2018": 0.0
+    },
+    "Fwd Packet Length Std": {
+      "ks_stat": 0.283,
+      "med_2017": 0.0,
+      "med_2018": 48.5
+    },
+    "Flow IAT Min": {
+      "ks_stat": 0.2806,
+      "med_2017": 4.0,
+      "med_2018": 27.0
+    },
+    "Bwd Header Length": {
+      "ks_stat": 0.2786,
+      "med_2017": 40.0,
+      "med_2018": 40.0
+    },
+    "RST Flag Count": {
+      "ks_stat": 0.2631,
+      "med_2017": 0.0,
+      "med_2018": 0.0
+    },
+    "ECE Flag Count": {
+      "ks_stat": 0.2631,
+      "med_2017": 0.0,
+      "med_2018": 0.0
+    },
+    "Bwd IAT Min": {
+      "ks_stat": 0.2618,
+      "med_2017": 3.0,
+      "med_2018": 1.0
+    },
+    "Bwd Packet Length Std": {
+      "ks_stat": 0.2497,
+      "med_2017": 0.0,
+      "med_2018": 74.668
+    }
+  },
+  "tcp_window_shift": {
+    "Init Fwd Win Bytes": {
+      "ks_stat": 0.2487,
+      "med_2017": 229.0,
+      "med_2018": 8192.0
+    },
+    "Init Bwd Win Bytes": {
+      "ks_stat": 0.1993,
+      "med_2017": -1.0,
+      "med_2018": 149.0
+    }
+  },
+  "ablations_2017_to_2018": {
+    "base_77": {
+      "feature_count": 77,
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_ablation_base_77_lgbm.joblib",
+      "model_sha256": "9d9db9ca6890cddeaafffeab6cb44b653f05ce7dfabf60970dcebcbcef6136c8",
+      "val_2017": {
+        "threshold": 0.5,
+        "precision": 0.99107,
+        "recall": 0.99876,
+        "f1": 0.9949,
+        "roc_auc": 0.99996,
+        "pr_auc": 0.99962,
+        "fpr": 0.00124,
+        "fnr": 0.00124,
+        "missed_attack_pct": 0.12,
+        "confusion_matrix": [
+          [
+            140498,
+            174
+          ],
+          [
+            24,
+            19304
+          ]
+        ]
+      },
+      "ext_2018_test_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.64233,
+        "recall": 0.01457,
+        "f1": 0.0285,
+        "roc_auc": 0.7031,
+        "pr_auc": 0.42557,
+        "fpr": 0.002,
+        "fnr": 0.98543,
+        "missed_attack_pct": 98.54,
+        "confusion_matrix": [
+          [
+            384465,
+            769
+          ],
+          [
+            93385,
+            1381
+          ]
+        ]
+      },
+      "ext_2018_test_thr_val_fpr1pct": {
+        "threshold": 0.004636,
+        "precision": 0.47512,
+        "recall": 0.26644,
+        "f1": 0.34141,
+        "roc_auc": 0.7031,
+        "pr_auc": 0.42557,
+        "fpr": 0.07241,
+        "fnr": 0.73356,
+        "missed_attack_pct": 73.36,
+        "confusion_matrix": [
+          [
+            357341,
+            27893
+          ],
+          [
+            69517,
+            25249
+          ]
+        ]
+      }
+    },
+    "no_tcp_win_75": {
+      "feature_count": 75,
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_ablation_no_tcp_win_75_lgbm.joblib",
+      "model_sha256": "ba62124205904d0269474251845c892d46a3d38adbefdb4cfda38ab6716a0b90",
+      "val_2017": {
+        "threshold": 0.5,
+        "precision": 0.98655,
+        "recall": 0.99462,
+        "f1": 0.99057,
+        "roc_auc": 0.99982,
+        "pr_auc": 0.99909,
+        "fpr": 0.00186,
+        "fnr": 0.00538,
+        "missed_attack_pct": 0.54,
+        "confusion_matrix": [
+          [
+            140410,
+            262
+          ],
+          [
+            104,
+            19224
+          ]
+        ]
+      },
+      "ext_2018_test_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.86376,
+        "recall": 0.02261,
+        "f1": 0.04407,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.00088,
+        "fnr": 0.97739,
+        "missed_attack_pct": 97.74,
+        "confusion_matrix": [
+          [
+            384896,
+            338
+          ],
+          [
+            92623,
+            2143
+          ]
+        ]
+      },
+      "ext_2018_test_thr_val_fpr1pct": {
+        "threshold": 0.105366,
+        "precision": 0.67522,
+        "recall": 0.29668,
+        "f1": 0.41223,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.0351,
+        "fnr": 0.70332,
+        "missed_attack_pct": 70.33,
+        "confusion_matrix": [
+          [
+            371711,
+            13523
+          ],
+          [
+            66651,
+            28115
+          ]
+        ]
+      }
+    },
+    "no_win_no_const_67": {
+      "feature_count": 67,
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_ablation_no_win_no_const_67_lgbm.joblib",
+      "model_sha256": "353cc05848ff6ff9b85886d11222fb6eef6e515d9ba4e8a17b014e86302bf78c",
+      "val_2017": {
+        "threshold": 0.5,
+        "precision": 0.98655,
+        "recall": 0.99462,
+        "f1": 0.99057,
+        "roc_auc": 0.99982,
+        "pr_auc": 0.99909,
+        "fpr": 0.00186,
+        "fnr": 0.00538,
+        "missed_attack_pct": 0.54,
+        "confusion_matrix": [
+          [
+            140410,
+            262
+          ],
+          [
+            104,
+            19224
+          ]
+        ]
+      },
+      "ext_2018_test_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.86376,
+        "recall": 0.02261,
+        "f1": 0.04407,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.00088,
+        "fnr": 0.97739,
+        "missed_attack_pct": 97.74,
+        "confusion_matrix": [
+          [
+            384896,
+            338
+          ],
+          [
+            92623,
+            2143
+          ]
+        ]
+      },
+      "ext_2018_test_thr_val_fpr1pct": {
+        "threshold": 0.105366,
+        "precision": 0.67522,
+        "recall": 0.29668,
+        "f1": 0.41223,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.0351,
+        "fnr": 0.70332,
+        "missed_attack_pct": 70.33,
+        "confusion_matrix": [
+          [
+            371711,
+            13523
+          ],
+          [
+            66651,
+            28115
+          ]
+        ]
+      }
+    },
+    "no_win_no_high_shift": {
+      "feature_count": 67,
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_ablation_no_win_no_high_shift_lgbm.joblib",
+      "model_sha256": "353cc05848ff6ff9b85886d11222fb6eef6e515d9ba4e8a17b014e86302bf78c",
+      "val_2017": {
+        "threshold": 0.5,
+        "precision": 0.98655,
+        "recall": 0.99462,
+        "f1": 0.99057,
+        "roc_auc": 0.99982,
+        "pr_auc": 0.99909,
+        "fpr": 0.00186,
+        "fnr": 0.00538,
+        "missed_attack_pct": 0.54,
+        "confusion_matrix": [
+          [
+            140410,
+            262
+          ],
+          [
+            104,
+            19224
+          ]
+        ]
+      },
+      "ext_2018_test_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.86376,
+        "recall": 0.02261,
+        "f1": 0.04407,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.00088,
+        "fnr": 0.97739,
+        "missed_attack_pct": 97.74,
+        "confusion_matrix": [
+          [
+            384896,
+            338
+          ],
+          [
+            92623,
+            2143
+          ]
+        ]
+      },
+      "ext_2018_test_thr_val_fpr1pct": {
+        "threshold": 0.105366,
+        "precision": 0.67522,
+        "recall": 0.29668,
+        "f1": 0.41223,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.0351,
+        "fnr": 0.70332,
+        "missed_attack_pct": 70.33,
+        "confusion_matrix": [
+          [
+            371711,
+            13523
+          ],
+          [
+            66651,
+            28115
+          ]
+        ]
+      }
+    }
+  },
+  "multi_year_2017_plus_2018": {
+    "lightgbm": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_multiyear_77_lightgbm.joblib",
+      "model_sha256": "0a376529143345b8481739b2380a683dee3fc4e96a979c41d4804be920526702",
+      "train_rows": 1180000,
+      "val_2018_rows": 180000,
+      "test_2018_rows": 480000,
+      "val_2018": {
+        "threshold": 0.5,
+        "precision": 0.85885,
+        "recall": 0.86414,
+        "f1": 0.86149,
+        "roc_auc": 0.97399,
+        "pr_auc": 0.94241,
+        "fpr": 0.03494,
+        "fnr": 0.13586,
+        "missed_attack_pct": 13.59,
+        "confusion_matrix": [
+          [
+            139416,
+            5047
+          ],
+          [
+            4828,
+            30709
+          ]
+        ]
+      },
+      "test_2018_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.85967,
+        "recall": 0.86339,
+        "f1": 0.86153,
+        "roc_auc": 0.97357,
+        "pr_auc": 0.94187,
+        "fpr": 0.03467,
+        "fnr": 0.13661,
+        "missed_attack_pct": 13.66,
+        "confusion_matrix": [
+          [
+            371878,
+            13356
+          ],
+          [
+            12946,
+            81820
+          ]
+        ]
+      },
+      "test_2018_thr_val_fpr1pct": {
+        "threshold": 0.60734,
+        "precision": 0.95455,
+        "recall": 0.83669,
+        "f1": 0.89175,
+        "roc_auc": 0.97357,
+        "pr_auc": 0.94187,
+        "fpr": 0.0098,
+        "fnr": 0.16331,
+        "missed_attack_pct": 16.33,
+        "confusion_matrix": [
+          [
+            381459,
+            3775
+          ],
+          [
+            15476,
+            79290
+          ]
+        ]
+      },
+      "test_2018_per_attack_recall_thr05": {
+        "Bot": {
+          "count": 8916,
+          "recall": 0.9963
+        },
+        "Brute Force -Web": {
+          "count": 35,
+          "recall": 0.62857
+        },
+        "Brute Force -XSS": {
+          "count": 22,
+          "recall": 1.0
+        },
+        "DDOS attack-HOIC": {
+          "count": 16943,
+          "recall": 0.99994
+        },
+        "DDOS attack-LOIC-UDP": {
+          "count": 158,
+          "recall": 1.0
+        },
+        "DDoS attacks-LOIC-HTTP": {
+          "count": 28805,
+          "recall": 0.99986
+        },
+        "DoS attacks-GoldenEye": {
+          "count": 2468,
+          "recall": 1.0
+        },
+        "DoS attacks-Hulk": {
+          "count": 11587,
+          "recall": 0.99991
+        },
+        "DoS attacks-SlowHTTPTest": {
+          "count": 6,
+          "recall": 1.0
+        },
+        "DoS attacks-Slowloris": {
+          "count": 595,
+          "recall": 0.99832
+        },
+        "FTP-BruteForce": {
+          "count": 3,
+          "recall": 1.0
+        },
+        "Infiltration": {
+          "count": 17807,
+          "recall": 0.27613
+        },
+        "SQL Injection": {
+          "count": 2,
+          "recall": 0.5
+        },
+        "SSH-Bruteforce": {
+          "count": 7419,
+          "recall": 0.99973
+        }
+      }
+    },
+    "xgboost": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_multiyear_77_xgboost.joblib",
+      "model_sha256": "a4d33ed1396ec6d0454ac70f7e36d56da461b5918f3eb3293c73fd076e3fe5b0",
+      "train_rows": 1180000,
+      "val_2018_rows": 180000,
+      "test_2018_rows": 480000,
+      "val_2018": {
+        "threshold": 0.5,
+        "precision": 0.86564,
+        "recall": 0.86152,
+        "f1": 0.86358,
+        "roc_auc": 0.97358,
+        "pr_auc": 0.94186,
+        "fpr": 0.03289,
+        "fnr": 0.13848,
+        "missed_attack_pct": 13.85,
+        "confusion_matrix": [
+          [
+            139711,
+            4752
+          ],
+          [
+            4921,
+            30616
+          ]
+        ]
+      },
+      "test_2018_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.86879,
+        "recall": 0.86061,
+        "f1": 0.86468,
+        "roc_auc": 0.97314,
+        "pr_auc": 0.94136,
+        "fpr": 0.03197,
+        "fnr": 0.13939,
+        "missed_attack_pct": 13.94,
+        "confusion_matrix": [
+          [
+            372917,
+            12317
+          ],
+          [
+            13209,
+            81557
+          ]
+        ]
+      },
+      "test_2018_thr_val_fpr1pct": {
+        "threshold": 0.607468,
+        "precision": 0.95493,
+        "recall": 0.83724,
+        "f1": 0.89222,
+        "roc_auc": 0.97314,
+        "pr_auc": 0.94136,
+        "fpr": 0.00972,
+        "fnr": 0.16276,
+        "missed_attack_pct": 16.28,
+        "confusion_matrix": [
+          [
+            381489,
+            3745
+          ],
+          [
+            15424,
+            79342
+          ]
+        ]
+      },
+      "test_2018_per_attack_recall_thr05": {
+        "Bot": {
+          "count": 8916,
+          "recall": 0.9963
+        },
+        "Brute Force -Web": {
+          "count": 35,
+          "recall": 0.62857
+        },
+        "Brute Force -XSS": {
+          "count": 22,
+          "recall": 1.0
+        },
+        "DDOS attack-HOIC": {
+          "count": 16943,
+          "recall": 0.99994
+        },
+        "DDOS attack-LOIC-UDP": {
+          "count": 158,
+          "recall": 1.0
+        },
+        "DDoS attacks-LOIC-HTTP": {
+          "count": 28805,
+          "recall": 0.99986
+        },
+        "DoS attacks-GoldenEye": {
+          "count": 2468,
+          "recall": 1.0
+        },
+        "DoS attacks-Hulk": {
+          "count": 11587,
+          "recall": 1.0
+        },
+        "DoS attacks-SlowHTTPTest": {
+          "count": 6,
+          "recall": 1.0
+        },
+        "DoS attacks-Slowloris": {
+          "count": 595,
+          "recall": 0.99832
+        },
+        "FTP-BruteForce": {
+          "count": 3,
+          "recall": 1.0
+        },
+        "Infiltration": {
+          "count": 17807,
+          "recall": 0.2613
+        },
+        "SQL Injection": {
+          "count": 2,
+          "recall": 0.5
+        },
+        "SSH-Bruteforce": {
+          "count": 7419,
+          "recall": 0.99973
+        }
+      }
+    }
+  },
+  "isolation_forest_diagnostic": {
+    "auc_2017_val": 0.85584,
+    "auc_2018_test": 0.47078,
+    "auc_2018_inverted_check": 0.52922,
+    "score_2017_benign_mean": -0.27204,
+    "score_2017_attack_mean": -0.1338,
+    "score_2018_benign_mean": -0.25373,
+    "score_2018_attack_mean": -0.26532,
+    "explanation": "Score orientation verified: in 2017 val, attack mean > benign mean (AUC=0.88). In 2018, shifted benign traffic scores HIGHER than attacks, flipping ranking below 0.5."
+  }
+}

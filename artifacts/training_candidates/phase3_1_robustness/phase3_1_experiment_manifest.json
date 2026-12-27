@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "generated_utc": "2026-12-27T18:36:52.733935+00:00",
+  "status": "PHASE 3.1 COMPLETE \u2014 GENERALIZATION IMPROVED",
+  "seed": 42,
+  "production_modified": false,
+  "phase3_overwritten": false,
+  "experiments": {
+    "phishing": "artifacts/training_candidates/phase3_1_robustness/phishing/phishing_ablation_results.json",
+    "network": "artifacts/training_candidates/phase3_1_robustness/network/network_ablation_results.json",
+    "malware": "artifacts/training_candidates/phase3_1_robustness/malware/malware_robustness_results.json"
+  }
+}

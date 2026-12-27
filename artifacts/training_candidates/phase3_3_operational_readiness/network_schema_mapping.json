@@ -1,0 +1,566 @@
+{
+  "generated_utc": "2026-12-27T18:40:59.696230+00:00",
+  "production_scaler": "artifacts/scalers/network_scaler_2026_08_12.pkl",
+  "silent_zero_fill_location": "backend/app/agents/network_agent.py:57",
+  "counts_by_status": {
+    "added_in_cicids77": 1,
+    "exact_semantic_match": 67,
+    "renamed_equivalent": 9,
+    "unavailable": 2
+  },
+  "mappings": [
+    {
+      "cicids77_feature": "Protocol",
+      "prod78_feature": null,
+      "live_source": "IP/L4 protocol header (e.g. 6=TCP, 17=UDP)",
+      "transformation": "new feature",
+      "status": "added_in_cicids77"
+    },
+    {
+      "cicids77_feature": "Flow Duration",
+      "prod78_feature": "flow_duration",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Total Fwd Packets",
+      "prod78_feature": "total_fwd_packets",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Total Backward Packets",
+      "prod78_feature": "total_backward_packets",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Packets Length Total",
+      "prod78_feature": "total_length_of_fwd_packets",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Bwd Packets Length Total",
+      "prod78_feature": "total_length_of_bwd_packets",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Fwd Packet Length Max",
+      "prod78_feature": "fwd_packet_length_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Packet Length Min",
+      "prod78_feature": "fwd_packet_length_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Packet Length Mean",
+      "prod78_feature": "fwd_packet_length_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Packet Length Std",
+      "prod78_feature": "fwd_packet_length_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Packet Length Max",
+      "prod78_feature": "bwd_packet_length_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Packet Length Min",
+      "prod78_feature": "bwd_packet_length_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Packet Length Mean",
+      "prod78_feature": "bwd_packet_length_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Packet Length Std",
+      "prod78_feature": "bwd_packet_length_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Flow Bytes/s",
+      "prod78_feature": "flow_bytes/s",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Flow Packets/s",
+      "prod78_feature": "flow_packets/s",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Flow IAT Mean",
+      "prod78_feature": "flow_iat_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Flow IAT Std",
+      "prod78_feature": "flow_iat_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Flow IAT Max",
+      "prod78_feature": "flow_iat_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Flow IAT Min",
+      "prod78_feature": "flow_iat_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd IAT Total",
+      "prod78_feature": "fwd_iat_total",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd IAT Mean",
+      "prod78_feature": "fwd_iat_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd IAT Std",
+      "prod78_feature": "fwd_iat_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd IAT Max",
+      "prod78_feature": "fwd_iat_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd IAT Min",
+      "prod78_feature": "fwd_iat_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd IAT Total",
+      "prod78_feature": "bwd_iat_total",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd IAT Mean",
+      "prod78_feature": "bwd_iat_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd IAT Std",
+      "prod78_feature": "bwd_iat_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd IAT Max",
+      "prod78_feature": "bwd_iat_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd IAT Min",
+      "prod78_feature": "bwd_iat_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd PSH Flags",
+      "prod78_feature": "fwd_psh_flags",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd PSH Flags",
+      "prod78_feature": "bwd_psh_flags",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd URG Flags",
+      "prod78_feature": "fwd_urg_flags",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd URG Flags",
+      "prod78_feature": "bwd_urg_flags",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Header Length",
+      "prod78_feature": "fwd_header_length",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Header Length",
+      "prod78_feature": "bwd_header_length",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Packets/s",
+      "prod78_feature": "fwd_packets/s",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Packets/s",
+      "prod78_feature": "bwd_packets/s",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Packet Length Min",
+      "prod78_feature": "min_packet_length",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Packet Length Max",
+      "prod78_feature": "max_packet_length",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Packet Length Mean",
+      "prod78_feature": "packet_length_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Packet Length Std",
+      "prod78_feature": "packet_length_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Packet Length Variance",
+      "prod78_feature": "packet_length_variance",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "FIN Flag Count",
+      "prod78_feature": "fin_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "SYN Flag Count",
+      "prod78_feature": "syn_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "RST Flag Count",
+      "prod78_feature": "rst_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "PSH Flag Count",
+      "prod78_feature": "psh_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "ACK Flag Count",
+      "prod78_feature": "ack_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "URG Flag Count",
+      "prod78_feature": "urg_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "CWE Flag Count",
+      "prod78_feature": "cwe_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "ECE Flag Count",
+      "prod78_feature": "ece_flag_count",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Down/Up Ratio",
+      "prod78_feature": "down/up_ratio",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Avg Packet Size",
+      "prod78_feature": "average_packet_size",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Avg Fwd Segment Size",
+      "prod78_feature": "avg_fwd_segment_size",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Avg Bwd Segment Size",
+      "prod78_feature": "avg_bwd_segment_size",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Avg Bytes/Bulk",
+      "prod78_feature": "fwd_avg_bytes/bulk",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Avg Packets/Bulk",
+      "prod78_feature": "fwd_avg_packets/bulk",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Fwd Avg Bulk Rate",
+      "prod78_feature": "fwd_avg_bulk_rate",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Avg Bytes/Bulk",
+      "prod78_feature": "bwd_avg_bytes/bulk",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Avg Packets/Bulk",
+      "prod78_feature": "bwd_avg_packets/bulk",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Bwd Avg Bulk Rate",
+      "prod78_feature": "bwd_avg_bulk_rate",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Subflow Fwd Packets",
+      "prod78_feature": "subflow_fwd_packets",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Subflow Fwd Bytes",
+      "prod78_feature": "subflow_fwd_bytes",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Subflow Bwd Packets",
+      "prod78_feature": "subflow_bwd_packets",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Subflow Bwd Bytes",
+      "prod78_feature": "subflow_bwd_bytes",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Init Fwd Win Bytes",
+      "prod78_feature": "init_win_bytes_forward",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Init Bwd Win Bytes",
+      "prod78_feature": "init_win_bytes_backward",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Fwd Act Data Packets",
+      "prod78_feature": "act_data_pkt_fwd",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Fwd Seg Size Min",
+      "prod78_feature": "min_seg_size_forward",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "rename mapping (verify units)",
+      "status": "renamed_equivalent"
+    },
+    {
+      "cicids77_feature": "Active Mean",
+      "prod78_feature": "active_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Active Std",
+      "prod78_feature": "active_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Active Max",
+      "prod78_feature": "active_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Active Min",
+      "prod78_feature": "active_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Idle Mean",
+      "prod78_feature": "idle_mean",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Idle Std",
+      "prod78_feature": "idle_std",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Idle Max",
+      "prod78_feature": "idle_max",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": "Idle Min",
+      "prod78_feature": "idle_min",
+      "live_source": "CICFlowMeter/NetFlow flow stats",
+      "transformation": "snake_case normalization",
+      "status": "exact_semantic_match"
+    },
+    {
+      "cicids77_feature": null,
+      "prod78_feature": "destination_port",
+      "live_source": "L4 dst port / duplicate fwd_header_length",
+      "transformation": "unavailable in no-metadata Parquet",
+      "status": "unavailable"
+    },
+    {
+      "cicids77_feature": null,
+      "prod78_feature": "fwd_header_length.1",
+      "live_source": "Duplicate CICIDS2017 column",
+      "transformation": "unavailable in no-metadata Parquet",
+      "status": "unavailable"
+    }
+  ]
+}

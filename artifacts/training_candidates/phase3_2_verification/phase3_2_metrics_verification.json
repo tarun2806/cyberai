@@ -1,0 +1,425 @@
+{
+  "generated_utc": "2026-12-27T18:39:10.750497+00:00",
+  "seed": 42,
+  "runtime_seconds": 46.86,
+  "phishing_url": {
+    "core8_lightgbm": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/phishing/phishing_core8_lightgbm.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "is_https_absent": true,
+      "feature_count": 8,
+      "external_urlset_2013_metrics": {
+        "threshold": 0.5,
+        "precision": 0.54381,
+        "recall": 0.94289,
+        "f1": 0.68979,
+        "roc_auc": 0.79136,
+        "pr_auc": 0.80328,
+        "fpr": 0.77409,
+        "fnr": 0.05711,
+        "confusion_matrix": [
+          [
+            10808,
+            37035
+          ],
+          [
+            2674,
+            44148
+          ]
+        ]
+      },
+      "bootstrap_95ci": {
+        "n_eval_for_boot": 50000,
+        "n_boot": 200,
+        "roc_auc_95ci": [
+          0.78643,
+          0.79452
+        ],
+        "f1_95ci": [
+          0.68619,
+          0.69352
+        ],
+        "fpr_95ci": [
+          0.77192,
+          0.78171
+        ],
+        "recall_95ci": [
+          0.93994,
+          0.94578
+        ]
+      }
+    },
+    "fe23_no_https_lightgbm": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/phishing/phishing_fe23_no_https_lightgbm.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "is_https_absent": true,
+      "feature_count": 23,
+      "external_urlset_2013_metrics": {
+        "threshold": 0.5,
+        "precision": 0.4946,
+        "recall": 0.99998,
+        "f1": 0.66185,
+        "roc_auc": 0.77514,
+        "pr_auc": 0.82244,
+        "fpr": 1.0,
+        "fnr": 2e-05,
+        "confusion_matrix": [
+          [
+            0,
+            47843
+          ],
+          [
+            1,
+            46821
+          ]
+        ]
+      },
+      "bootstrap_95ci": {
+        "n_eval_for_boot": 50000,
+        "n_boot": 200,
+        "roc_auc_95ci": [
+          0.76978,
+          0.77848
+        ],
+        "f1_95ci": [
+          0.65872,
+          0.66694
+        ],
+        "fpr_95ci": [
+          1.0,
+          1.0
+        ],
+        "recall_95ci": [
+          0.99988,
+          1.0
+        ]
+      }
+    },
+    "fe23_no_https_xgboost": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/phishing/phishing_fe23_no_https_xgboost.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "is_https_absent": true,
+      "feature_count": 23,
+      "external_urlset_2013_metrics": {
+        "threshold": 0.5,
+        "precision": 0.4946,
+        "recall": 0.99998,
+        "f1": 0.66185,
+        "roc_auc": 0.77881,
+        "pr_auc": 0.78804,
+        "fpr": 1.0,
+        "fnr": 2e-05,
+        "confusion_matrix": [
+          [
+            0,
+            47843
+          ],
+          [
+            1,
+            46821
+          ]
+        ]
+      },
+      "bootstrap_95ci": {
+        "n_eval_for_boot": 50000,
+        "n_boot": 200,
+        "roc_auc_95ci": [
+          0.77283,
+          0.78102
+        ],
+        "f1_95ci": [
+          0.65872,
+          0.66694
+        ],
+        "fpr_95ci": [
+          1.0,
+          1.0
+        ],
+        "recall_95ci": [
+          0.99988,
+          1.0
+        ]
+      }
+    }
+  },
+  "network_cicids": {
+    "multiyear_lightgbm": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_multiyear_77_lightgbm.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "feature_count": 77,
+      "holdout_2018_rows": 480000,
+      "metrics_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.85967,
+        "recall": 0.86339,
+        "f1": 0.86153,
+        "roc_auc": 0.97357,
+        "pr_auc": 0.94187,
+        "fpr": 0.03467,
+        "fnr": 0.13661,
+        "confusion_matrix": [
+          [
+            371878,
+            13356
+          ],
+          [
+            12946,
+            81820
+          ]
+        ]
+      },
+      "bootstrap_95ci": {
+        "n_eval_for_boot": 50000,
+        "n_boot": 150,
+        "roc_auc_95ci": [
+          0.97094,
+          0.97423
+        ],
+        "f1_95ci": [
+          0.85226,
+          0.86232
+        ],
+        "fpr_95ci": [
+          0.03309,
+          0.03625
+        ],
+        "recall_95ci": [
+          0.84911,
+          0.86187
+        ]
+      }
+    },
+    "multiyear_xgboost": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_multiyear_77_xgboost.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "feature_count": 77,
+      "holdout_2018_rows": 480000,
+      "metrics_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.86879,
+        "recall": 0.86061,
+        "f1": 0.86468,
+        "roc_auc": 0.97314,
+        "pr_auc": 0.94136,
+        "fpr": 0.03197,
+        "fnr": 0.13939,
+        "confusion_matrix": [
+          [
+            372917,
+            12317
+          ],
+          [
+            13209,
+            81557
+          ]
+        ]
+      },
+      "bootstrap_95ci": {
+        "n_eval_for_boot": 50000,
+        "n_boot": 150,
+        "roc_auc_95ci": [
+          0.97009,
+          0.97347
+        ],
+        "f1_95ci": [
+          0.85565,
+          0.8655
+        ],
+        "fpr_95ci": [
+          0.03009,
+          0.0335
+        ],
+        "recall_95ci": [
+          0.84525,
+          0.85814
+        ]
+      }
+    },
+    "no_tcp_win_75_lgbm": {
+      "model_path": "artifacts/training_candidates/phase3_1_robustness/network/net_ablation_no_tcp_win_75_lgbm.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "feature_count": 75,
+      "holdout_2018_rows": 480000,
+      "metrics_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.86376,
+        "recall": 0.02261,
+        "f1": 0.04407,
+        "roc_auc": 0.78475,
+        "pr_auc": 0.50853,
+        "fpr": 0.00088,
+        "fnr": 0.97739,
+        "confusion_matrix": [
+          [
+            384896,
+            338
+          ],
+          [
+            92623,
+            2143
+          ]
+        ]
+      },
+      "bootstrap_95ci": {
+        "n_eval_for_boot": 50000,
+        "n_boot": 150,
+        "roc_auc_95ci": [
+          0.77552,
+          0.78568
+        ],
+        "f1_95ci": [
+          0.0369,
+          0.0471
+        ],
+        "fpr_95ci": [
+          0.00042,
+          0.00086
+        ],
+        "recall_95ci": [
+          0.01884,
+          0.02417
+        ]
+      }
+    }
+  },
+  "malware_pe": {
+    "lightgbm": {
+      "model_path": "artifacts/training_candidates/malware_pe/malware_pe_ember17_lightgbm.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "cross_version_overlap_verified": 0,
+      "metrics_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.83807,
+        "recall": 0.929,
+        "f1": 0.8812,
+        "roc_auc": 0.96239,
+        "pr_auc": 0.96255,
+        "fpr": 0.1795,
+        "fnr": 0.071,
+        "confusion_matrix": [
+          [
+            8205,
+            1795
+          ],
+          [
+            710,
+            9290
+          ]
+        ]
+      },
+      "metrics_val_fpr005_thr": {
+        "threshold": 0.7678,
+        "precision": 0.8996,
+        "recall": 0.8978,
+        "f1": 0.8987,
+        "roc_auc": 0.96239,
+        "pr_auc": 0.96255,
+        "fpr": 0.1002,
+        "fnr": 0.1022,
+        "confusion_matrix": [
+          [
+            8998,
+            1002
+          ],
+          [
+            1022,
+            8978
+          ]
+        ]
+      },
+      "bootstrap_95ci_at_val_thr": {
+        "n_eval_for_boot": 20000,
+        "n_boot": 200,
+        "roc_auc_95ci": [
+          0.95957,
+          0.96447
+        ],
+        "f1_95ci": [
+          0.89415,
+          0.90342
+        ],
+        "fpr_95ci": [
+          0.09388,
+          0.10674
+        ],
+        "recall_95ci": [
+          0.89155,
+          0.9031
+        ]
+      }
+    },
+    "xgboost": {
+      "model_path": "artifacts/training_candidates/malware_pe/malware_pe_ember17_xgboost.joblib",
+      "sha256_verified": true,
+      "deterministic_verified": true,
+      "cross_version_overlap_verified": 0,
+      "metrics_thr_05": {
+        "threshold": 0.5,
+        "precision": 0.84347,
+        "recall": 0.9263,
+        "f1": 0.88295,
+        "roc_auc": 0.9583,
+        "pr_auc": 0.95708,
+        "fpr": 0.1719,
+        "fnr": 0.0737,
+        "confusion_matrix": [
+          [
+            8281,
+            1719
+          ],
+          [
+            737,
+            9263
+          ]
+        ]
+      },
+      "metrics_val_fpr005_thr": {
+        "threshold": 0.7452,
+        "precision": 0.90616,
+        "recall": 0.8826,
+        "f1": 0.89422,
+        "roc_auc": 0.9583,
+        "pr_auc": 0.95708,
+        "fpr": 0.0914,
+        "fnr": 0.1174,
+        "confusion_matrix": [
+          [
+            9086,
+            914
+          ],
+          [
+            1174,
+            8826
+          ]
+        ]
+      },
+      "bootstrap_95ci_at_val_thr": {
+        "n_eval_for_boot": 20000,
+        "n_boot": 200,
+        "roc_auc_95ci": [
+          0.95552,
+          0.96062
+        ],
+        "f1_95ci": [
+          0.89018,
+          0.89847
+        ],
+        "fpr_95ci": [
+          0.08542,
+          0.0976
+        ],
+        "recall_95ci": [
+          0.87607,
+          0.88942
+        ]
+      }
+    }
+  }
+}

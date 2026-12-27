@@ -1,0 +1,157 @@
+{
+  "experiment_label": "ENRON SPAM/HAM BASELINE \u2014 NOT A PHISHING DETECTOR",
+  "generated_utc": "2026-12-27T18:14:27.635979+00:00",
+  "seed": 42,
+  "dataset": "data/phishing/processed/email/enron_spam_v1_fe9.parquet",
+  "dataset_sha256": "31a96d5fb808f55522cd4ab45ef9be8d540c50a69892ec605d91e0eb7ac9fec9",
+  "tfidf_transformer": "data/phishing/processed/transformers/enron_spam_tfidf_5000_train_only.joblib",
+  "tfidf_vocab_size": 5000,
+  "structural_features": [
+    "subject_length",
+    "body_length",
+    "url_count",
+    "has_html",
+    "urgency_keyword_count",
+    "credential_payment_keyword_count",
+    "exclamation_count",
+    "uppercase_ratio",
+    "digit_count"
+  ],
+  "split_sizes": {
+    "train": 21095,
+    "val": 4520,
+    "test": 4522
+  },
+  "models": {
+    "tfidf_logreg": {
+      "model_path": "artifacts/training_candidates/phishing_email_spam/enron_spam_tfidf_logreg.joblib",
+      "model_sha256": "118210f405ebca2ec5c20ef94b044aedca892fc9633cad284ec7dcc06b7bba3c",
+      "fit_seconds": 0.51,
+      "train_metrics": {
+        "accuracy": 0.99322,
+        "precision": 0.98842,
+        "recall": 0.99764,
+        "f1": 0.99301,
+        "roc_auc": 0.99969,
+        "pr_auc": 0.99966,
+        "fpr": 0.0109,
+        "fnr": 0.00236,
+        "confusion_matrix": [
+          [
+            10794,
+            119
+          ],
+          [
+            24,
+            10158
+          ]
+        ]
+      },
+      "val_metrics": {
+        "accuracy": 0.98894,
+        "precision": 0.98499,
+        "recall": 0.99221,
+        "f1": 0.98858,
+        "roc_auc": 0.99884,
+        "pr_auc": 0.99851,
+        "fpr": 0.01411,
+        "fnr": 0.00779,
+        "confusion_matrix": [
+          [
+            2305,
+            33
+          ],
+          [
+            17,
+            2165
+          ]
+        ]
+      },
+      "test_metrics": {
+        "accuracy": 0.98563,
+        "precision": 0.98049,
+        "recall": 0.98992,
+        "f1": 0.98518,
+        "roc_auc": 0.99842,
+        "pr_auc": 0.99844,
+        "fpr": 0.01838,
+        "fnr": 0.01008,
+        "confusion_matrix": [
+          [
+            2296,
+            43
+          ],
+          [
+            22,
+            2161
+          ]
+        ]
+      }
+    },
+    "tfidf_linear_svm_calibrated": {
+      "model_path": "artifacts/training_candidates/phishing_email_spam/enron_spam_tfidf_linear_svm_calibrated.joblib",
+      "model_sha256": "3bd18e47074a1514af81503d2dd6352b22ec07802bae6a288a820972944d59dc",
+      "fit_seconds": 1.19,
+      "train_metrics": {
+        "accuracy": 0.99692,
+        "precision": 0.99549,
+        "recall": 0.99813,
+        "f1": 0.99681,
+        "roc_auc": 0.99994,
+        "pr_auc": 0.99994,
+        "fpr": 0.00422,
+        "fnr": 0.00187,
+        "confusion_matrix": [
+          [
+            10867,
+            46
+          ],
+          [
+            19,
+            10163
+          ]
+        ]
+      },
+      "val_metrics": {
+        "accuracy": 0.99071,
+        "precision": 0.99083,
+        "recall": 0.98992,
+        "f1": 0.99037,
+        "roc_auc": 0.99929,
+        "pr_auc": 0.9992,
+        "fpr": 0.00855,
+        "fnr": 0.01008,
+        "confusion_matrix": [
+          [
+            2318,
+            20
+          ],
+          [
+            22,
+            2160
+          ]
+        ]
+      },
+      "test_metrics": {
+        "accuracy": 0.98651,
+        "precision": 0.98581,
+        "recall": 0.98626,
+        "f1": 0.98603,
+        "roc_auc": 0.99909,
+        "pr_auc": 0.99902,
+        "fpr": 0.01325,
+        "fnr": 0.01374,
+        "confusion_matrix": [
+          [
+            2308,
+            31
+          ],
+          [
+            30,
+            2153
+          ]
+        ]
+      }
+    }
+  }
+}

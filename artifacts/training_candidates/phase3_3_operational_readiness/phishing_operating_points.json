@@ -1,0 +1,300 @@
+{
+  "population_audit": {
+    "urlset_total": 94665,
+    "urlset_with_scheme": 12,
+    "urlset_without_scheme": 94653,
+    "urlset_class_dist": {
+      "0": 47843,
+      "1": 46822
+    },
+    "phiusiil_val_with_scheme": 34699,
+    "phiusiil_val_without_scheme": 0
+  },
+  "models": {
+    "core8_lightgbm": {
+      "ext_roc_auc": 0.79136,
+      "sweep": [
+        {
+          "val_target_fpr": 0.05,
+          "frozen_thr": 0.48601,
+          "ext_fpr": 0.77746,
+          "ext_recall": 0.94428,
+          "ext_precision": 0.5431,
+          "ext_f1": 0.68958,
+          "cm": [
+            [
+              10647,
+              37196
+            ],
+            [
+              2609,
+              44213
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.02,
+          "frozen_thr": 0.63026,
+          "ext_fpr": 0.74416,
+          "ext_recall": 0.93415,
+          "ext_precision": 0.55127,
+          "ext_f1": 0.69337,
+          "cm": [
+            [
+              12240,
+              35603
+            ],
+            [
+              3083,
+              43739
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.01,
+          "frozen_thr": 0.75616,
+          "ext_fpr": 0.7126,
+          "ext_recall": 0.92271,
+          "ext_precision": 0.55893,
+          "ext_f1": 0.69616,
+          "cm": [
+            [
+              13750,
+              34093
+            ],
+            [
+              3619,
+              43203
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.005,
+          "frozen_thr": 0.88285,
+          "ext_fpr": 0.67744,
+          "ext_recall": 0.90754,
+          "ext_precision": 0.5673,
+          "ext_f1": 0.69817,
+          "cm": [
+            [
+              15432,
+              32411
+            ],
+            [
+              4329,
+              42493
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.001,
+          "frozen_thr": 0.9797,
+          "ext_fpr": 0.54946,
+          "ext_recall": 0.84934,
+          "ext_precision": 0.60203,
+          "ext_f1": 0.70462,
+          "cm": [
+            [
+              21555,
+              26288
+            ],
+            [
+              7054,
+              39768
+            ]
+          ]
+        }
+      ]
+    },
+    "fe23_no_https_lightgbm": {
+      "ext_roc_auc": 0.77514,
+      "sweep": [
+        {
+          "val_target_fpr": 0.05,
+          "frozen_thr": 0.01057,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.02,
+          "frozen_thr": 0.0232,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.01,
+          "frozen_thr": 0.04391,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.005,
+          "frozen_thr": 0.08094,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.001,
+          "frozen_thr": 0.32719,
+          "ext_fpr": 1.0,
+          "ext_recall": 0.99998,
+          "ext_precision": 0.4946,
+          "ext_f1": 0.66185,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              1,
+              46821
+            ]
+          ]
+        }
+      ]
+    },
+    "fe23_no_https_xgboost": {
+      "ext_roc_auc": 0.77881,
+      "sweep": [
+        {
+          "val_target_fpr": 0.05,
+          "frozen_thr": 0.0194,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.02,
+          "frozen_thr": 0.03564,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.01,
+          "frozen_thr": 0.06382,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.005,
+          "frozen_thr": 0.1055,
+          "ext_fpr": 1.0,
+          "ext_recall": 1.0,
+          "ext_precision": 0.49461,
+          "ext_f1": 0.66186,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              0,
+              46822
+            ]
+          ]
+        },
+        {
+          "val_target_fpr": 0.001,
+          "frozen_thr": 0.30924,
+          "ext_fpr": 1.0,
+          "ext_recall": 0.99998,
+          "ext_precision": 0.4946,
+          "ext_f1": 0.66185,
+          "cm": [
+            [
+              0,
+              47843
+            ],
+            [
+              1,
+              46821
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

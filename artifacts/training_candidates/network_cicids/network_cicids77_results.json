@@ -1,0 +1,412 @@
+{
+  "generated_utc": "2026-12-27T18:17:10.124502+00:00",
+  "seed": 42,
+  "total_seconds": 116.69,
+  "feature_contract": "data/dataset_registry/feature_contracts/network_cicids_77feat_contract.json",
+  "feature_count": 77,
+  "production_compatible": false,
+  "train_rows_cicids2017": 1851048,
+  "val_rows_cicids2017": 462762,
+  "external_test_rows_cicids2018": 1000000,
+  "models": {
+    "lightgbm": {
+      "model_path": "artifacts/training_candidates/network_cicids/network_cicids77_lightgbm.joblib",
+      "model_sha256": "00ceda52bc48d04e34b92d751aa10188ec46507b97a33fb24cc4a52b4c0d6df0",
+      "fit_seconds": 32.17,
+      "cicids2017_val_metrics": {
+        "threshold": 0.5,
+        "accuracy": 0.99915,
+        "precision": 0.99449,
+        "recall": 0.99967,
+        "f1": 0.99707,
+        "roc_auc": 0.99999,
+        "pr_auc": 0.99997,
+        "fpr": 0.00094,
+        "fnr": 0.00033,
+        "confusion_matrix": [
+          [
+            395091,
+            373
+          ],
+          [
+            22,
+            67276
+          ]
+        ]
+      },
+      "cicids2018_cross_year_metrics": {
+        "threshold": 0.5,
+        "accuracy": 0.80518,
+        "precision": 0.94076,
+        "recall": 0.01992,
+        "f1": 0.03901,
+        "roc_auc": 0.72731,
+        "pr_auc": 0.51842,
+        "fpr": 0.00031,
+        "fnr": 0.98008,
+        "confusion_matrix": [
+          [
+            801223,
+            249
+          ],
+          [
+            194574,
+            3954
+          ]
+        ]
+      },
+      "cicids2018_per_attack_recall": {
+        "Bot": {
+          "count": 18886,
+          "recall": 0.0
+        },
+        "Brute Force -Web": {
+          "count": 70,
+          "recall": 0.0
+        },
+        "Brute Force -XSS": {
+          "count": 23,
+          "recall": 0.0
+        },
+        "DDOS attack-HOIC": {
+          "count": 35541,
+          "recall": 0.0
+        },
+        "DDOS attack-LOIC-UDP": {
+          "count": 287,
+          "recall": 0.0
+        },
+        "DDoS attacks-LOIC-HTTP": {
+          "count": 60422,
+          "recall": 0.01885
+        },
+        "DoS attacks-GoldenEye": {
+          "count": 5285,
+          "recall": 0.19603
+        },
+        "DoS attacks-Hulk": {
+          "count": 24726,
+          "recall": 0.02394
+        },
+        "DoS attacks-SlowHTTPTest": {
+          "count": 11,
+          "recall": 0.0
+        },
+        "DoS attacks-Slowloris": {
+          "count": 1233,
+          "recall": 0.95377
+        },
+        "FTP-BruteForce": {
+          "count": 8,
+          "recall": 0.0
+        },
+        "Infiltration": {
+          "count": 37016,
+          "recall": 0.00024
+        },
+        "SQL Injection": {
+          "count": 12,
+          "recall": 0.08333
+        },
+        "SSH-Bruteforce": {
+          "count": 15008,
+          "recall": 7e-05
+        }
+      },
+      "top_15_features": {
+        "Init Fwd Win Bytes": 3420.0,
+        "Init Bwd Win Bytes": 2010.0,
+        "Flow IAT Min": 1000.0,
+        "Fwd IAT Min": 863.0,
+        "Fwd Header Length": 518.0,
+        "Bwd Packets Length Total": 478.0,
+        "Bwd Packets/s": 408.0,
+        "Fwd IAT Mean": 402.0,
+        "Flow Bytes/s": 397.0,
+        "Fwd Packets/s": 388.0,
+        "Flow IAT Mean": 387.0,
+        "Bwd Packet Length Mean": 348.0,
+        "Fwd IAT Std": 335.0,
+        "Flow Duration": 332.0,
+        "Fwd IAT Total": 323.0
+      }
+    },
+    "xgboost": {
+      "model_path": "artifacts/training_candidates/network_cicids/network_cicids77_xgboost.joblib",
+      "model_sha256": "cfae06c86d353d2e52e63a587af77aa8496d26d73103a3fb6804639a868878be",
+      "fit_seconds": 34.92,
+      "cicids2017_val_metrics": {
+        "threshold": 0.5,
+        "accuracy": 0.99905,
+        "precision": 0.99397,
+        "recall": 0.99951,
+        "f1": 0.99673,
+        "roc_auc": 0.99999,
+        "pr_auc": 0.99996,
+        "fpr": 0.00103,
+        "fnr": 0.00049,
+        "confusion_matrix": [
+          [
+            395056,
+            408
+          ],
+          [
+            33,
+            67265
+          ]
+        ]
+      },
+      "cicids2018_cross_year_metrics": {
+        "threshold": 0.5,
+        "accuracy": 0.80475,
+        "precision": 0.86953,
+        "recall": 0.0194,
+        "f1": 0.03796,
+        "roc_auc": 0.73205,
+        "pr_auc": 0.44973,
+        "fpr": 0.00072,
+        "fnr": 0.9806,
+        "confusion_matrix": [
+          [
+            800894,
+            578
+          ],
+          [
+            194676,
+            3852
+          ]
+        ]
+      },
+      "cicids2018_per_attack_recall": {
+        "Bot": {
+          "count": 18886,
+          "recall": 0.00011
+        },
+        "Brute Force -Web": {
+          "count": 70,
+          "recall": 0.0
+        },
+        "Brute Force -XSS": {
+          "count": 23,
+          "recall": 0.04348
+        },
+        "DDOS attack-HOIC": {
+          "count": 35541,
+          "recall": 0.0
+        },
+        "DDOS attack-LOIC-UDP": {
+          "count": 287,
+          "recall": 0.0
+        },
+        "DDoS attacks-LOIC-HTTP": {
+          "count": 60422,
+          "recall": 0.0006
+        },
+        "DoS attacks-GoldenEye": {
+          "count": 5285,
+          "recall": 0.35061
+        },
+        "DoS attacks-Hulk": {
+          "count": 24726,
+          "recall": 0.02487
+        },
+        "DoS attacks-SlowHTTPTest": {
+          "count": 11,
+          "recall": 1.0
+        },
+        "DoS attacks-Slowloris": {
+          "count": 1233,
+          "recall": 0.95945
+        },
+        "FTP-BruteForce": {
+          "count": 8,
+          "recall": 1.0
+        },
+        "Infiltration": {
+          "count": 37016,
+          "recall": 0.00386
+        },
+        "SQL Injection": {
+          "count": 12,
+          "recall": 0.0
+        },
+        "SSH-Bruteforce": {
+          "count": 15008,
+          "recall": 0.0
+        }
+      },
+      "top_15_features": {
+        "Bwd Packet Length Std": 0.4524,
+        "Avg Packet Size": 0.20874,
+        "Total Fwd Packets": 0.08589,
+        "PSH Flag Count": 0.04989,
+        "Fwd Packet Length Min": 0.04022,
+        "Fwd IAT Mean": 0.01756,
+        "Bwd Header Length": 0.01392,
+        "Fwd Seg Size Min": 0.01131,
+        "Fwd IAT Total": 0.01029,
+        "Bwd Packet Length Mean": 0.00897,
+        "Fwd Packet Length Max": 0.0077,
+        "Fwd Packets Length Total": 0.00653,
+        "Active Std": 0.00585,
+        "Bwd Packets Length Total": 0.00569,
+        "Packet Length Max": 0.00561
+      }
+    },
+    "random_forest": {
+      "model_path": "artifacts/training_candidates/network_cicids/network_cicids77_random_forest.joblib",
+      "model_sha256": "61ee378bd1cf9ab1568f3bb59794781d6b05751f7b0004180ea7cd6a071a1dd2",
+      "fit_seconds": 15.93,
+      "train_subset_rows": 200000,
+      "cicids2017_val_metrics": {
+        "threshold": 0.5,
+        "accuracy": 0.9983,
+        "precision": 0.99609,
+        "recall": 0.99221,
+        "f1": 0.99415,
+        "roc_auc": 0.99993,
+        "pr_auc": 0.99972,
+        "fpr": 0.00066,
+        "fnr": 0.00779,
+        "confusion_matrix": [
+          [
+            395202,
+            262
+          ],
+          [
+            524,
+            66774
+          ]
+        ]
+      },
+      "cicids2018_cross_year_metrics": {
+        "threshold": 0.5,
+        "accuracy": 0.80402,
+        "precision": 0.9629,
+        "recall": 0.01333,
+        "f1": 0.0263,
+        "roc_auc": 0.78745,
+        "pr_auc": 0.51838,
+        "fpr": 0.00013,
+        "fnr": 0.98667,
+        "confusion_matrix": [
+          [
+            801370,
+            102
+          ],
+          [
+            195881,
+            2647
+          ]
+        ]
+      },
+      "cicids2018_per_attack_recall": {
+        "Bot": {
+          "count": 18886,
+          "recall": 0.0
+        },
+        "Brute Force -Web": {
+          "count": 70,
+          "recall": 0.0
+        },
+        "Brute Force -XSS": {
+          "count": 23,
+          "recall": 0.3913
+        },
+        "DDOS attack-HOIC": {
+          "count": 35541,
+          "recall": 0.0
+        },
+        "DDOS attack-LOIC-UDP": {
+          "count": 287,
+          "recall": 0.0
+        },
+        "DDoS attacks-LOIC-HTTP": {
+          "count": 60422,
+          "recall": 0.00268
+        },
+        "DoS attacks-GoldenEye": {
+          "count": 5285,
+          "recall": 0.27228
+        },
+        "DoS attacks-Hulk": {
+          "count": 24726,
+          "recall": 0.00279
+        },
+        "DoS attacks-SlowHTTPTest": {
+          "count": 11,
+          "recall": 0.0
+        },
+        "DoS attacks-Slowloris": {
+          "count": 1233,
+          "recall": 0.78102
+        },
+        "FTP-BruteForce": {
+          "count": 8,
+          "recall": 0.0
+        },
+        "Infiltration": {
+          "count": 37016,
+          "recall": 0.00014
+        },
+        "SQL Injection": {
+          "count": 12,
+          "recall": 0.0
+        },
+        "SSH-Bruteforce": {
+          "count": 15008,
+          "recall": 0.0
+        }
+      }
+    },
+    "isolation_forest_unsupervised": {
+      "model_path": "artifacts/training_candidates/network_cicids/network_cicids77_isolation_forest_benign_only.joblib",
+      "model_sha256": "b68bf9ef672737b93417d60986ccce01cc2fbcfb8c26c4112363a24934d10f4f",
+      "fit_seconds": 2.43,
+      "benign_train_rows": 250000,
+      "note": "Unsupervised anomaly score (NOT a calibrated attack probability). Threshold = 95th percentile of benign val score.",
+      "cicids2017_val_metrics": {
+        "threshold": -0.10543513701477654,
+        "accuracy": 0.88521,
+        "precision": 0.63195,
+        "recall": 0.5045,
+        "f1": 0.56108,
+        "roc_auc": 0.88223,
+        "pr_auc": 0.56202,
+        "fpr": 0.05,
+        "fnr": 0.4955,
+        "confusion_matrix": [
+          [
+            375690,
+            19774
+          ],
+          [
+            33346,
+            33952
+          ]
+        ]
+      },
+      "cicids2018_cross_year_metrics": {
+        "threshold": -0.10543513701477654,
+        "accuracy": 0.76201,
+        "precision": 0.066,
+        "recall": 0.01512,
+        "f1": 0.0246,
+        "roc_auc": 0.47648,
+        "pr_auc": 0.17942,
+        "fpr": 0.05299,
+        "fnr": 0.98488,
+        "confusion_matrix": [
+          [
+            759005,
+            42467
+          ],
+          [
+            195527,
+            3001
+          ]
+        ]
+      }
+    }
+  }
+}
