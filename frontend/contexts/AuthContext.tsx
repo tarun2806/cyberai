@@ -1,7 +1,7 @@
 "use client"
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { User } from 'firebase/auth'
-import { auth, getUserProfile, onAuthChange, logoutUser, UserProfile } from '@/lib/firebase'
+import { getUserProfile, onAuthChange, logoutUser, UserProfile } from '@/lib/firebase'
 
 interface AuthContextType {
     user: User | null
@@ -14,8 +14,8 @@ interface AuthContextType {
 
 const defaultProfile: UserProfile = {
     uid: 'admin-default',
-    email: 'admin@threatforge.ai',
-    displayName: 'Administrator',
+    email: 'admin@cyberai.soc',
+    displayName: 'SOC Administrator',
     role: 'admin',
     emailVerified: true,
     createdAt: new Date(),
@@ -31,40 +31,40 @@ const AuthContext = createContext<AuthContextType>({
     logout: async () => { }
 })
 
-// Admins defined here get access regardless of their Firestore role
-// Add your email address to this list for immediate admin access
-const SUPER_ADMIN_EMAILS = [
-    'admin@threatforge.ai',
-    // 'your-email@gmail.com' 
-]
-
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null)
     const [profile, setProfile] = useState<UserProfile | null>(defaultProfile)
     const [loading, setLoading] = useState(false)
 
     useEffect(() => {
+        // Ensure default admin session exists in localStorage
         if (typeof window !== 'undefined') {
             if (!localStorage.getItem('token')) {
                 localStorage.setItem('token', 'auth-bypass-token')
+            }
+            if (!localStorage.getItem('userRole')) {
                 localStorage.setItem('userRole', 'admin')
-                localStorage.setItem('username', 'Administrator')
-                localStorage.setItem('userEmail', 'admin@threatforge.ai')
+            }
+            if (!localStorage.getItem('username')) {
+                localStorage.setItem('username', 'SOC Administrator')
+            }
+            if (!localStorage.getItem('userEmail')) {
+                localStorage.setItem('userEmail', 'admin@cyberai.soc')
+            }
+            if (!localStorage.getItem('userId')) {
                 localStorage.setItem('userId', 'admin-default')
             }
         }
 
         const unsubscribe = onAuthChange(async (firebaseUser) => {
             setUser(firebaseUser)
-
+            
             if (firebaseUser) {
                 // Get user profile from Firestore
                 const userProfile = await getUserProfile(firebaseUser.uid)
                 setProfile(userProfile || defaultProfile)
-
-                // Store in localStorage for quick access
+                
                 if (userProfile) {
-                    localStorage.setItem('token', await firebaseUser.getIdToken())
                     localStorage.setItem('userRole', userProfile.role)
                     localStorage.setItem('username', userProfile.displayName)
                     localStorage.setItem('userEmail', userProfile.email)
@@ -72,8 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 }
             } else {
                 setProfile(defaultProfile)
+                if (typeof window !== 'undefined') {
+                    localStorage.setItem('userRole', 'admin')
+                    localStorage.setItem('username', 'SOC Administrator')
+                    localStorage.setItem('userEmail', 'admin@cyberai.soc')
+                    localStorage.setItem('userId', 'admin-default')
+                }
             }
-
+            
             setLoading(false)
         })
 
@@ -98,7 +104,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(defaultProfile)
     }
 
-    // Always grant admin access when login is bypassed
     const isAdmin = true
 
     return (
@@ -120,3 +125,4 @@ export function useAuth() {
 }
 
 export default AuthContext
+

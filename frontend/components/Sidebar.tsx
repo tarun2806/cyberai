@@ -1,418 +1,147 @@
 "use client"
 import Link from 'next/link'
-import { useRouter, usePathname } from 'next/navigation'
-import { useTheme, themes } from '@/contexts/ThemeContext'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { useState, useEffect } from 'react'
+import { 
+    ShieldCheck, 
+    LayoutDashboard, 
+    ShieldAlert, 
+    Bug, 
+    Activity, 
+    Bot, 
+    MessageSquare, 
+    FileText, 
+    Settings,
+    LogOut
+} from 'lucide-react'
+import { motion } from 'framer-motion'
+import { cn } from '@/lib/utils'
 
 const navItems = [
-    { href: '/', icon: '📊', label: 'Dashboard' },
-    { href: '/phishing', icon: '🎣', label: 'Phishing Detection' },
-    { href: '/malware', icon: '🦠', label: 'Malware Analysis' },
-    { href: '/network', icon: '🌐', label: 'Network Monitor' },
-    { href: '/ai-autopilot', icon: '🤖', label: 'AI Copilot' },
-    { href: '/logs', icon: '📋', label: 'Logs & Activity' },
+    { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { href: '/dashboard/phishing', icon: ShieldAlert, label: 'Phishing Detection' },
+    { href: '/dashboard/malware', icon: Bug, label: 'Malware Analysis' },
+    { href: '/dashboard/network', icon: Activity, label: 'Network Monitor' },
+    { href: '/dashboard/ai-autopilot', icon: Bot, label: 'Automation Engine' },
+    { href: '/dashboard/chatbot', icon: MessageSquare, label: 'Security Assistant' },
+    { href: '/dashboard/logs', icon: FileText, label: 'Logs & Activity' },
 ]
 
 export default function Sidebar() {
-    const router = useRouter()
     const pathname = usePathname()
-    const { theme, toggleTheme } = useTheme()
-    const { profile, isAdmin, logout } = useAuth()
-    const [mounted, setMounted] = useState(false)
-
-    useEffect(() => {
-        setMounted(true)
-    }, [])
-
-    // We render the container consistently to prevent layout shifts ("jumping")
-    // but we only render content that relies on client-state (theme, auth) after mount
-    // to avoid hydration mismatches.
-
-    // Default to dark theme styles for initial server render to match likely preference or avoid white flash
-    const initialBg = 'linear-gradient(135deg, #0f1423 0%, #0a0e17 100%)'
-    const currentBg = mounted && theme === 'light'
-        ? 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)'
-        : 'linear-gradient(180deg, rgba(15, 20, 35, 0.98) 0%, rgba(10, 14, 23, 0.99) 100%)'
-
-    if (!mounted) {
-        return (
-            <aside style={{
-                width: '280px',
-                height: '100vh',
-                borderRight: '1px solid rgba(255,255,255,0.1)',
-                padding: '20px',
-                position: 'relative',
-                background: initialBg
-            }}>
-                {/* Render a skeleton or empty state that matches the dimensions */}
-            </aside>
-        )
-    }
-
-    const t = themes[theme]
+    const router = useRouter()
+    const { profile, logout } = useAuth()
+    const username = profile?.displayName || 'User'
+    const role = profile?.role || 'Analyst'
 
     const handleLogout = async () => {
         await logout()
         router.push('/')
     }
 
-    const username = profile?.displayName || 'User'
-
     return (
-        <aside style={{
-            width: '280px',
-            height: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            background: currentBg,
-            borderRight: `1px solid ${t.border}`,
-            padding: '20px',
-            position: 'relative',
-            overflow: 'hidden',
-            transition: 'background 0.3s ease'
-        }}>
-            {/* Background Glow - Only in dark mode */}
-            {theme === 'dark' && (
-                <div style={{
-                    position: 'absolute',
-                    top: '-50%',
-                    left: '-50%',
-                    width: '100%',
-                    height: '100%',
-                    background: 'radial-gradient(circle, rgba(0, 242, 255, 0.03) 0%, transparent 70%)',
-                    pointerEvents: 'none'
-                }} />
-            )}
-
-            {/* Logo */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '14px',
-                padding: '8px 12px',
-                marginBottom: '32px',
-                position: 'relative'
-            }}>
-                <div style={{
-                    minWidth: '44px',
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '14px',
-                    background: 'linear-gradient(135deg, #00f2ff 0%, #7000ff 50%, #ff0080 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: theme === 'dark' ? '0 8px 24px rgba(0, 242, 255, 0.3)' : '0 4px 12px rgba(0, 0, 0, 0.15)',
-                    fontSize: '20px'
-                }}>
-                    🛡️
+        <aside className="w-80 h-full border-r border-slate-800/60 bg-slate-950/30 backdrop-blur-md flex flex-col relative overflow-hidden">
+            {/* Logo Section */}
+            <div className="p-6 pb-2">
+                <div className="flex items-center gap-4 mb-8 relative group">
+                    <div className="absolute inset-0 bg-cyan-500 blur-lg opacity-10 group-hover:opacity-30 transition-opacity" />
+                    <div className="relative w-12 h-12 bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 rounded-xl flex items-center justify-center shadow-xl">
+                        <ShieldCheck className="w-7 h-7 text-cyan-400" />
+                    </div>
+                    <div>
+                        <h1 className="text-xl font-black text-white tracking-tight leading-none">
+                            CYBER<span className="text-cyan-400">AI</span>
+                        </h1>
+                        <p className="text-[10px] text-slate-500 font-mono font-medium tracking-widest mt-1 uppercase">
+                            Enterprise SOC v2.4
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <h1 style={{
-                        fontSize: '20px',
-                        fontWeight: 800,
-                        margin: 0,
-                        letterSpacing: '2px',
-                        backgroundImage: theme === 'dark'
-                            ? 'linear-gradient(90deg, #ffffff, #00f2ff)'
-                            : 'linear-gradient(90deg, #1a1a2e, #0099cc)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        backgroundClip: 'text',
-                        width: 'fit-content',
-                        display: 'block'
-                    }}>
-                        THREATFORGE
-                    </h1>
-                    <p style={{
-                        fontSize: '10px',
-                        color: t.textMuted,
-                        margin: 0,
-                        letterSpacing: '3px',
-                        textTransform: 'uppercase'
-                    }}>
-                        AI Security
-                    </p>
-                </div>
-            </div>
 
-            {/* Theme Toggle */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 16px',
-                marginBottom: '20px',
-                background: t.bgInput,
-                borderRadius: '12px',
-                border: `1px solid ${t.border}`
-            }}>
-                <span style={{ fontSize: '14px', color: t.textSecondary }}>
-                    {theme === 'dark' ? '🌙 Dark' : '☀️ Light'}
-                </span>
-                <button
-                    onClick={toggleTheme}
-                    style={{
-                        width: '48px',
-                        height: '26px',
-                        borderRadius: '13px',
-                        background: theme === 'dark'
-                            ? 'linear-gradient(135deg, #00f2ff, #7000ff)'
-                            : 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                        border: 'none',
-                        cursor: 'pointer',
-                        position: 'relative',
-                        transition: 'all 0.3s'
-                    }}
-                >
-                    <div style={{
-                        width: '20px',
-                        height: '20px',
-                        borderRadius: '50%',
-                        background: 'white',
-                        position: 'absolute',
-                        top: '3px',
-                        left: theme === 'dark' ? '25px' : '3px',
-                        transition: 'left 0.3s',
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-                    }} />
-                </button>
+                <div className="flex items-center gap-2 mb-6 px-3 py-2 bg-slate-900/50 border border-emerald-500/20 rounded-lg">
+                    <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-xs font-mono text-emerald-500 font-bold uppercase tracking-wider">System Operational</span>
+                </div>
             </div>
 
             {/* Navigation */}
-            <nav style={{ flex: 1 }}>
-                <div style={{ marginBottom: '24px' }}>
-                    <p style={{
-                        fontSize: '11px',
-                        color: t.textMuted,
-                        textTransform: 'uppercase',
-                        letterSpacing: '2px',
-                        padding: '0 12px',
-                        marginBottom: '12px'
-                    }}>
-                        Main Menu
-                    </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        {navItems.map((item) => {
-                            const isActive = pathname === item.href
-                            return (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '14px',
-                                        padding: '14px 16px',
-                                        borderRadius: '12px',
-                                        textDecoration: 'none',
-                                        transition: 'all 0.2s',
-                                        background: isActive
-                                            ? `linear-gradient(135deg, ${t.primary}15, ${t.secondary}10)`
-                                            : 'transparent',
-                                        border: isActive
-                                            ? `1px solid ${t.primary}20`
-                                            : '1px solid transparent',
-                                        boxShadow: isActive && theme === 'dark'
-                                            ? '0 4px 20px rgba(0, 242, 255, 0.15)'
-                                            : 'none'
-                                    }}
-                                >
-                                    <span style={{
-                                        fontSize: '20px',
-                                        filter: isActive ? 'none' : 'grayscale(0.3)',
-                                        transition: 'filter 0.2s'
-                                    }}>
-                                        {item.icon}
-                                    </span>
-                                    <span style={{
-                                        fontSize: '14px',
-                                        fontWeight: isActive ? 600 : 500,
-                                        color: isActive ? t.primary : t.textSecondary
-                                    }}>
-                                        {item.label}
-                                    </span>
-                                    {isActive && (
-                                        <div style={{
-                                            marginLeft: 'auto',
-                                            width: '6px',
-                                            height: '6px',
-                                            borderRadius: '50%',
-                                            background: t.primary,
-                                            boxShadow: theme === 'dark' ? `0 0 10px ${t.primary}` : 'none'
-                                        }} />
-                                    )}
-                                </Link>
-                            )
-                        })}
-                    </div>
-                </div>
-
-                {/* Settings Section */}
-                <div>
-                    <p style={{
-                        fontSize: '11px',
-                        color: t.textMuted,
-                        textTransform: 'uppercase',
-                        letterSpacing: '2px',
-                        padding: '0 12px',
-                        marginBottom: '12px'
-                    }}>
-                        Settings
-                    </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <nav className="flex-1 overflow-y-auto px-4 space-y-1 scrollbar-hide py-2">
+                <p className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Main Terminal</p>
+                
+                {navItems.map((item) => {
+                    const isActive = pathname === item.href
+                    return (
                         <Link
-                            href="/settings"
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '14px',
-                                padding: '14px 16px',
-                                borderRadius: '12px',
-                                textDecoration: 'none',
-                                transition: 'all 0.2s',
-                                background: pathname === '/settings'
-                                    ? `linear-gradient(135deg, ${t.primary}15, ${t.secondary}10)`
-                                    : 'transparent',
-                                border: pathname === '/settings'
-                                    ? `1px solid ${t.primary}20`
-                                    : '1px solid transparent'
-                            }}
+                            key={item.href}
+                            href={item.href}
+                            className={cn(
+                                "group flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 relative overflow-hidden",
+                                isActive 
+                                    ? "bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border border-cyan-500/20" 
+                                    : "hover:bg-slate-800/50 border border-transparent"
+                            )}
                         >
-                            <span style={{ fontSize: '20px' }}>⚙️</span>
-                            <span style={{
-                                fontSize: '14px',
-                                fontWeight: pathname === '/settings' ? 600 : 500,
-                                color: pathname === '/settings' ? t.primary : t.textSecondary
-                            }}>
-                                Settings
+                            {isActive && (
+                                <motion.div
+                                    layoutId="activeTab"
+                                    className="absolute inset-0 bg-cyan-500/5"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                />
+                            )}
+                            <item.icon className={cn(
+                                "w-5 h-5 transition-colors relative z-10", 
+                                isActive ? "text-cyan-400" : "text-slate-500 group-hover:text-slate-300"
+                            )} />
+                            <span className={cn(
+                                "text-sm font-medium relative z-10 transition-colors",
+                                isActive ? "text-cyan-50" : "text-slate-400 group-hover:text-slate-200"
+                            )}>
+                                {item.label}
                             </span>
+                            {isActive && (
+                                <div className="absolute right-3 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.5)] animate-pulse" />
+                            )}
                         </Link>
+                    )
+                })}
 
-                        {isAdmin && (
-                            <Link
-                                href="/admin"
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '14px',
-                                    padding: '14px 16px',
-                                    borderRadius: '12px',
-                                    textDecoration: 'none',
-                                    transition: 'all 0.2s',
-                                    background: pathname === '/admin'
-                                        ? `linear-gradient(135deg, ${t.secondary}20, ${t.accent}10)`
-                                        : `linear-gradient(135deg, ${t.secondary}05, ${t.accent}02)`,
-                                    border: `1px solid ${t.secondary}20`
-                                }}
-                            >
-                                <span style={{ fontSize: '20px' }}>👑</span>
-                                <span style={{
-                                    fontSize: '14px',
-                                    fontWeight: 600,
-                                    color: t.secondary
-                                }}>
-                                    Admin Panel
-                                </span>
-                            </Link>
-                        )}
-                    </div>
-                </div>
+                <div className="my-6 border-t border-slate-800/50" />
+
+                <p className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Configuration</p>
+                <Link
+                    href="/dashboard/settings"
+                    className={cn(
+                        "group flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-800/50 border border-transparent mb-1",
+                        pathname === '/dashboard/settings' && "bg-slate-800/50 border-cyan-500/20"
+                    )}
+                >
+                    <Settings className="w-5 h-5 text-slate-500 group-hover:text-cyan-400 transition-colors" />
+                    <span className="text-sm font-medium text-slate-400 group-hover:text-slate-200 transition-colors">Settings</span>
+                </Link>
             </nav>
 
-            {/* User Profile & Logout */}
-            <div style={{
-                borderTop: `1px solid ${t.border}`,
-                paddingTop: '20px',
-                marginTop: '20px'
-            }}>
-                {/* Status */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '12px 16px',
-                    background: `${t.success}10`,
-                    borderRadius: '10px',
-                    border: `1px solid ${t.success}20`,
-                    marginBottom: '16px'
-                }}>
-                    <div style={{
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '50%',
-                        background: t.success,
-                        boxShadow: theme === 'dark' ? `0 0 10px ${t.success}` : 'none',
-                        animation: 'pulse 2s infinite'
-                    }} />
-                    <span style={{ fontSize: '12px', color: t.textMuted, fontFamily: 'monospace' }}>
-                        FIREBASE CONNECTED
-                    </span>
-                </div>
-
-                {/* User Info */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '12px',
-                    marginBottom: '12px'
-                }}>
-                    <div style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '12px',
-                        background: 'linear-gradient(135deg, #00f2ff, #7000ff)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '18px',
-                        fontWeight: 700,
-                        color: 'white'
-                    }}>
+            {/* Profile Footer */}
+            <div className="p-4 border-t border-slate-800/60 bg-slate-950/50">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/50 border border-slate-800 hover:border-slate-700 transition-colors group">
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">
                         {username.charAt(0).toUpperCase()}
                     </div>
-                    <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '14px', fontWeight: 600, color: t.textPrimary }}>
-                            {username}
-                        </div>
-                        <div style={{ fontSize: '12px', color: isAdmin ? t.secondary : t.textMuted }}>
-                            {isAdmin ? '👑 Administrator' : '👤 Standard User'}
-                        </div>
+                    <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-white truncate">{username}</p>
+                        <p className="text-xs text-slate-500 truncate font-mono uppercase">{role}</p>
                     </div>
                 </div>
-
-                {/* Logout Button */}
+                
                 <button
                     onClick={handleLogout}
-                    style={{
-                        width: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '10px',
-                        padding: '14px',
-                        borderRadius: '12px',
-                        border: `1px solid ${t.danger}30`,
-                        background: `${t.danger}10`,
-                        color: t.danger,
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.2s'
-                    }}
+                    className="w-full mt-3 flex items-center justify-center gap-2 p-2.5 rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-red-500 hover:text-red-400 text-xs font-bold uppercase tracking-wider transition-all"
                 >
-                    ⏻ Sign Out
+                    <LogOut className="w-3 h-3" />
+                    Disconnect
                 </button>
             </div>
-
-            <style jsx global>{`
-                @keyframes pulse {
-                    0%, 100% { opacity: 1; }
-                    50% { opacity: 0.5; }
-                }
-            `}</style>
         </aside>
     )
 }

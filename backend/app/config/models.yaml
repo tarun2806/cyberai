@@ -1,0 +1,104 @@
+# ML Models Configuration
+
+# Model weights for ensemble scoring
+# NOTE: All weights must sum to exactly 1.0.
+# Previous (pre-auth): network=0.25 + phishing_url=0.20 + phishing_email=0.15 + malware=0.25 + zeroday=0.15 = 1.00
+# Phase 3C-C (with HTTP): Rebalanced weights + http=0.15 = 1.00
+ensemble_weights:
+  network_score: 0.19
+  phishing_url_score: 0.14
+  phishing_email_score: 0.11
+  malware_score: 0.19
+  zeroday_score: 0.09
+  auth_score: 0.13
+  http_score: 0.15
+
+# Model selection priorities (fallback order)
+model_priority:
+  network:
+    # --- Phase 3E.1 REPAIR (2026-08-12) ---
+    # primary  = network_isolation_forest_2026_08_12  (REPAIRED - no target leakage)
+    #              78-feature canonical contract / StandardScaler fitted on train only /
+    #              IsolationForest(contamination=0.01, n_estimators=100) /
+    #              Test F1=0.6932, Recall=0.6353, ROC-AUC=0.7195 / threshold=0.30
+    #              Trained on 800k normal CICIDS samples / no leakage.
+    # secondary = network_xgboost_v2       (LEGACY - kept for rollback only)
+    # fallback = network_lightgbm_v2, network_cicids (LEGACY - kept for rollback only)
+    primary: "network_isolation_forest_2026_08_12"
+    secondary: "network_xgboost_v2"
+    fallback: ["network_lightgbm_v2", "network_cicids"]
+    escalation_threshold: 0.90
+  
+  phishing_url:
+    primary: "phishing_url_v2"
+    secondary: "phishing_url_logistic"
+    fallback: ["phishing_url"]
+    escalation_threshold: 0.85
+  
+  phishing_email:
+    primary: "phishing_email_v2"
+    secondary: "phishing_email"
+    # distilbert: "phishing_email_distilbert_v2" # EXPERIMENTAL / NOT IN PRODUCTION
+    escalation_threshold: 0.80
+  
+  malware:
+    # --- Phase 3B.2Q PRODUCTION PROMOTION (2026-08-11) ---
+    # primary  = malware_lightgbm_2026_08  (validated CANDIDATE now live)
+    #              2-class EMBER-2018 stratified 100k / LightGBM /
+    #              Test F1(malware)=0.9449 / Recall(malware)=0.9445 /
+    #              ROC-AUC=0.9886 / 26 passed, 0 failed / no leakage.
+    # secondary = malware_xgboost_v2       (LEGACY INVALID BASELINE —
+    #              trained on 49,999 clean + 0 malware single-class data.
+    #              Always predicts class 0. KEPT ONLY FOR ROLLBACK +
+    #              provenance record. MUST NOT be used as primary
+    #              under normal conditions.)
+    # tertiary  = malware_ember            (baseline reference).
+    primary: "malware_lightgbm_2026_08"
+    legacy_invalid_baseline: "malware_xgboost_v2"
+    legacy_tertiary: "malware_ember"
+    escalation_threshold: 0.78
+  
+  zeroday:
+    primary: "zeroday_autoencoder"
+    isolation_forest: "zeroday_isolation_forest_v2"
+    ensemble_weight_ae: 0.7
+    ensemble_weight_if: 0.3
+
+# Feature engineering
+feature_engineering:
+  url_features:
+    - url_length
+    - digit_count
+    - special_count
+    - has_at
+    - has_dash
+    - has_dot
+    - has_double_slash
+    - entropy
+  
+  email_features:
+    vectorizer: "tfidf"
+    max_features: 5000
+    min_df: 2
+    max_df: 0.95
+  
+  network_features:
+    drop_columns: ["source_ip", "destination_ip"]
+    normalize: true
+  
+  malware_features:
+    feature_count: 2381  # EMBER feature count
+    normalize: true
+
+# Model performance tracking
+performance:
+  track_accuracy: true
+  track_latency: true
+  track_throughput: true
+  log_predictions: false  # Set to true for debugging
+
+# Model versioning
+versioning:
+  current_version: "v2"
+  enable_ab_testing: false
+  ab_test_split: 0.5

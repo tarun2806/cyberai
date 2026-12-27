@@ -1,0 +1,15 @@
+# CyberAI Frontend .dockerignore
+.git
+.gitignore
+node_modules
+.next
+.env
+.env.*
+.env.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.idea
+.vscode
+README.md
+FRONTEND_SETUP.md

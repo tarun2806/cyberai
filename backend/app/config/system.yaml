@@ -1,0 +1,112 @@
+# System Configuration
+
+# System modes
+modes:
+  live:
+    description: "Production mode with real threat detection"
+    demo_overrides: false
+    logging_level: "INFO"
+
+  demo:
+    description: "Demo mode with enhanced visibility"
+    demo_overrides: true
+    logging_level: "DEBUG"
+
+# Default mode
+default_mode: "live"
+
+# Performance settings
+performance:
+  max_concurrent_requests: 100
+  request_timeout: 30
+  model_cache_size: 10
+  enable_caching: true
+
+# File upload limits
+upload_limits:
+  max_file_size_mb: 100
+  allowed_extensions:
+    [".exe", ".dll", ".bat", ".scr", ".com", ".pdf", ".doc", ".docx"]
+  scan_timeout: 60
+
+# API rate limiting
+rate_limiting:
+  enabled: true # Enabled for production security
+  use_redis: true
+  redis_host: "localhost"
+  redis_port: 6379
+  redis_db: 0
+  redis_timeout: 0.1
+  requests_per_minute: 60
+  requests_per_hour: 1000
+  requests_per_day: 10000
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/cyberai.log"
+  max_file_size_mb: 100
+  backup_count: 5
+
+# Database settings
+database:
+  connection_pool_size: 10
+  max_overflow: 20
+  pool_timeout: 30
+  echo_sql: false # Set to true for SQL debugging
+
+# WebSocket settings
+websocket:
+  max_connections: 1000
+  ping_interval: 20
+  ping_timeout: 10
+  close_timeout: 10
+
+# Security settings
+security:
+  enable_cors: true
+  allowed_origins: ["http://localhost:3000", "https://your-production-domain.com"] # Configure for production
+  enable_auth: true # Authentication is always required
+  api_key_required: false
+
+# Explainability settings
+explainability:
+  fast_xai_enabled: true
+  shap_enabled: true
+  shap_sample_size: 100
+  max_features_shown: 10
+
+# Alerting settings
+alerting:
+  enabled: false
+  email_enabled: false
+  webhook_enabled: false
+  webhook_url: ""
+  critical_threshold: 0.85
+
+# Monitoring
+monitoring:
+  enabled: false
+  metrics_endpoint: "/metrics"
+  health_check_interval: 30
+
+# Role-Based Access Control (RBAC)
+# Map user emails to roles: admin, analyst, viewer, agent
+rbac:
+  default_role: "viewer"
+  users:
+    # Admin users (full access)
+    "admin@cyberai.io": "admin"
+    "superuser@cyberai.io": "admin"
+
+    # Analysts (analysis + viewer access)
+    "analyst@cyberai.io": "analyst"
+    "soc@cyberai.io": "analyst"
+
+    # Viewers (read-only dashboard access)
+    "viewer@cyberai.io": "viewer"
+
+    # Agent accounts (automated system access)
+    "agent@cyberai.io": "agent"
+    "automation@cyberai.io": "agent"

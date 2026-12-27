@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "generated_by": "Phase 4A artifact integrity setup",
+  "description": "Trusted SHA-256 checksums for CyberAI ML artifacts. DO NOT regenerate automatically at startup. Update manually when artifacts are intentionally replaced.",
+  "artifacts": [
+    {
+      "filename": "network_cicids_baseline.pkl",
+      "subfolder": "network",
+      "sha256": "e10f911e5d1b13fcf5306b79ef7d775149151882ea4f85b391b42377f90a5788",
+      "role": "network_model",
+      "size_bytes": 16784601
+    },
+    {
+      "filename": "network_ctu13_baseline.pkl",
+      "subfolder": "network",
+      "sha256": "95a015e9de17863c9a74dae9afd20264a2996803145970d77291081a8c89c082",
+      "role": "network_model",
+      "size_bytes": 75221289
+    },
+    {
+      "filename": "network_isolation_forest_2026_08_12.pkl",
+      "subfolder": "network",
+      "sha256": "f90ca87f3d274d6b82d837355ab532d837a9d436a12623f0cfff48c27e96b951",
+      "role": "network_model_primary",
+      "size_bytes": 743961
+    },
+    {
+      "filename": "network_isolation_forest_v2.pkl",
+      "subfolder": "network",
+      "sha256": "226d4f56c31305a2a726e01c6871a612b0a6d22c13888b82742ad573f33ebd96",
+      "role": "network_model",
+      "size_bytes": 893209
+    },
+    {
+      "filename": "network_lightgbm_v2.pkl",
+      "subfolder": "network",
+      "sha256": "f5d6a499f0754aee7544af455c0f594b36c535f2f66c8e3281f7fc9b5c5c30ba",
+      "role": "network_model",
+      "size_bytes": 1065316
+    },
+    {
+      "filename": "network_unsw_baseline.pkl",
+      "subfolder": "network",
+      "sha256": "9d0ba99e76dc21e5774faed1f5afde485208da3c94714cde56982079d99d0ff9",
+      "role": "network_model",
+      "size_bytes": 50065865
+    },
+    {
+      "filename": "network_xgboost_v2.pkl",
+      "subfolder": "network",
+      "sha256": "ef9c22041650566bf03b32dfb8dc453afb3b51b8229071c22457e6c0667e3385",
+      "role": "network_model",
+      "size_bytes": 802214
+    },
+    {
+      "filename": "zeroday_autoencoder.pkl",
+      "subfolder": "network",
+      "sha256": "274ad0103f103daaa69d0f760da828b688981fde6b5b4db0174d73c14f4dbb00",
+      "role": "zeroday_model",
+      "size_bytes": 501844
+    },
+    {
+      "filename": "zeroday_isolation_forest_v2.pkl",
+      "subfolder": "network",
+      "sha256": "da2c4930bc5da602e4078b3ddd43725e6a5943173ffbc5bd9a48be5ccc02494a",
+      "role": "zeroday_model",
+      "size_bytes": 850617
+    },
+    {
+      "filename": "phishing_email_baseline.pkl",
+      "subfolder": "phishing",
+      "sha256": "facf9d1e78365263b3bcac9320cbc13c0cb564fa15db59fef1492c092dd7595b",
+      "role": "phishing_email_model",
+      "size_bytes": 40875
+    },
+    {
+      "filename": "phishing_email_logistic_v2.pkl",
+      "subfolder": "phishing",
+      "sha256": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "role": "phishing_email_model_primary",
+      "size_bytes": 1183
+    },
+    {
+      "filename": "phishing_url_baseline.pkl",
+      "subfolder": "phishing",
+      "sha256": "cfaaf2e651f80f9c25f3c7a6de81d941d8a71a28b951b02f6258713f6819c361",
+      "role": "phishing_url_model",
+      "size_bytes": 939
+    },
+    {
+      "filename": "phishing_url_logistic_v2.pkl",
+      "subfolder": "phishing",
+      "sha256": "45b40105f03e40290abf9794720a187fc1f371a9a7fda76c3b8418a24badd331",
+      "role": "phishing_url_model",
+      "size_bytes": 1990
+    },
+    {
+      "filename": "phishing_url_xgboost_v2.pkl",
+      "subfolder": "phishing",
+      "sha256": "f555855fd426b12054aeb315b3e43458ad0de03c5caf71bf7de050469f678f27",
+      "role": "phishing_url_model_primary",
+      "size_bytes": 199573
+    },
+    {
+      "filename": "malware_ember_baseline.pkl",
+      "subfolder": "malware",
+      "sha256": "a2a915a36f1dc731f7c0ba36e98ce587a5e24559575c1344939ce390c7d5b7ca",
+      "role": "malware_model_legacy",
+      "size_bytes": 97882841
+    },
+    {
+      "filename": "malware_lightgbm_2026_08.pkl",
+      "subfolder": "malware",
+      "sha256": "f7d4c992b2c3a96a22e483dba2a7ff5ed869d05d2bc3dd0537f8e213ca903b77",
+      "role": "malware_model_primary",
+      "size_bytes": 488532
+    },
+    {
+      "filename": "malware_xgboost_v2.pkl",
+      "subfolder": "malware",
+      "sha256": "17f966aba1ff5cb6e264931cf24912d5d81c28a9239ed64002dfab4812f52d3a",
+      "role": "malware_model_legacy_invalid",
+      "size_bytes": 118124
+    },
+    {
+      "filename": "malware_scaler_2026_08.pkl",
+      "subfolder": "scalers",
+      "sha256": "f08f608474487ae122f684f79d3e7dd233f2ff0535da93a0099f34bb8ec264f7",
+      "role": "scaler_primary",
+      "size_bytes": 75903
+    },
+    {
+      "filename": "malware_scaler_v2.pkl",
+      "subfolder": "scalers",
+      "sha256": "a15ecbdd6281b8e75f4a810dd8813d0098233474db023081e66dd1618abbef6c",
+      "role": "scaler",
+      "size_bytes": 75903
+    },
+    {
+      "filename": "network_scaler_2026_08_12.pkl",
+      "subfolder": "scalers",
+      "sha256": "de730830f2b28f7abfadba81afa27b1e5092cea7eb6645d9bde7dd51f09bbd07",
+      "role": "scaler_primary",
+      "size_bytes": 4167
+    },
+    {
+      "filename": "network_scaler_v2.pkl",
+      "subfolder": "scalers",
+      "sha256": "042bcbfe1a2bbafccb16ad277d7b83925942a4916102e6f504ed8656f68b480e",
+      "role": "scaler",
+      "size_bytes": 4175
+    },
+    {
+      "filename": "phishing_email_tfidf.pkl",
+      "subfolder": "scalers",
+      "sha256": "11e3b121247401dba1980e01920e6befabd105e5fafa45a1e8e02c557a98d602",
+      "role": "scaler",
+      "size_bytes": 187106
+    },
+    {
+      "filename": "phishing_email_tfidf_v2.pkl",
+      "subfolder": "scalers",
+      "sha256": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "role": "scaler",
+      "size_bytes": 2395
+    },
+    {
+      "filename": "phishing_url_scaler.pkl",
+      "subfolder": "scalers",
+      "sha256": "b4bd1dc2b1f8f76117e78ab06b7d8493bcc80580ca19a7be3e43bd7d3d3c65f8",
+      "role": "scaler",
+      "size_bytes": 1087
+    },
+    {
+      "filename": "phishing_url_scaler_v2.pkl",
+      "subfolder": "scalers",
+      "sha256": "1df2b8038e828e6fd13486eb1fac4e9317e88be92fa711915a68030907ab2d62",
+      "role": "scaler",
+      "size_bytes": 1127
+    },
+    {
+      "filename": "zeroday_scaler.pkl",
+      "subfolder": "scalers",
+      "sha256": "681a0d70df64ecccd26b8ca3aa1f39cb33e63c201b1bd7697a2560d41dd0108e",
+      "role": "scaler",
+      "size_bytes": 4167
+    },
+    {
+      "filename": "zeroday_scaler_v2.pkl",
+      "subfolder": "scalers",
+      "sha256": "cc7877c640141f8b03112f64a02d13e9a335ab811c8e59bb268038e66ed34531",
+      "role": "scaler",
+      "size_bytes": 4167
+    }
+  ]
+}

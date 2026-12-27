@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-08-12T22:27:31.372133",
+  "status": "PASS",
+  "checks": {
+    "config": {
+      "model_name": "network_isolation_forest_2026_08_12",
+      "scaler_name": "network_scaler_2026_08_12",
+      "threshold": 0.3,
+      "status": "PASS"
+    },
+    "model": {
+      "type": "IsolationForest",
+      "contamination": 0.01,
+      "n_estimators": 100,
+      "status": "PASS"
+    },
+    "scaler": {
+      "type": "StandardScaler",
+      "feature_count": 78,
+      "has_target": false,
+      "has_label": false,
+      "status": "PASS"
+    },
+    "feature_contract": {
+      "expected": 78,
+      "actual": 78,
+      "match": true,
+      "status": "PASS"
+    },
+    "zeroday_separation": {
+      "network_features": 78,
+      "zeroday_features": 78,
+      "separate_instances": true,
+      "status": "PASS"
+    },
+    "evaluation": {
+      "threshold": 0.3,
+      "precision": 0.7627978296768105,
+      "recall": 0.6352808271322969,
+      "f1": 0.6932239953906554,
+      "roc_auc": 0.7194701918936697,
+      "false_positive_rate": 0.2047809373488455,
+      "false_negative_rate": 0.36471917286770306,
+      "confusion_matrix": [
+        [
+          31237,
+          8044
+        ],
+        [
+          14851,
+          25868
+        ]
+      ],
+      "test_samples": 80000,
+      "status": "PASS"
+    },
+    "runtime_inference": {
+      "sample_shape": [
+        1,
+        78
+      ],
+      "scaled_shape": [
+        1,
+        78
+      ],
+      "raw_score": 0.2711265770621392,
+      "threat_score": 0.2049509896508229,
+      "status": "PASS"
+    }
+  }
+}

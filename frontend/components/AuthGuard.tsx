@@ -1,7 +1,12 @@
 "use client"
 import { useEffect, useState } from 'react'
 
-export default function AuthGuard({ children }: { children: React.ReactNode }) {
+interface AuthGuardProps {
+    children: React.ReactNode
+    requiredRole?: 'admin' | 'analyst' | 'viewer' | 'user'
+}
+
+export default function AuthGuard({ children }: AuthGuardProps) {
     const [mounted, setMounted] = useState(false)
 
     useEffect(() => {
@@ -14,13 +19,13 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 localStorage.setItem('userRole', 'admin')
             }
             if (!localStorage.getItem('username')) {
-                localStorage.setItem('username', 'Admin')
+                localStorage.setItem('username', 'SOC Administrator')
             }
             if (!localStorage.getItem('userEmail')) {
-                localStorage.setItem('userEmail', 'admin@threatforge.ai')
+                localStorage.setItem('userEmail', 'admin@cyberai.soc')
             }
             if (!localStorage.getItem('userId')) {
-                localStorage.setItem('userId', 'admin')
+                localStorage.setItem('userId', 'admin-default')
             }
         }
         setMounted(true)
@@ -32,3 +37,4 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
     return <>{children}</>
 }
+

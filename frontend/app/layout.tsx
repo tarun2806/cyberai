@@ -1,35 +1,42 @@
-import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
-import './globals.css'
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { ToastProvider } from '@/contexts/ToastContext'
+import { OrchestratorProvider } from '@/contexts/OrchestratorContext'
+import { SocketProvider } from '@/contexts/SocketContext'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'ThreatForgeAI - Cyber Defense Platform',
-  description: 'Advanced AI-Powered Cybersecurity Detection Platform',
-}
-
-import { OrchestratorProvider } from '@/contexts/OrchestratorContext'
+  title: "CyberAI | Enterprise SOC Platform",
+  description: "Real-time AI-powered threat detection and response system",
+};
 
 export default function RootLayout({
   children,
-}: {
-  children: React.ReactNode
-}) {
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
-        <ThemeProvider>
-          <AuthProvider>
-            <OrchestratorProvider>
-              {children}
-            </OrchestratorProvider>
-          </AuthProvider>
-        </ThemeProvider>
+      <body className={inter.className} suppressHydrationWarning>
+        <ErrorBoundary>
+          <ToastProvider>
+            <AuthProvider>
+              <SocketProvider>
+                <OrchestratorProvider>
+                  <ThemeProvider>
+                    {children}
+                  </ThemeProvider>
+                </OrchestratorProvider>
+              </SocketProvider>
+            </AuthProvider>
+          </ToastProvider>
+        </ErrorBoundary>
       </body>
     </html>
-  )
+  );
 }
-

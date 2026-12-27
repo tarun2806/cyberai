@@ -1,0 +1,468 @@
+import numpy as np
+import pandas as pd
+from datetime import datetime
+import time
+import math
+import logging
+from typing import Any, Dict
+from collections import Counter
+
+from .model_loader import ModelLoader
+logger = logging.getLogger(__name__)
+from .agents.confidence_agent import ConfidenceAgent
+from .agents.orchestration_agent import OrchestrationAgent
+from .agents.soc_agent import SOCAgent
+from .db.crud import save_threat_event
+from .core.xai_engine import ExplainEngine
+from .core.state_engine import StateEngine
+from .core.temporal_engine import TemporalEngine
+from .core.attack_chain_engine import AttackChainEngine
+from .core.audit_logger import Auditor
+from .core.incident_manager import IncidentManager
+from .core.deduplication_engine import DeduplicationEngine
+
+class InferenceEngine:
+    """
+    InferenceEngine: Orchestrates raw feature processing, model calls, 
+    multi-agent decision fusion, temporal analysis, and autonomous orchestration.
+    """
+    def __init__(self, mode="live"):
+        self.mode = mode
+        self.loader = ModelLoader()
+        self.confidence_agent = ConfidenceAgent()
+        self.orchestration_agent = OrchestrationAgent()
+        self.explain_engine = ExplainEngine()
+        self.state_engine = StateEngine()
+        self.temporal_engine = TemporalEngine()
+        self.attack_chain_engine = AttackChainEngine()
+        self.soc_agent = SOCAgent(temporal_engine=self.temporal_engine)
+        
+        # Phase 3D.1: Incident Correlation
+        self.incident_manager = IncidentManager()
+        self.deduplication_engine = DeduplicationEngine()
+        
+        # Load model priority configuration
+        from .config.loader import get_config
+        self.config = get_config()
+        self.model_priorities = self.config.get('models', 'model_priority', {})
+
+    def _align_features(self, model, df):
+        if 'source_ip' in df.columns:
+            df = df.drop(columns=['source_ip'])
+        df = df.select_dtypes(include=[np.number])
+        if hasattr(model, "feature_names_in_"):
+            expected = model.feature_names_in_
+            for col in expected:
+                if col not in df.columns:
+                    df[col] = 0
+            return df[expected]
+        return df
+
+    def _calculate_entropy(self, text):
+        if not text: return 0
+        length = len(text)
+        counts = Counter(text)
+        return -sum((count/length) * math.log2(count/length) for count in counts.values())
+
+    def _encode_url_for_cnn(self, url: str, max_len: int = 200):
+        """Char-level encoding for CNN (ASCII mapping)."""
+        encoded = [ord(c) for c in url[:max_len]]
+        # Pad with zeros
+        encoded += [0] * (max_len - len(encoded))
+        return np.array([encoded])
+
+    def _get_malware_image(self, features: dict):
+        """Simulate byte-image representation from features for CNN."""
+        # In a real system, this would be raw bytes -> image
+        # Here we reshaped flattened features into a 2D image for the CNN
+        vals = list(features.values())[:1024]
+        vals += [0.0] * (1024 - len(vals))
+        return np.array(vals).reshape(1, 32, 32, 1)
+
+    def _extract_url_features_v2(self, url: str):
+        return {
+            'url_length': len(url),
+            'digit_count': sum(c.isdigit() for c in url),
+            'special_count': sum(not c.isalnum() for c in url),
+            'has_at': url.count('@'),
+            'has_dash': url.count('-'),
+            'has_dot': url.count('.'),
+            'has_double_slash': url.count('//'),
+            'entropy': self._calculate_entropy(url)
+        }
+
+    def _get_score_with_escalation(self, domain: str, features: Any, features_transform_fn = None) -> Dict[str, Any]:
+        """
+        Implements Enterprise Mode model selection:
+        1. Run PRIMARY model
+        2. Check confidence (distance from 0.5)
+        3. If confidence < threshold, run SECONDARY model
+        4. Return score, confidence, and model used
+        """
+        priority = self.model_priorities.get(domain, {})
+        primary_key = priority.get('primary')
+        secondary_key = priority.get('secondary')
+        threshold = priority.get('escalation_threshold', 0.80)
+        
+        model = self.loader.get_model(primary_key)
+        if not model:
+            # Fallback to any baseline
+            for fallback in priority.get('fallback', []):
+                model = self.loader.get_model(fallback)
+                if model: break
+        
+        if not model:
+            logger.warning(f"[Fail-Suspicious] Model artifact not found for {domain}. Triggering safety fallback.")
+            return {
+                "score": 0.5, 
+                "confidence": 0.0, 
+                "model": "NONE",
+                "explanation": "MODEL_FAILURE_FALLBACK",
+                "status": "FAIL_SUSPICIOUS"
+            }
+
+        try:
+            # Prepare data
+            if features_transform_fn:
+                feat_df = features_transform_fn(features)
+            elif isinstance(features, dict):
+                feat_df = self._align_features(model, pd.DataFrame([features]))
+            else:
+                feat_df = features
+
+            # Primary Inference
+            probs = model.predict_proba(feat_df)[0]
+            score = float(probs[1])
+            confidence = abs(score - 0.5) * 2  # 0 to 1 confidence
+            model_used = primary_key
+
+            # Escalation Logic
+            if confidence < (1.0 - threshold) and secondary_key:
+                secondary_model = self.loader.get_model(secondary_key)
+                if secondary_model:
+                    logger.info(f"[Escalation] Low confidence ({confidence:.2f}) for {domain} primary. Running secondary {secondary_key}...")
+                    s_probs = secondary_model.predict_proba(feat_df)[0]
+                    s_score = float(s_probs[1])
+                    # Ensemble approach: weight primary and secondary
+                    score = (score * 0.4) + (s_score * 0.6)
+                    confidence = abs(score - 0.5) * 2
+                    model_used = f"{primary_key}+{secondary_key}"
+
+            return {"score": score, "confidence": confidence, "model": model_used}
+            
+        except Exception as e:
+            logger.error(f"[Fail-Suspicious] CRITICAL: Inference error in {domain}: {e}")
+            return {
+                "score": 0.5, 
+                "confidence": 0.0, 
+                "model": "ERROR",
+                "explanation": "MODEL_FAILURE_FALLBACK",
+                "status": "FAIL_SUSPICIOUS"
+            }
+
+    async def analyze_event(self, request_data, audit_metadata: dict = None, db: Any = None, shadow_mode: bool = False):
+        """
+        Executes the SOC inference flow.
+        Models -> Agents -> Temporal -> Orchestration -> XAI
+        
+        shadow_mode: If True, disables side-effects (DB write, State Update, Temporal History)
+        """
+        start_time = time.perf_counter()
+        audit_metadata = audit_metadata or {}
+        request_id = audit_metadata.get('request_id', 'unknown')
+        user_email = audit_metadata.get('user_email', 'system')
+        user_role = audit_metadata.get('user_role', 'system')
+        endpoint = audit_metadata.get('endpoint', 'unknown')
+        # 1. Pre-process Temporal & Beaconing Context
+        source_ip = "0.0.0.0"
+        dest_ip = None
+        if request_data.network:
+            source_ip = request_data.network.features.get("source_ip", "0.0.0.0")
+            dest_ip = request_data.network.features.get("destination_ip") or request_data.network.features.get("dest_ip")
+        elif request_data.phishing and getattr(request_data.phishing, "source_ip", None):
+            source_ip = request_data.phishing.source_ip
+
+        beaconing_analysis = {"is_beacon": False, "score": 0.0}
+        if dest_ip:
+            beaconing_analysis = await self.temporal_engine.analyze_beaconing(source_ip, dest_ip)
+
+        # 1.5 Attack Chain Reconstruction (Forensics)
+        attack_chain = {"status": "NO_CHAIN", "chain": []}
+        if db:
+            attack_chain = self.attack_chain_engine.reconstruct(db, source_ip, user_email)
+
+        # 2. Delegate to the Autonomous Multi-Agent Loop
+        try:
+            agent_fusion = await self.soc_agent.analyze_full_spectrum({
+                "network": request_data.network.dict() if request_data.network else {},
+                "phishing": request_data.phishing.dict() if request_data.phishing else {},
+                "malware": {"malware_features": request_data.malware_features} if request_data.malware_features else {},
+                "auth": request_data.auth,  # AuthEvent or None
+                "http": request_data.http,  # HTTPEvent or None
+                "temporal": {"beaconing": beaconing_analysis},
+                "attack_chain": attack_chain,
+                "source_ip": source_ip,
+                "dest_ip": dest_ip,
+                "user_id": user_email
+            })
+        except Exception as e:
+            logger.error(f"[Fail-Suspicious] Global Pipeline Failure: {e}")
+            agent_fusion = {
+                "unified_risk_score": 50,
+                "domain_results": {
+                    "network": {"threat_score": 0.5},
+                    "malware": {"threat_score": 0.5},
+                    "phishing": {"url_threat": 0.5, "email_threat": 0.5}
+                },
+                "action_plan": [{"action": "MODEL_FAILURE_FALLBACK"}],
+                "status": "FAIL_SUSPICIOUS"
+            }
+
+        # Map back to existing response schema for compatibility
+        threat_score = agent_fusion['unified_risk_score']
+        results = agent_fusion['domain_results']
+        
+        scores = {
+            'network_score': results['network'].get('threat_score', 0),
+            'malware_score': results['malware'].get('threat_score', 0),
+            'phishing_url_score': results['phishing'].get('url_threat', 0),
+            'phishing_email_score': results['phishing'].get('email_threat', 0),
+            'zeroday_score': agent_fusion.get('zeroday_score', 0) # Kept for backward compatibility
+        }
+        
+        # 3. Temporal Context Update (State Engine)
+        if not shadow_mode:
+            await self.temporal_engine.add_event(source_ip, threat_score / 100.0, features=request_data.network.features if request_data.network else None)
+        
+        # Read-only temporal analysis is allowed in shadow mode (using PAST state)
+        temporal_analysis = await self.temporal_engine.analyze_behavior(source_ip)
+        temporal_analysis["beaconing"] = beaconing_analysis
+
+        # 4. Final Meta-Decision
+        fallback_active = agent_fusion.get('status') == 'FAIL_SUSPICIOUS' or any(
+            s.get('status') == 'FAIL_SUSPICIOUS' for s in results.values()
+        )
+
+        confidence_data = self.confidence_agent.calculate_confidence(scores)
+        agent_decision = await self.orchestration_agent.orchestrate(
+            threat_score=threat_score,
+            severity="HIGH" if threat_score > 70 else "MEDIUM" if threat_score > 40 else "LOW",
+            confidence=confidence_data['agreement'] + confidence_data['confidence_adjustment'],
+            temporal_risk=temporal_analysis['temporal_risk'],
+            model_agreement=confidence_data['agreement'],
+            explain_mode_requested=getattr(request_data, 'explain_mode', 'fast')
+        )
+
+        severity = agent_decision['final_severity']
+        
+        # --- REDIS FAIL-CLOSED / FAIL-SUSPICIOUS ENFORCEMENT ---
+        if temporal_analysis.get("status") in ["DEGRADED", "ERROR"]:
+            fallback_active = True
+            logger.warning(f"[FAIL-SUSPICIOUS] Temporal Redis unavailable. Escalating {source_ip} to SUSPICIOUS.")
+
+        if fallback_active:
+            severity = "SUSPICIOUS"
+            threat_score = max(threat_score, 50)
+            logger.warning(f"[Fail-Suspicious] Pipeline integrity compromised or state unavailable. Level set to SUSPICIOUS.")
+
+        action = agent_decision['response_action']
+        response_action = agent_fusion['action_plan'][0] if agent_fusion['action_plan'] else {"action": "ALLOW"}
+
+        # 6. Explainable AI (XAI)
+        best_model_key = max(scores, key=scores.get) if scores and max(scores.values()) > 0 else None
+        model = None
+        feat_names, feat_vals = [], []
+        model_history = {} # Track models used for this inference
+        
+        if best_model_key:
+            if best_model_key == 'phishing_email_score' and request_data.phishing and request_data.phishing.email_text:
+                # Email explanation - use TF-IDF feature names if available
+                tfidf = self.loader.get_model("phishing_email_tfidf_v2")
+                model = self.loader.get_model("phishing_email_v2")
+                if tfidf and hasattr(tfidf, 'get_feature_names_out'):
+                    try:
+                        feat_names = list(tfidf.get_feature_names_out())
+                        email_features = tfidf.transform([request_data.phishing.email_text])
+                        feat_vals = email_features.toarray()[0].tolist()
+                    except:
+                        feat_names = ["email_text_features"]
+                        feat_vals = [1.0]
+                else:
+                    explanation = {"reason": "Email content analysis: suspicious patterns detected in text"}
+            elif best_model_key == 'phishing_url_score' and request_data.phishing and request_data.phishing.url:
+                model = self.loader.get_model("phishing_url_v2")
+                info = self._extract_url_features_v2(request_data.phishing.url)
+                feat_names, feat_vals = list(info.keys()), list(info.values())
+            elif best_model_key in ['network_score', 'zeroday_score'] and request_data.network:
+                model = self.loader.get_model("network_xgboost_v2") if best_model_key == "network_score" else self.loader.get_model("zeroday_autoencoder")
+                if request_data.network:
+                    feat_names, feat_vals = list(request_data.network.features.keys()), list(request_data.network.features.values())
+            elif best_model_key == 'malware_score' and request_data.malware_features:
+                model = self.loader.get_model("malware_lightgbm_2026_08")
+                if request_data.malware_features:
+                    feat_names, feat_vals = list(request_data.malware_features.keys()), list(request_data.malware_features.values())
+
+        explanation = self.explain_engine.explain(model, feat_names, feat_vals) if model and feat_names else {"reason": "Heuristic match"}
+        
+        # Override explanation if in fail-suspicious mode
+        if agent_fusion.get("status") == "FAIL_SUSPICIOUS":
+            explanation = {"reason": "MODEL_FAILURE_FALLBACK", "detail": "Intelligence pipeline encountered a runtime error."}
+        
+        deep_explanation = None
+        if agent_decision['explain_mode'] == "FORENSIC":
+            if model and feat_names:
+                deep_explanation = self.explain_engine.deep_explain(model, feat_names, feat_vals)
+
+        # 7. Final Response Construction
+        confidence_value = float(confidence_data['agreement'] + confidence_data['confidence_adjustment'])
+        result = {
+            "threat_score": threat_score,
+            "severity": severity,
+            "action": action,
+            "confidence": confidence_value,
+            "temporal": {**temporal_analysis, "source_ip": source_ip},
+            "explanation": explanation,
+            "deep_explanation": deep_explanation,
+            "response_action": response_action,
+            "agent_decision": agent_decision,
+            "individual_scores": scores,
+            "source_ip": source_ip,
+            "timestamp": datetime.now().isoformat(),
+            "explanation_type": agent_decision.get('explain_mode', 'FAST_XAI'),
+            "model_versions_used": model_history,
+            # Audit metadata integration
+            "request_id": request_id,
+            "user_email": user_email,
+            "user_role": user_role,
+            "endpoint": endpoint,
+            # Store raw features for audit trail
+            "raw_features": {
+                "network_features": request_data.network.features if request_data.network else None,
+                "phishing_url": request_data.phishing.url if request_data.phishing else None,
+                "phishing_email_length": len(request_data.phishing.email_text) if request_data.phishing and request_data.phishing.email_text else None,
+                "malware_features_count": len(request_data.malware_features) if request_data.malware_features else None
+            },
+            
+            # Post-Decision Learning Metadata
+            "ai_confidence": confidence_value,
+            "confidence_basis": {
+                "agreement_score": confidence_data["agreement"],
+                "explanation_type": agent_decision.get('explain_mode'),
+                "temporal_weight": 0.3 if temporal_analysis.get('is_beacon') else 0.0
+            }
+        }
+
+        # 7.5 Attach Reconstruction
+        result["attack_chain"] = attack_chain
+
+        # 8. Global State Update (Shared across instances via Redis)
+        if not shadow_mode:
+            system_status = await self.state_engine.update_state(threat_score / 100.0)
+            result["system_defcon"] = await self.state_engine.get_system_status()
+        else:
+            result["system_defcon"] = {"state": "SHADOW_SIMULATION", "level": 1}
+
+        # 9. Structured Audit Logging
+        if not shadow_mode:
+            Auditor.log_event("THREAT_ANALYZED", audit_metadata, db=db, extra={
+                "severity": severity,
+                "action": action,
+                "threat_score": threat_score,
+                "timestamp": result["timestamp"],
+                "system_state": result["system_defcon"]["state"]
+            })
+
+            # 9. Persistence
+            if db:
+                try:
+                    # Phase 3D.2: Generate fingerprint before saving
+                    fingerprint = self.deduplication_engine._generate_fingerprint(result)
+                    result["fingerprint"] = fingerprint
+                    
+                    # Save threat event with fingerprint
+                    save_threat_event(db, result)
+                    
+                    # Phase 3D.1: Incident Correlation (backward compatible)
+                    # Check for duplicates first
+                    duplicate_check = self.deduplication_engine.check_duplicate(result, db)
+                    
+                    if not duplicate_check["is_duplicate"]:
+                        # Process incident correlation
+                        incident_info = self.incident_manager.process_event(result, db)
+                        
+                        # Update ThreatEvent with incident_id and fingerprint
+                        # Phase 3D.2: Now we update the saved event with incident_id and fingerprint
+                        from .db.crud import update_threat_event_incident
+                        update_threat_event_incident(db, result.get("request_id"), incident_info["incident_id"], fingerprint)
+                        
+                        # Add incident information to response (backward compatible)
+                        result["incident"] = {
+                            "incident_id": incident_info["incident_id"],
+                            "status": incident_info["status"],
+                            "severity": incident_info["severity"],
+                            "event_count": incident_info["event_count"],
+                            "is_new": incident_info["is_new"],
+                            "aggregate_score": incident_info["aggregate_score"]
+                        }
+                        
+                        # Phase 3D.4: Broadcast real-time WebSocket incident updates
+                        try:
+                            from .websocket_manager import manager
+                            if incident_info["is_new"]:
+                                await manager.broadcast_incident_created(result["incident"])
+                            else:
+                                await manager.broadcast_incident_updated(incident_info["incident_id"], result["incident"])
+                        except Exception as ws_err:
+                            logger.debug(f"WebSocket incident broadcast skipped: {ws_err}")
+
+                    else:
+                        # Update ThreatEvent with fingerprint even if duplicate
+                        from .db.crud import update_threat_event_incident
+                        update_threat_event_incident(db, result.get("request_id"), None, fingerprint)
+                        
+                        result["incident"] = {
+                            "incident_id": None,
+                            "status": "DUPLICATE",
+                            "is_duplicate": True,
+                            "duplicate_count": duplicate_check["duplicate_count"]
+                        }
+                except Exception as db_err:
+                    logger.error(f"Failed to persist audit event: {db_err}")
+
+        # Phase 5.2: Prometheus Metrics Observability
+        try:
+            from .core.metrics import (
+                INFERENCE_DURATION_SECONDS,
+                INFERENCE_TOTAL,
+                INFERENCE_ERRORS_TOTAL,
+                DETECTION_EVENTS_TOTAL,
+                DETECTION_ALERTS_TOTAL,
+                DETECTION_ERRORS_TOTAL,
+            )
+            vector = "network"
+            if request_data.http:
+                vector = "http"
+            elif request_data.auth:
+                vector = "auth"
+            elif request_data.malware_features:
+                vector = "malware"
+            elif request_data.phishing:
+                vector = "phishing_url" if getattr(request_data.phishing, "url", None) else "phishing_email"
+
+            duration = time.perf_counter() - start_time
+            INFERENCE_DURATION_SECONDS.labels(model_vector=vector).observe(duration)
+            INFERENCE_TOTAL.labels(model_vector=vector).inc()
+
+            if fallback_active:
+                INFERENCE_ERRORS_TOTAL.labels(model_vector=vector).inc()
+                DETECTION_ERRORS_TOTAL.labels(vector=vector).inc()
+
+            norm_severity = severity.upper() if severity in ["LOW", "MEDIUM", "HIGH", "CRITICAL"] else "HIGH"
+            DETECTION_EVENTS_TOTAL.labels(vector=vector, severity=norm_severity).inc()
+
+            if threat_score >= 50:
+                DETECTION_ALERTS_TOTAL.labels(vector=vector).inc()
+        except Exception as metric_err:
+            logger.debug(f"[Metrics] Inference metrics record error: {metric_err}")
+
+        return result

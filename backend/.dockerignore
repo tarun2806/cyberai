@@ -1,0 +1,24 @@
+# CyberAI Backend .dockerignore
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.coverage
+htmlcov
+.env
+.env.*
+data/*.db
+data/*.sqlite
+logs/*
+venv
+.venv
+artifacts
+tests
+reports
+scratch
+*.log
+.idea
+.vscode

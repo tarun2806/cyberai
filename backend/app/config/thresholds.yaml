@@ -1,0 +1,107 @@
+# Threat Detection Thresholds Configuration
+
+severity_levels:
+  normal:
+    max_score: 30
+    color: "#10b981"
+    action: "Allow"
+  
+  suspicious:
+    min_score: 31
+    max_score: 60
+    color: "#f59e0b"
+    action: "Monitor"
+  
+  high_risk:
+    min_score: 61
+    max_score: 80
+    color: "#f97316"
+    action: "Investigate"
+  
+  critical:
+    min_score: 81
+    max_score: 100
+    color: "#ef4444"
+    action: "Block + Alert"
+
+# Model-specific thresholds
+model_thresholds:
+  network:
+    # --- Phase 3E.1 REPAIR (2026-08-12) ---
+    # anomaly: 0.30 (VALIDATED - selected via max F1 on validation set)
+    #            Validation F1=0.697, Test F1=0.6932, Recall=0.6353, ROC-AUC=0.7195
+    #            Previous threshold 0.65 had no validation evidence.
+    anomaly: 0.30
+    attack: 0.80
+    critical: 0.90
+  
+  phishing:
+    suspicious: 0.50
+    malicious: 0.70
+    critical: 0.85
+  
+  malware:
+    suspicious: 0.55
+    malicious: 0.75
+    critical: 0.90
+  
+  zeroday:
+    anomaly: 0.60
+    high_risk: 0.75
+    critical: 0.85
+
+# Temporal analysis thresholds
+temporal:
+  window_seconds: 60
+  rate_threshold: 20
+  high_risk_event_rate: 50
+  critical_event_rate: 100
+  beacon_min_events: 5          # Min events required to analyze periodicity
+  beacon_std_threshold: 0.15     # Max standard deviation (normalized) to flag as beacon
+  beacon_score_weight: 0.85      # Weight of beaconing signal in agent fusion
+
+# Network behavioral detection thresholds
+network:
+  port_scan:
+    vertical_unique_port_threshold: 15   # unique dest ports from same source IP in window
+    horizontal_unique_host_threshold: 10  # unique dest hosts from same source IP in window
+    time_window_seconds: 60              # sliding window (matches temporal engine default)
+
+# Authentication thresholds
+authentication:
+  brute_force_threshold: 5
+  brute_force_window: 300
+  password_spray_threshold: 15
+  password_spray_window: 600
+
+# Confidence thresholds
+confidence:
+  low: 0.40
+  medium: 0.60
+  high: 0.80
+  very_high: 0.95
+
+# Orchestration thresholds
+orchestration:
+  shap_trigger_threshold: 0.70  # Threat score to trigger SHAP
+  auto_block_threshold: 0.85  # Auto-block threshold
+  escalation_confidence_threshold: 0.60  # Low confidence triggers escalation
+
+# Incident Correlation - Phase 3D.1
+incident:
+  # Correlation window: how long events can be grouped into the same incident
+  # 900 seconds (15 minutes) balances catching multi-stage attacks vs preventing over-correlation
+  # Different from temporal window (60s) which is for anomaly detection, not incident grouping
+  correlation_window_seconds: 900
+  
+  # Deduplication window: how long identical events are considered duplicates
+  # 300 seconds (5 minutes) prevents duplicate alert flooding
+  deduplication_window_seconds: 300
+  
+  # Maximum events per incident to prevent unbounded database growth
+  # After this limit, a new incident is created
+  max_events_per_incident: 1000
+  
+  # Maximum incident age before forcing new incident
+  # 86400 seconds (24 hours) prevents incidents from growing indefinitely
+  max_incident_age_seconds: 86400

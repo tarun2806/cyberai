@@ -1,42 +1,79 @@
 # OS & Editor
 .DS_Store
+Thumbs.db
 *.swp
 *.swo
+*~
 .vscode/
 .idea/
 
 # Python
-.venv/
-venv/
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+wheels/
 *.egg-info/
+.installed.cfg
+*.egg
+venv/
+env/
+ENV/
+.venv/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage/
+.tox/
+*.cover
+.hypothesis/
 
 # Node / Next.js
 node_modules/
 .next/
 out/
-build/
-coverage/
+.pnp
+.pnp.*
+.vercel
 *.tsbuildinfo
 next-env.d.ts
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-.vercel
 
 # Environment & Secrets
 .env
 .env.*
+!.env.example
+!.env.local.example
 *.pem
-backend/serviceAccountKey.json
-backend/*firebase-adminsdk*.json
-backend/users.json
+*.key
+serviceAccountKey.json
+*firebase-adminsdk*.json
 
-# Local databases & logs
+# Local Databases & Logs
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 *.log
+logs/
+
+# Raw Datasets (too large for GitHub — 6.7 GB)
+data/
