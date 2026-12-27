@@ -27,7 +27,7 @@ class ConfidenceAgent:
         """
         Analyzes model outputs to determine the overall decision confidence.
         """
-        active_signals = {k: v for k, v in scores.items() if v > 0.05}
+        active_signals = {k: v for k, v in scores.items() if v is not None and v > 0.05}
         if not active_signals:
             return {
                 "agreement": 1.0,

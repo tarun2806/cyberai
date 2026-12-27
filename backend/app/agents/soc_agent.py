@@ -63,41 +63,75 @@ class SOCAgent:
         else:
             results['http'] = {"threat_score": 0.0, "status": "CLEAN"}
 
-        # 2. Score Aggregation
+        # 2. Score Aggregation (availability-aware — never coerce invalid_input None to 0.0)
+        network_result = results.get('network', {})
+        network_invalid = (
+            isinstance(network_result, dict)
+            and network_result.get('status') == "invalid_input"
+        )
+        if network_invalid:
+            network_result["analysis_available"] = False
+            network_result["risk_contribution"] = None
+            net_score_input = None
+            zd_score_input = None
+        else:
+            net_score_input = network_result.get('threat_score')
+            zd_score_input = network_result.get('zeroday_score')
+
         scores_for_fusion = {
-            'network_score': results['network'].get('threat_score', 0),
-            'malware_score': results['malware'].get('threat_score', 0),
-            'phishing_url_score': results['phishing'].get('url_threat', 0),
-            'phishing_email_score': results['phishing'].get('email_threat', 0),
-            'zeroday_score': results['network'].get('zeroday_score', 0),
-            'auth_score': results['auth'].get('threat_score', 0),
-            'http_score': results['http'].get('threat_score', 0)
+            'network_score': net_score_input,
+            'malware_score': results['malware'].get('threat_score'),
+            'phishing_url_score': results['phishing'].get('url_threat'),
+            'phishing_email_score': results['phishing'].get('email_threat'),
+            'zeroday_score': zd_score_input,
+            'auth_score': results['auth'].get('threat_score'),
+            'http_score': results['http'].get('threat_score')
         }
         
         # 3. Strategic Correlation (Enriched with Lateral & Beacon context)
         correlation_alignment = await self.correlator.correlate(scores_for_fusion, extra_context=event_telemetry)
         
         # 4. Final Risk Fusion
-        # Boost if beaconing is detected
+        # Boost if beaconing is detected (only when network evidence is available)
         beacon_data = event_telemetry.get('temporal', {}).get('beaconing', {})
-        if beacon_data.get('is_beacon'):
+        if beacon_data.get('is_beacon') and scores_for_fusion['network_score'] is not None:
             beacon_score = beacon_data.get('score', 0)
             scores_for_fusion['network_score'] = max(scores_for_fusion['network_score'], beacon_score)
 
         risk_result = self.risk_engine.calculate_risk(scores_for_fusion)
-        final_risk = int(risk_result['aggregate_score'] * 100)
+        agg = risk_result.get('aggregate_score')
+        final_risk = int(agg * 100) if agg is not None else None
         
         # 4. Global Action Authorization
-        action_plan = self._authorize_actions(results, final_risk / 100.0)
+        action_plan = self._authorize_actions(results, (final_risk / 100.0) if final_risk is not None else None)
         
-        status = "FAIL_SUSPICIOUS" if any(r.get('status') == "FAIL_SUSPICIOUS" for r in results.values()) else "SECURE"
+        if agg is None:
+            status = "INSUFFICIENT_EVIDENCE"
+        elif network_invalid:
+            status = "PARTIAL_ANALYSIS"
+        elif any(r.get('status') == "FAIL_SUSPICIOUS" for r in results.values()):
+            status = "FAIL_SUSPICIOUS"
+        else:
+            status = "SECURE"
         
         return {
             "unified_risk_score": final_risk,
+            "severity": risk_result.get("severity"),
+            "available_signals": risk_result.get("available_signals", []),
+            "unavailable_signals": risk_result.get("unavailable_signals", []),
+            "network_analysis_available": not network_invalid,
             "domain_results": results,
             "correlations": correlation_alignment,
             "action_plan": action_plan,
-            "summary": "Multi-agent threat fusion complete." if status != "FAIL_SUSPICIOUS" else "Multi-agent threat fusion with safety fallbacks active.",
+            "summary": (
+                "Insufficient evidence: all detection signals unavailable."
+                if status == "INSUFFICIENT_EVIDENCE"
+                else "Partial multi-agent fusion: network analysis unavailable (invalid_input)."
+                if status == "PARTIAL_ANALYSIS"
+                else "Multi-agent threat fusion with safety fallbacks active."
+                if status == "FAIL_SUSPICIOUS"
+                else "Multi-agent threat fusion complete."
+            ),
             "status": status
         }
 
@@ -106,13 +140,20 @@ class SOCAgent:
         from ..core.policy_engine import PolicyEngine
         
         plan = []
-        # Check Network
-        if results['network']['threat_score'] > 0.85:
-            raw_action = self.network_agent.act(results['network'])
+        # Check Network (strictly block invalid_input / None threat_score)
+        net_res = results.get('network', {})
+        net_threat = net_res.get('threat_score')
+        if (
+            net_res.get('status') != "invalid_input"
+            and isinstance(net_threat, (int, float))
+            and not isinstance(net_threat, bool)
+            and net_threat > 0.85
+        ):
+            raw_action = self.network_agent.act(net_res)
             final_action, reason, policy = PolicyEngine.evaluate_action(
-                raw_action["action"], 
-                int(results['network']['threat_score'] * 100), 
-                "CRITICAL" if results['network']['threat_score'] > 0.9 else "HIGH"
+                raw_action["action"],
+                int(net_threat * 100),
+                "CRITICAL" if net_threat > 0.9 else "HIGH"
             )
             plan.append({
                 "target": "network",
@@ -124,12 +165,19 @@ class SOCAgent:
             })
 
         # Check Malware
-        if results['malware']['threat_score'] > 0.85:
-            raw_action = self.malware_agent.act(results['malware'])
+        mal_res = results.get('malware', {})
+        mal_threat = mal_res.get('threat_score')
+        if (
+            mal_res.get('status') != "invalid_input"
+            and isinstance(mal_threat, (int, float))
+            and not isinstance(mal_threat, bool)
+            and mal_threat > 0.85
+        ):
+            raw_action = self.malware_agent.act(mal_res)
             final_action, reason, policy = PolicyEngine.evaluate_action(
                 raw_action["action"],
-                int(results['malware']['threat_score'] * 100),
-                "CRITICAL" if results['malware']['threat_score'] > 0.9 else "HIGH"
+                int(mal_threat * 100),
+                "CRITICAL" if mal_threat > 0.9 else "HIGH"
             )
             plan.append({
                 "target": "malware",

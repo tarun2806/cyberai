@@ -54,12 +54,34 @@ class RiskEngine:
         :return: Result dictionary with aggregate score and severity.
         """
         
-        # Weighted sum of scores
-        weighted_score = sum(
-            scores.get(f"{key}_score", 0.0) * weight 
-            for key, weight in self.weights.items()
-        )
-        
+        # Availability-aware weighted sum: exclude unavailable (None) evidence
+        # instead of silently substituting 0.0 as a benign score.
+        available_signals = []
+        unavailable_signals = []
+        weighted_score = 0.0
+        available_weight = 0.0
+        for key, weight in self.weights.items():
+            raw_val = scores.get(f"{key}_score", 0.0)
+            if raw_val is None:
+                unavailable_signals.append(key)
+                continue
+            available_signals.append(key)
+            weighted_score += float(raw_val) * weight
+            available_weight += weight
+
+        if available_weight == 0.0:
+            return {
+                "aggregate_score": None,
+                "severity": "INSUFFICIENT_EVIDENCE",
+                "is_actionable": False,
+                "available_signals": available_signals,
+                "unavailable_signals": unavailable_signals,
+            }
+
+        # Renormalize only when some (not all) signals are unavailable
+        if unavailable_signals:
+            weighted_score = weighted_score / available_weight
+
         # Amplify by criticality
         final_score = min(1.0, weighted_score * criticality)
         
@@ -79,7 +101,9 @@ class RiskEngine:
         return {
             "aggregate_score": float(final_score),
             "severity": severity,
-            "is_actionable": final_score > 0.50
+            "is_actionable": final_score > 0.50,
+            "available_signals": available_signals,
+            "unavailable_signals": unavailable_signals,
         }
 
     def adjust_weights(self, new_weights: dict):

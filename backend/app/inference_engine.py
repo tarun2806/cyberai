@@ -269,7 +269,8 @@ class InferenceEngine:
         response_action = agent_fusion['action_plan'][0] if agent_fusion['action_plan'] else {"action": "ALLOW"}
 
         # 6. Explainable AI (XAI)
-        best_model_key = max(scores, key=scores.get) if scores and max(scores.values()) > 0 else None
+        valid_scores = {k: v for k, v in scores.items() if v is not None}
+        best_model_key = max(valid_scores, key=valid_scores.get) if valid_scores and max(valid_scores.values()) > 0 else None
         model = None
         feat_names, feat_vals = [], []
         model_history = {} # Track models used for this inference

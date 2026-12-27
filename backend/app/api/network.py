@@ -54,8 +54,35 @@ async def analyze_network(
 
         result = await engine.analyze_event(analysis_request, audit_metadata=audit_metadata, db=db)
 
-        network_score = result.get('individual_scores', {}).get('network_score', 0.0) * 100
-        zeroday_score = result.get('individual_scores', {}).get('zeroday_score', 0.0) * 100
+        # Fail-closed HTTP 422 on network feature contract violation (never HTTP 500 or false 0)
+        if result.get('status') == 'invalid_input':
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "status": "invalid_input",
+                    "error": "network_feature_contract_violation",
+                    "validation_errors": result.get("validation_errors", {}),
+                    "model_version": result.get("model_version"),
+                    "feature_contract_version": result.get("feature_contract_version"),
+                },
+            )
+
+        raw_net_score = result.get('individual_scores', {}).get('network_score', 0.0)
+        raw_zd_score = result.get('individual_scores', {}).get('zeroday_score', 0.0)
+        if raw_net_score is None:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "status": "invalid_input",
+                    "error": "network_feature_contract_violation",
+                    "validation_errors": result.get("validation_errors", {"error": "network_score_unavailable"}),
+                    "model_version": result.get("model_version"),
+                    "feature_contract_version": result.get("feature_contract_version"),
+                },
+            )
+
+        network_score = raw_net_score * 100
+        zeroday_score = (raw_zd_score or 0.0) * 100
 
         overall_score = max(network_score, zeroday_score * 0.8)
 
@@ -73,6 +100,8 @@ async def analyze_network(
             "state": "ALERT" if overall_score > 70 else "MITIGATION_READY" if overall_score > 50 else "MONITORING",
             "timestamp": result.get('timestamp', datetime.now().isoformat())
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Network analysis failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal network analysis error.")
