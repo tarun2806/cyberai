@@ -146,7 +146,9 @@ test.describe('Live Authenticated Multi-Tenant Browser Acceptance (22 Scenarios)
     test('14: User A logout clears session and blocks subsequent protected route access', async ({ page }) => {
         await loginViaUI(page, USER_A.email, USER_A.password)
         await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 })
-        await page.getByRole('button', { name: /disconnect/i }).click()
+        const disconnectBtn = page.getByRole('button', { name: /disconnect/i })
+        await expect(disconnectBtn).toBeVisible({ timeout: 15000 })
+        await disconnectBtn.click()
         await page.waitForTimeout(500)
         await page.goto('/dashboard/workspace')
         await expect(page).toHaveURL(/\/($|login)/, { timeout: 15000 })
@@ -188,7 +190,7 @@ test.describe('Live Authenticated Multi-Tenant Browser Acceptance (22 Scenarios)
     // --- 19-22: Forged Headers, Token Boundary & Cross-Tenant API / WS Isolation ---
     test('19: forged X-Tenant-ID header from User A targeting Tenant B is rejected with 403', async () => {
         const tokenA = await getEmulatorToken(USER_A.email, USER_A.password)
-        const res = await fetch(`${API_BASE}/api/v1/tenants/${USER_B.tenantId}/incidents`, {
+        const res = await fetch(`${API_BASE}/api/tenants/${USER_B.tenantId}/incidents`, {
             headers: {
                 Authorization: `Bearer ${tokenA}`,
                 'X-Tenant-ID': USER_B.tenantId,
@@ -199,7 +201,7 @@ test.describe('Live Authenticated Multi-Tenant Browser Acceptance (22 Scenarios)
 
     test('20: forged X-Tenant-ID header from User B targeting Tenant A is rejected with 403', async () => {
         const tokenB = await getEmulatorToken(USER_B.email, USER_B.password)
-        const res = await fetch(`${API_BASE}/api/v1/tenants/${USER_A.tenantId}/incidents`, {
+        const res = await fetch(`${API_BASE}/api/tenants/${USER_A.tenantId}/incidents`, {
             headers: {
                 Authorization: `Bearer ${tokenB}`,
                 'X-Tenant-ID': USER_A.tenantId,

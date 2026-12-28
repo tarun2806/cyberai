@@ -168,12 +168,13 @@ def test_postgresql_full_migration_cycle_and_fk_integrity(pg_temp_db: str):
 
         pre_idxs = {t: {i["name"] for i in sa.inspect(engine).get_indexes(t)} for t in SCOPED_TABLES}
 
-        # 2. Upgrade 007 -> 008
+        # 2. Upgrade 007 -> head (009_phase72_canonical_evidence)
         command.upgrade(cfg, "head")
 
         with engine.connect() as conn:
             ver = conn.execute(sa.text("SELECT version_num FROM alembic_version")).fetchall()
-            assert ver == [("008_phase43_tenant_fks",)]
+            assert ver == [("009_phase72_canonical_evidence",)]
+            assert "canonical_evidence" in sa.inspect(engine).get_table_names()
 
             fks = _tenant_fks_from_catalog(conn)
             fk_map = {r["table_name"]: r for r in fks}
@@ -264,12 +265,13 @@ def test_postgresql_full_migration_cycle_and_fk_integrity(pg_temp_db: str):
                 assert tbl not in fks_after
                 assert conn.execute(sa.text(f"SELECT COUNT(*) FROM {tbl}")).scalar() == 2
 
-        # 8. Re-upgrade 007 -> 008 and idempotent re-run
+        # 8. Re-upgrade 007 -> head (009_phase72_canonical_evidence) and idempotent re-run
         command.upgrade(cfg, "head")
         command.upgrade(cfg, "head")
         with engine.connect() as conn:
             ver = conn.execute(sa.text("SELECT version_num FROM alembic_version")).fetchall()
-            assert ver == [("008_phase43_tenant_fks",)]
+            assert ver == [("009_phase72_canonical_evidence",)]
+            assert "canonical_evidence" in sa.inspect(engine).get_table_names()
             fks_reup = {r["table_name"] for r in _tenant_fks_from_catalog(conn)}
             for tbl in SCOPED_TABLES:
                 assert tbl in fks_reup

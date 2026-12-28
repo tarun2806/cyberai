@@ -162,9 +162,23 @@ async def search_incidents_endpoint(
     return result
 
 
+def _enforce_incident_tenant(request: Request, db: Session, incident) -> None:
+    """Block cross-tenant IDOR on legacy /api/incidents/{id} routes when tenant_id is set."""
+    if not getattr(incident, "tenant_id", None):
+        return
+    from ..security.tenant_context import TenantAccessError, TenantAuthorizationService
+    try:
+        TenantAuthorizationService.resolve_from_request(
+            request, db, explicit_tenant_id=incident.tenant_id
+        )
+    except TenantAccessError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message)
+
+
 @router.get("/{incident_id}", dependencies=[Depends(require_viewer)])
 async def get_incident(
     incident_id: str,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
@@ -178,6 +192,7 @@ async def get_incident(
     
     if not incident:
         raise HTTPException(status_code=404, detail="Incident not found")
+    _enforce_incident_tenant(request, db, incident)
     
     # Generate comprehensive summary
     incident_manager = get_incident_manager()
@@ -213,12 +228,17 @@ async def get_incident(
 @router.get("/{incident_id}/events", dependencies=[Depends(require_viewer)])
 async def get_incident_events(
     incident_id: str,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
     Get ThreatEvents associated with an incident.
     """
-    from ..db.models import ThreatEvent
+    from ..db.models import Incident, ThreatEvent
+
+    incident = db.query(Incident).filter(Incident.incident_id == incident_id).first()
+    if incident is not None:
+        _enforce_incident_tenant(request, db, incident)
     
     events = db.query(ThreatEvent).filter(
         ThreatEvent.incident_id == incident_id
