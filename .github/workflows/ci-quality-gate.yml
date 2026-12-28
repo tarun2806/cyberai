@@ -34,6 +34,8 @@ jobs:
     name: Backend Regression Suite (SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: sqlite:////tmp/cyberai_ci_test.db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
