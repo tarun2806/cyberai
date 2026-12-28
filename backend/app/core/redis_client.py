@@ -122,9 +122,9 @@ class RedisClient:
         
         And REDIS_SENTINEL_SERVICE for the monitored service name (default: "mymaster").
         
-        NOTE: This requires actual Sentinel infrastructure to be deployed.
-        The client configuration is implemented here; infrastructure deployment
-        is documented in PHASE_4A_IMPLEMENTATION_REPORT.md.
+        NOTE: Requires deployed Redis Sentinel infrastructure. Falls back to
+        direct Redis connection if no valid sentinel hosts are parsed.
+        See docs/ARCHITECTURE.md and docs/DEVELOPMENT_GUIDE.md for Redis setup.
         """
         try:
             from redis.asyncio.sentinel import Sentinel

@@ -73,7 +73,7 @@ async def get_ws_authenticated_user(websocket: WebSocket) -> Optional[tuple[Dict
             # Informative close
             await websocket.accept()
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-        except:
+        except Exception:
             pass
         return None
 

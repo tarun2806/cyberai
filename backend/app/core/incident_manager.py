@@ -473,78 +473,9 @@ class IncidentManager:
         db: Session,
         limit: int = 10
     ) -> List[Dict[str, Any]]:
-        """
-        Get related incidents for an incident.
-        Phase 3D.4: Evidence-based related incident detection across distinct incident lifecycles.
-        
-        Args:
-            incident_id: Target incident ID
-            db: Database session
-            limit: Maximum related incidents to return (capped at 50)
-            
-        Returns:
-            List of related incident summaries with relationship reasons
-        """
-        limit = min(max(limit, 1), 50)
-        
-        target = db.query(Incident).filter(
-            Incident.incident_id == incident_id
-        ).first()
-        
-        if not target:
-            raise LookupError(f"Incident {incident_id} not found")
-            
-        query = db.query(Incident).filter(
-            Incident.incident_id != incident_id
-        )
-        
-        conditions = []
-        if target.source_ip:
-            conditions.append(Incident.source_ip == target.source_ip)
-        if target.user_id:
-            conditions.append(Incident.user_id == target.user_id)
-        if target.primary_threat_type and target.primary_threat_type != 'UNKNOWN':
-            conditions.append(Incident.primary_threat_type == target.primary_threat_type)
-            
-        if not conditions:
-            return []
-            
-        query = query.filter(or_(*conditions))
-        candidates = query.order_by(Incident.last_seen.desc()).limit(limit * 2).all()
-        
-        related_results = []
-        for inc in candidates:
-            reasons = []
-            if target.source_ip and inc.source_ip == target.source_ip:
-                reasons.append("Same source IP address")
-            if target.user_id and inc.user_id == target.user_id:
-                reasons.append("Same user account")
-            if target.primary_threat_type and inc.primary_threat_type == target.primary_threat_type:
-                reasons.append(f"Shared threat vector ({inc.primary_threat_type})")
-                
-            if target.created_at and inc.created_at:
-                time_diff = abs((target.created_at - inc.created_at).total_seconds())
-                if time_diff <= 86400:
-                    reasons.append("Temporal proximity (within 24h)")
-                    
-            if reasons:
-                related_results.append({
-                    "incident_id": inc.incident_id,
-                    "status": inc.status,
-                    "severity": inc.severity,
-                    "primary_threat_type": inc.primary_threat_type,
-                    "source_ip": inc.source_ip,
-                    "user_id": inc.user_id,
-                    "aggregate_score": inc.aggregate_score,
-                    "event_count": inc.event_count,
-                    "created_at": inc.created_at.isoformat() if inc.created_at else None,
-                    "last_seen": inc.last_seen.isoformat() if inc.last_seen else None,
-                    "relationship_reason": ", ".join(reasons)
-                })
-                if len(related_results) >= limit:
-                    break
-                    
-        return related_results
+        """Delegate evidence-based related incident lookup to incident_queries."""
+        from .incident_queries import query_related_incidents
+        return query_related_incidents(incident_id, db, limit=limit)
     
     def _escalate_severity(self, current_severity: str, event_severity: str) -> str:
         """
@@ -868,156 +799,24 @@ class IncidentManager:
         db: Session,
         tenant_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """
-        Add an analyst note to an incident.
-        When tenant_id is provided, enforces same-tenant ownership and inherits tenant_id.
-        """
-        # Verify incident exists
-        incident = db.query(Incident).filter(
-            Incident.incident_id == incident_id
-        ).first()
-        
-        if not incident:
-            raise LookupError(f"Incident {incident_id} not found")
-        if tenant_id is not None and incident.tenant_id != tenant_id:
-            from ..security.tenant_context import TenantAccessError
-            raise TenantAccessError("Cross-tenant incident note denied.", status_code=403)
-        
-        note = IncidentNote(
-            incident_id=incident_id,
-            tenant_id=incident.tenant_id,
-            author=author,
-            content=content,
-            created_at=datetime.utcnow()
-        )
-        
-        # Phase 4A: Atomic transaction
-        with atomic_transaction(db):
-            db.add(note)
-        
-        db.refresh(note)
-        
-        logger.info(f"Note added to incident {incident_id} by {author}")
-        
-        return {
-            "id": note.id,
-            "incident_id": note.incident_id,
-            "author": note.author,
-            "content": note.content,
-            "created_at": note.created_at.isoformat()
-        }
+        """Delegate analyst note creation to incident_notes."""
+        from .incident_notes import add_incident_note
+        return add_incident_note(incident_id, content, author, db, tenant_id=tenant_id)
     
     def get_notes(
         self,
         incident_id: str,
         db: Session
     ) -> list:
-        """
-        Get all notes for an incident.
-        
-        Args:
-            incident_id: Human-readable incident ID
-            db: Database session
-            
-        Returns:
-            List of note dictionaries
-        """
-        notes = db.query(IncidentNote).filter(
-            IncidentNote.incident_id == incident_id
-        ).order_by(IncidentNote.created_at.asc()).all()
-        
-        return [
-            {
-                "id": note.id,
-                "incident_id": note.incident_id,
-                "author": note.author,
-                "content": note.content,
-                "created_at": note.created_at.isoformat()
-            }
-            for note in notes
-        ]
-    
-    # Phase 3D.2: Incident Timeline
+        """Delegate analyst note retrieval to incident_notes."""
+        from .incident_notes import get_incident_notes
+        return get_incident_notes(incident_id, db)
     
     def generate_timeline(
         self,
         incident_id: str,
         db: Session
     ) -> list:
-        """
-        Generate a canonical incident timeline.
-        
-        Combines:
-        - incident creation
-        - ThreatEvents
-        - status changes (from audit logs if available)
-        - assignment changes (from audit logs if available)
-        - analyst notes
-        - evidence references
-        
-        Args:
-            incident_id: Human-readable incident ID
-            db: Database session
-            
-        Returns:
-            List of timeline entries sorted chronologically
-        """
-        # Get incident
-        incident = db.query(Incident).filter(
-            Incident.incident_id == incident_id
-        ).first()
-        
-        if not incident:
-            raise LookupError(f"Incident {incident_id} not found")
-        
-        timeline = []
-        
-        # 1. Incident creation
-        timeline.append({
-            "type": "incident_created",
-            "timestamp": incident.created_at.isoformat(),
-            "data": {
-                "incident_id": incident.incident_id,
-                "severity": incident.severity,
-                "primary_threat_type": incident.primary_threat_type
-            }
-        })
-        
-        # 2. ThreatEvents
-        events = db.query(ThreatEvent).filter(
-            ThreatEvent.incident_id == incident_id
-        ).order_by(ThreatEvent.timestamp.asc()).all()
-        
-        for event in events:
-            timeline.append({
-                "type": "threat_event",
-                "timestamp": event.timestamp.isoformat(),
-                "data": {
-                    "event_id": event.id,
-                    "severity": event.severity,
-                    "threat_type": event.threat_type,
-                    "threat_score": event.threat_score,
-                    "source_ip": event.source_ip
-                }
-            })
-        
-        # 3. Analyst notes
-        notes = db.query(IncidentNote).filter(
-            IncidentNote.incident_id == incident_id
-        ).order_by(IncidentNote.created_at.asc()).all()
-        
-        for note in notes:
-            timeline.append({
-                "type": "analyst_note",
-                "timestamp": note.created_at.isoformat(),
-                "data": {
-                    "note_id": note.id,
-                    "author": note.author,
-                    "content": note.content
-                }
-            })
-        
-        # Sort by timestamp
-        timeline.sort(key=lambda x: x["timestamp"])
-        
-        return timeline
+        """Delegate canonical timeline construction to incident_queries."""
+        from .incident_queries import build_incident_timeline
+        return build_incident_timeline(incident_id, db)

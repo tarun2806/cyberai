@@ -6,6 +6,9 @@ import { useAuth } from '@/contexts/AuthContext'
 import { auth, EmailAuthProvider, reauthenticateWithCredential } from '@/lib/firebase'
 import { useToast } from '@/contexts/ToastContext'
 import { apiGet, apiPost, apiPut } from '@/lib/api'
+import { ProfileTab } from '@/components/settings/ProfileTab'
+import { SecurityTab } from '@/components/settings/SecurityTab'
+import { NotificationsTab } from '@/components/settings/NotificationsTab'
 
 type SettingsTab = 'profile' | 'security' | 'notifications' | 'appearance' | 'danger'
 
@@ -313,340 +316,48 @@ export default function SettingsPage() {
                 <div>
                     {/* Profile Tab */}
                     {activeTab === 'profile' && (
-                        <div style={cardStyle}>
-                            <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                                Profile Information
-                            </h3>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '32px' }}>
-                                <div style={{
-                                    width: '80px',
-                                    height: '80px',
-                                    borderRadius: '20px',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '32px',
-                                    color: 'white',
-                                    fontWeight: 700
-                                }}>
-                                    {profileData.name.charAt(0).toUpperCase() || 'U'}
-                                </div>
-                                <div>
-                                    <div style={{ color: t.textPrimary, fontSize: '18px', fontWeight: 600 }}>
-                                        {profileData.name || 'User'}
-                                    </div>
-                                    <div style={{
-                                        display: 'inline-block',
-                                        marginTop: '6px',
-                                        padding: '4px 12px',
-                                        borderRadius: '6px',
-                                        background: isAdmin ? `${t.secondary}20` : `${t.primary}20`,
-                                        color: isAdmin ? t.secondary : t.primary,
-                                        fontSize: '12px',
-                                        fontWeight: 600
-                                    }}>
-                                        {isAdmin ? '👑 Administrator' : '👤 User'}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                                <div>
-                                    <label style={{ display: 'block', color: t.textMuted, fontSize: '13px', marginBottom: '8px' }}>
-                                        Full Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={profileData.name}
-                                        onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
-                                        style={inputStyle}
-                                        placeholder="Your full name"
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', color: t.textMuted, fontSize: '13px', marginBottom: '8px' }}>
-                                        Email Address
-                                    </label>
-                                    <input
-                                        type="email"
-                                        value={profileData.email}
-                                        disabled
-                                        style={{ ...inputStyle, opacity: 0.6, cursor: 'not-allowed' }}
-                                    />
-                                    <p style={{ fontSize: '11px', color: t.textMuted, marginTop: '4px' }}>Email cannot be changed</p>
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', color: t.textMuted, fontSize: '13px', marginBottom: '8px' }}>
-                                        Phone Number
-                                    </label>
-                                    <input
-                                        type="tel"
-                                        value={profileData.phone}
-                                        onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
-                                        placeholder="+1 (555) 000-0000"
-                                        style={inputStyle}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', color: t.textMuted, fontSize: '13px', marginBottom: '8px' }}>
-                                        Organization
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={profileData.organization}
-                                        onChange={(e) => setProfileData({ ...profileData, organization: e.target.value })}
-                                        placeholder="Company Name"
-                                        style={inputStyle}
-                                    />
-                                </div>
-                            </div>
-
-                            <button
-                                onClick={handleSaveProfile}
-                                disabled={saving}
-                                style={{
-                                    marginTop: '24px',
-                                    padding: '14px 28px',
-                                    borderRadius: '12px',
-                                    border: 'none',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: 700,
-                                    cursor: saving ? 'not-allowed' : 'pointer',
-                                    opacity: saving ? 0.7 : 1,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px'
-                                }}
-                            >
-                                {saving ? '⏳ Saving...' : '💾 Save Changes'}
-                            </button>
-                        </div>
+                        <ProfileTab
+                            profileData={profileData}
+                            setProfileData={setProfileData}
+                            isAdmin={isAdmin}
+                            saving={saving}
+                            onSave={handleSaveProfile}
+                            theme={t}
+                            cardStyle={cardStyle}
+                            inputStyle={inputStyle}
+                        />
                     )}
 
                     {/* Security Tab */}
                     {activeTab === 'security' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                            <div style={cardStyle}>
-                                <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                                    Security Settings
-                                </h3>
-
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                    <div style={{
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        padding: '16px',
-                                        background: t.bgInput,
-                                        borderRadius: '12px'
-                                    }}>
-                                        <div>
-                                            <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                                                Two-Factor Authentication
-                                            </div>
-                                            <div style={{ color: t.textMuted, fontSize: '13px' }}>
-                                                Add an extra layer of security to your account
-                                            </div>
-                                        </div>
-                                        <span style={{ 
-                                            color: '#e2e8f0', 
-                                            background: '#334155', 
-                                            padding: '6px 12px', 
-                                            borderRadius: '6px', 
-                                            fontSize: '12px', 
-                                            fontWeight: 'bold',
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.05em'
-                                        }}>
-                                            Coming Soon
-                                        </span>
-                                    </div>
-
-                                    <div style={{
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        padding: '16px',
-                                        background: t.bgInput,
-                                        borderRadius: '12px'
-                                    }}>
-                                        <div>
-                                            <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                                                Login Alerts
-                                            </div>
-                                            <div style={{ color: t.textMuted, fontSize: '13px' }}>
-                                                Get notified of new sign-ins
-                                            </div>
-                                        </div>
-                                        <div
-                                            style={toggleStyle(security.loginAlerts)}
-                                            onClick={() => setSecurity({ ...security, loginAlerts: !security.loginAlerts })}
-                                        >
-                                            <div style={toggleKnobStyle(security.loginAlerts)} />
-                                        </div>
-                                    </div>
-
-                                    <div style={{
-                                        padding: '16px',
-                                        background: t.bgInput,
-                                        borderRadius: '12px'
-                                    }}>
-                                        <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                                            Session Timeout
-                                        </div>
-                                        <div style={{ color: t.textMuted, fontSize: '13px', marginBottom: '12px' }}>
-                                            Automatically log out after inactivity
-                                        </div>
-                                        <select
-                                            value={security.sessionTimeout}
-                                            onChange={(e) => setSecurity({ ...security, sessionTimeout: e.target.value })}
-                                            style={{
-                                                ...inputStyle,
-                                                width: '200px',
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            <option value="15">15 minutes</option>
-                                            <option value="30">30 minutes</option>
-                                            <option value="60">1 hour</option>
-                                            <option value="240">4 hours</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={handleSaveSecurity}
-                                    disabled={saving}
-                                    style={{
-                                        marginTop: '24px',
-                                        padding: '14px 28px',
-                                        borderRadius: '12px',
-                                        border: 'none',
-                                        background: t.primary,
-                                        color: 'white',
-                                        fontSize: '14px',
-                                        fontWeight: 700,
-                                        cursor: saving ? 'not-allowed' : 'pointer',
-                                        opacity: saving ? 0.7 : 1
-                                    }}
-                                >
-                                    {saving ? '⏳ Saving...' : 'Save Security Settings'}
-                                </button>
-                            </div>
-
-                            <div style={cardStyle}>
-                                <h3 style={{ color: t.textPrimary, fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>
-                                    🔑 Change Password
-                                </h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                    <input
-                                        type="password"
-                                        placeholder="Current Password"
-                                        style={inputStyle}
-                                        value={passwordFields.currentPassword}
-                                        onChange={(e) => setPasswordFields({ ...passwordFields, currentPassword: e.target.value })}
-                                    />
-                                    <input
-                                        type="password"
-                                        placeholder="New Password"
-                                        style={inputStyle}
-                                        value={passwordFields.newPassword}
-                                        onChange={(e) => setPasswordFields({ ...passwordFields, newPassword: e.target.value })}
-                                    />
-                                    <input
-                                        type="password"
-                                        placeholder="Confirm New Password"
-                                        style={inputStyle}
-                                        value={passwordFields.confirmPassword}
-                                        onChange={(e) => setPasswordFields({ ...passwordFields, confirmPassword: e.target.value })}
-                                    />
-                                    <button
-                                        onClick={handleChangePassword}
-                                        disabled={saving || !passwordFields.newPassword}
-                                        style={{
-                                            padding: '14px 28px',
-                                            borderRadius: '12px',
-                                            border: `1px solid ${t.border}`,
-                                            background: t.bgInput,
-                                            color: t.textPrimary,
-                                            fontSize: '14px',
-                                            fontWeight: 600,
-                                            cursor: saving ? 'not-allowed' : 'pointer',
-                                            width: 'fit-content'
-                                        }}
-                                    >
-                                        {saving ? '⏳ Updating...' : 'Update Password'}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+                        <SecurityTab
+                            security={security}
+                            setSecurity={setSecurity}
+                            passwordFields={passwordFields}
+                            setPasswordFields={setPasswordFields}
+                            saving={saving}
+                            onSaveSecurity={handleSaveSecurity}
+                            onChangePassword={handleChangePassword}
+                            theme={t}
+                            cardStyle={cardStyle}
+                            inputStyle={inputStyle}
+                            toggleStyle={toggleStyle}
+                            toggleKnobStyle={toggleKnobStyle}
+                        />
                     )}
 
                     {/* Notifications Tab */}
                     {activeTab === 'notifications' && (
-                        <div style={cardStyle}>
-                            <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                                Notification Preferences
-                            </h3>
-
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                {[
-                                    { key: 'emailAlerts', label: 'Email Alerts', desc: 'Receive security alerts via email' },
-                                    { key: 'pushNotifications', label: 'Push Notifications', desc: 'Get real-time browser notifications' },
-                                    { key: 'threatAlerts', label: 'Threat Alerts', desc: 'Immediate notification of detected threats' },
-                                    { key: 'weeklyReport', label: 'Weekly Report', desc: 'Receive weekly security summary' }
-                                ].map((item) => (
-                                    <div key={item.key} style={{
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        padding: '16px',
-                                        background: t.bgInput,
-                                        borderRadius: '12px'
-                                    }}>
-                                        <div>
-                                            <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                                                {item.label}
-                                            </div>
-                                            <div style={{ color: t.textMuted, fontSize: '13px' }}>
-                                                {item.desc}
-                                            </div>
-                                        </div>
-                                        <div
-                                            style={toggleStyle(notifications[item.key as keyof typeof notifications])}
-                                            onClick={() => setNotifications({
-                                                ...notifications,
-                                                [item.key]: !notifications[item.key as keyof typeof notifications]
-                                            })}
-                                        >
-                                            <div style={toggleKnobStyle(notifications[item.key as keyof typeof notifications])} />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <button
-                                onClick={handleSaveNotifications}
-                                disabled={saving}
-                                style={{
-                                    marginTop: '24px',
-                                    padding: '14px 28px',
-                                    borderRadius: '12px',
-                                    border: 'none',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: 700,
-                                    cursor: saving ? 'not-allowed' : 'pointer',
-                                    opacity: saving ? 0.7 : 1
-                                }}
-                            >
-                                {saving ? '⏳ Saving...' : '💾 Save Preferences'}
-                            </button>
-                        </div>
+                        <NotificationsTab
+                            notifications={notifications}
+                            setNotifications={setNotifications}
+                            saving={saving}
+                            onSave={handleSaveNotifications}
+                            theme={t}
+                            cardStyle={cardStyle}
+                            toggleStyle={toggleStyle}
+                            toggleKnobStyle={toggleKnobStyle}
+                        />
                     )}
 
                     {/* Appearance Tab */}

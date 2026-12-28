@@ -1,0 +1,23 @@
+{
+  "commit": "9de760c0c767e15e066433adab58d6623a19644b",
+  "release_decision": "NOT_READY",
+  "gates": {
+    "postgresql_16_migration_009": "PASS",
+    "github_actions_quality_gate": "PASS",
+    "firebase_npm_security": "PASS",
+    "redis_playwright_22_e2e": "PASS",
+    "incident_idor_fix": "PASS",
+    "backend_pytest_371": "PASS",
+    "frontend_vitest_tsc_build": "PASS",
+    "production_artifact_integrity": "PASS",
+    "phishing_email_model_BLK_8_001": "FAIL"
+  },
+  "open_blockers": [
+    {
+      "id": "BLK-8-001",
+      "severity": "HIGH",
+      "status": "OPEN",
+      "summary": "Production phishing_email_logistic_v2.pkl (41-word vocab) yields 83.3% zero vectors; Nazario corpus (CC-BY-4.0) download blocked by monkey.org:443 connection refusal."
+    }
+  ]
+}

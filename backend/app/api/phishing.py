@@ -103,18 +103,35 @@ async def analyze_email(
 
         result = await engine.analyze_event(analysis_request, audit_metadata=audit_metadata, db=db)
 
-        email_score = result.get('individual_scores', {}).get('phishing_email_score', 0.0) * 100
+        raw_email_score = result.get('individual_scores', {}).get('phishing_email_score')
+        email_score = (raw_email_score * 100) if isinstance(raw_email_score, (int, float)) and not isinstance(raw_email_score, bool) else None
+
+        # Non-authoritative, non-blocking shadow scoring (disabled by default; never alters response).
+        try:
+            from ..services.email_shadow_service import get_email_shadow_service
+            shadow_svc = get_email_shadow_service()
+            auth_tenant_id = user.get("tenant_id")
+            if shadow_svc.enabled and auth_tenant_id and email_score is not None:
+                shadow_svc.submit_shadow(
+                    email_text=analyze_request.content,
+                    tenant_id=str(auth_tenant_id),
+                    production_score=float(email_score) / 100.0,
+                    production_label=1 if email_score > 50 else 0,
+                    event_ref=audit_metadata.get("request_id"),
+                )
+        except Exception:
+            logger.debug("Shadow email scoring skipped due to internal error")
 
         return {
-            "threat_score": int(email_score),
-            "verdict": "PHISHING DETECTED" if email_score > 50 else "CLEAN",
+            "threat_score": int(email_score) if email_score is not None else None,
+            "verdict": "UNAVAILABLE" if email_score is None else ("PHISHING DETECTED" if email_score > 50 else "CLEAN"),
             "type": analyze_request.type,
-            "confidence": result.get('confidence', 0.5),
+            "confidence": result.get('confidence'),
             "explanation": result.get('explanation', {}),
             "deep_explanation": result.get('deep_explanation'),
             "top_features": result.get('explanation', {}).get('top_features', []),
             "trend": result.get('temporal', {}).get('trend', 'STABLE'),
-            "state": "ALERT" if email_score > 70 else "MONITORING",
+            "state": "UNAVAILABLE" if email_score is None else ("ALERT" if email_score > 70 else "MONITORING"),
             "timestamp": result.get('timestamp', datetime.now().isoformat())
         }
     except Exception as e:

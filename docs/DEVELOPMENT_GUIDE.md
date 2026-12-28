@@ -1,0 +1,93 @@
+# CyberAI — Development Guide
+
+## 1. Prerequisites
+- **Python 3.12+** (tested locally on 3.14; CI uses 3.12)
+- **Node.js 20+** and `npm`
+- **Redis 7** (optional for basic unit tests; required for rate limiting and multi-worker WebSocket Pub/Sub)
+- **PostgreSQL 16** (production & migration verification; SQLite works for local dev/tests)
+- **Firebase CLI & Java** (optional, for local Auth Emulator E2E)
+
+## 2. Installation
+
+```bash
+# Backend
+cd backend
+python3 -m pip install -r requirements.txt
+
+# Frontend
+cd ../frontend
+npm install
+```
+
+## 3. Environment Variables
+
+Configure backend settings via environment variables or `backend/.env` (see `backend/app/config/settings.py`):
+- `ENVIRONMENT` (`development` | `production`)
+- `MODE` (`live` | `demo` | `simulation`)
+- `DATABASE_URL` (`sqlite:///./data/cyberai.db` for dev; PostgreSQL URL for prod)
+- `SECRET_KEY` (must be changed from default in `production`)
+- `CORS_ORIGINS` (JSON list of allowed origins)
+- `FIREBASE_CREDENTIALS_PATH` (or `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` + `FIREBASE_PROJECT_ID=demo-cyberai`)
+- `VERIFY_ARTIFACTS=true`
+- **Optional email shadow scoring (default disabled):**
+  - `EMAIL_SHADOW_SCORING_ENABLED=false`
+  - `EMAIL_SHADOW_MODEL_VERSION=tfidf_logreg_w12_meajor_v1`
+  - `EMAIL_SHADOW_THRESHOLD=0.5`
+  - `EMAIL_SHADOW_TIMEOUT_MS=250.0`
+  - `EMAIL_SHADOW_MAX_WORKERS=2`
+  - `EMAIL_SHADOW_MAX_INFLIGHT=8`
+  - `EMAIL_SHADOW_MAX_RECORDS_PER_TENANT=1000`
+
+Configure frontend via `frontend/.env.local`:
+- `NEXT_PUBLIC_API_URL` (e.g., `http://localhost:8000`)
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` (emulator only)
+
+## 4. Database Migrations
+
+```bash
+cd backend
+DATABASE_URL=sqlite:///./data/cyberai.db alembic upgrade head
+```
+
+Current migration head: `009_phase72_canonical_evidence`.
+
+## 5. Running Locally
+
+```bash
+# 1. Start Redis (optional via Docker)
+docker run -d --name cyberai-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+
+# 2. Start Backend API
+cd backend
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# 3. Start Frontend Dev Server
+cd frontend
+npm run dev
+```
+
+## 6. Testing & Verification
+
+```bash
+# Full backend regression (disposable SQLite DB)
+DATABASE_URL=sqlite:////tmp/cyberai_test.db python3 -m pytest backend/tests -q --no-cov
+
+# Email shadow scoring & candidate pipeline tests
+DATABASE_URL=sqlite:////tmp/cyberai_shadow.db python3 -m pytest \
+  backend/tests/test_email_shadow_service.py \
+  backend/tests/test_email_candidate_pipeline.py -q --no-cov
+
+# Frontend unit tests, TypeScript & production build
+cd frontend
+npx vitest run
+npx tsc --noEmit
+npm run build
+```
+
+## 7. Production Build & Checks
+- Confirm `ENVIRONMENT=production`, PostgreSQL `DATABASE_URL`, strong `SECRET_KEY`, non-localhost `CORS_ORIGINS`, and `DEBUG=false`.
+- Keep `VERIFY_ARTIFACTS=true` and verify all `27/27` SHA-256 hashes in `artifacts/artifacts_manifest.json`.
+- Keep `EMAIL_SHADOW_SCORING_ENABLED=false` unless explicitly running observational shadow evaluation.

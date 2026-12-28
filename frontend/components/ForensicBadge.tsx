@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { ShieldCheck, ShieldAlert, Lock, Loader2 } from 'lucide-react'
-import { apiGet } from '@/lib/api'
+import { apiGet, ApiError } from '@/lib/api'
 
 interface VerificationReport {
     status: 'VERIFIED' | 'TAMPERED'
@@ -11,13 +11,17 @@ interface VerificationReport {
 }
 
 export function ForensicBadge() {
-    const [status, setStatus] = useState<'loading' | 'verified' | 'tampered'>('loading')
+    const [status, setStatus] = useState<'loading' | 'verified' | 'tampered' | 'restricted'>('loading')
     const [stats, setStats] = useState<VerificationReport | null>(null)
 
     useEffect(() => {
+        let cancelled = false
+        let interval: ReturnType<typeof setInterval> | null = null
+
         const verifyIntegrity = async () => {
             try {
                 const data = await apiGet<VerificationReport>('/api/forensics/verify')
+                if (cancelled) return
                 if (data) {
                     setStats(data)
                     setStatus(data.status === 'VERIFIED' ? 'verified' : 'tampered')
@@ -25,6 +29,15 @@ export function ForensicBadge() {
                     setStatus('tampered') // Fail-safe assumption
                 }
             } catch (e) {
+                if (cancelled) return
+                if (e instanceof ApiError && e.status === 403) {
+                    setStatus('restricted')
+                    if (interval) {
+                        clearInterval(interval)
+                        interval = null
+                    }
+                    return
+                }
                 console.error("Forensic verification failed:", e)
                 setStatus('tampered') // Network failure = potential tampering
             }
@@ -32,8 +45,11 @@ export function ForensicBadge() {
 
         verifyIntegrity()
         // Re-verify every 60 seconds
-        const interval = setInterval(verifyIntegrity, 60000)
-        return () => clearInterval(interval)
+        interval = setInterval(verifyIntegrity, 60000)
+        return () => {
+            cancelled = true
+            if (interval) clearInterval(interval)
+        }
     }, [])
 
     if (status === 'loading') {
@@ -42,6 +58,17 @@ export function ForensicBadge() {
                 <Loader2 className="w-3.5 h-3.5 text-slate-500 animate-spin" />
                 <span className="text-[10px] font-mono font-medium text-slate-500 uppercase tracking-wider">
                     VERIFYING CHAIN...
+                </span>
+            </div>
+        )
+    }
+
+    if (status === 'restricted') {
+        return (
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/50 border border-slate-700/60 rounded-full backdrop-blur-sm">
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-[10px] font-mono font-medium text-slate-400 uppercase tracking-wider">
+                    CHAIN VERIFY: ANALYST ONLY
                 </span>
             </div>
         )

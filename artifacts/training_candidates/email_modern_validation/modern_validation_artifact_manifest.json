@@ -1,0 +1,36 @@
+{
+  "phase": "email_modern_validation",
+  "generated_at_utc": "2026-12-28T16:23:23.184207+00:00",
+  "seed": 42,
+  "decision": "RESEARCH_ONLY_NEEDS_MORE_DATA",
+  "preserved_artifact_checksums": {
+    "artifacts/phishing/phishing_email_logistic_v2.pkl": {
+      "sha256": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "size_bytes": 1183
+    },
+    "artifacts/scalers/phishing_email_tfidf_v2.pkl": {
+      "sha256": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "size_bytes": 2395
+    },
+    "artifacts/artifacts_manifest.json": {
+      "sha256": "d3e660d286b1b4866122f7be49fa47e8094f64fa6d57a602be8610874791a139",
+      "size_bytes": 6580
+    },
+    "artifacts/training_candidates/email_phase/models/email_tfidf_meajor_v1.pkl": {
+      "sha256": "cdea2c3dab88ec86e366998f516d526d23ed0c2cd195add1e0bdb76373f079e5",
+      "size_bytes": 782285
+    },
+    "artifacts/training_candidates/email_phase/models/tfidf_logreg_w12_meajor.pkl": {
+      "sha256": "e98ce2ec74a1e31e49cb34090403b365e19c291d8131e1c0449d7a1164ed23a1",
+      "size_bytes": 160863
+    },
+    "artifacts/training_candidates/email_phase/models/tfidf_linsvm_cal_w12_meajor.pkl": {
+      "sha256": "a2aa134c8c4347b75625537809b0487aaf9bd72f6f83ba4482329377dd6b5610",
+      "size_bytes": 482133
+    },
+    "artifacts/training_candidates/email_phase/metrics/evaluation_results.json": {
+      "sha256": "8de014aef0644961fe9ae8a6257acd808e8fdd7a70c13488f5d687aedd021a4a",
+      "size_bytes": 21540
+    }
+  }
+}

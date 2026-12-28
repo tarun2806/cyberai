@@ -1,0 +1,150 @@
+{
+  "phase": "email_phase",
+  "generated_at_utc": "2026-12-28T16:18:46.945222+00:00",
+  "seed": 42,
+  "environment": {
+    "python": "3.14.0",
+    "platform": "macOS-26.7.4-x86_64-i386-64bit-Mach-O",
+    "sklearn": "1.8.0",
+    "joblib": "1.5.3",
+    "numpy": "2.4.0",
+    "pandas": "2.3.3",
+    "scipy": "1.16.3"
+  },
+  "decision": "RESEARCH_ONLY_NEEDS_MODERN_INDEPENDENT_DATA",
+  "artifacts": [
+    {
+      "name": "email_tfidf_meajor_v1.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/email_tfidf_meajor_v1.pkl",
+      "role": "candidate_tfidf_vectorizer",
+      "sha256": "cdea2c3dab88ec86e366998f516d526d23ed0c2cd195add1e0bdb76373f079e5",
+      "size_bytes": 782285,
+      "vocab_size": 20000
+    },
+    {
+      "name": "tfidf_logreg_w12_meajor.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/tfidf_logreg_w12_meajor.pkl",
+      "role": "candidate_email_classifier",
+      "estimator": "tfidf_logreg_w12",
+      "sha256": "e98ce2ec74a1e31e49cb34090403b365e19c291d8131e1c0449d7a1164ed23a1",
+      "size_bytes": 160863,
+      "metrics_on_nazario5": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.833279,
+        "precision": 0.942017,
+        "recall": 0.71767,
+        "f1": 0.81468,
+        "roc_auc": 0.937498,
+        "pr_auc": 0.932657,
+        "fpr": 0.046092,
+        "fnr": 0.28233,
+        "brier_score": 0.124113,
+        "log_loss": 0.394356,
+        "tn": 1428,
+        "fp": 69,
+        "fn": 441,
+        "tp": 1121,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 742.202,
+        "train_seconds": 0.903,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 943148
+      }
+    },
+    {
+      "name": "tfidf_linsvm_cal_w12_meajor.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/tfidf_linsvm_cal_w12_meajor.pkl",
+      "role": "candidate_email_classifier",
+      "estimator": "tfidf_linsvm_cal_w12",
+      "sha256": "a2aa134c8c4347b75625537809b0487aaf9bd72f6f83ba4482329377dd6b5610",
+      "size_bytes": 482133,
+      "metrics_on_nazario5": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.796992,
+        "precision": 0.946819,
+        "recall": 0.638284,
+        "f1": 0.762524,
+        "roc_auc": 0.935377,
+        "pr_auc": 0.932422,
+        "fpr": 0.037408,
+        "fnr": 0.361716,
+        "brier_score": 0.147634,
+        "log_loss": 0.479659,
+        "tn": 1441,
+        "fp": 56,
+        "fn": 565,
+        "tp": 997,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 631.824,
+        "train_seconds": 6.275,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 1264418
+      }
+    },
+    {
+      "name": "tfidf_mnb_w12_meajor.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/tfidf_mnb_w12_meajor.pkl",
+      "role": "candidate_email_classifier",
+      "estimator": "tfidf_mnb_w12",
+      "sha256": "51a0ff526afa8947867b1c26492759d86cf2904f32232086583c45a16019e2a4",
+      "size_bytes": 640791,
+      "metrics_on_nazario5": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.633213,
+        "precision": 0.934783,
+        "recall": 0.302817,
+        "f1": 0.457447,
+        "roc_auc": 0.889322,
+        "pr_auc": 0.877683,
+        "fpr": 0.022044,
+        "fnr": 0.697183,
+        "brier_score": 0.274767,
+        "log_loss": 1.079475,
+        "tn": 1464,
+        "fp": 33,
+        "fn": 1089,
+        "tp": 473,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 737.936,
+        "train_seconds": 0.105,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 1423076
+      }
+    }
+  ],
+  "production_email_artifact_integrity": [
+    {
+      "filename": "phishing_email_baseline.pkl",
+      "expected_sha256": "facf9d1e78365263b3bcac9320cbc13c0cb564fa15db59fef1492c092dd7595b",
+      "actual_sha256": "facf9d1e78365263b3bcac9320cbc13c0cb564fa15db59fef1492c092dd7595b",
+      "match": true
+    },
+    {
+      "filename": "phishing_email_logistic_v2.pkl",
+      "expected_sha256": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "actual_sha256": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "match": true
+    },
+    {
+      "filename": "phishing_email_tfidf.pkl",
+      "expected_sha256": "11e3b121247401dba1980e01920e6befabd105e5fafa45a1e8e02c557a98d602",
+      "actual_sha256": "11e3b121247401dba1980e01920e6befabd105e5fafa45a1e8e02c557a98d602",
+      "match": true
+    },
+    {
+      "filename": "phishing_email_tfidf_v2.pkl",
+      "expected_sha256": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "actual_sha256": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "match": true
+    }
+  ]
+}

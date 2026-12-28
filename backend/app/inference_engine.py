@@ -258,10 +258,10 @@ class InferenceEngine:
         results = agent_fusion['domain_results']
         
         scores = {
-            'network_score': results['network'].get('threat_score', 0),
-            'malware_score': results['malware'].get('threat_score', 0),
-            'phishing_url_score': results['phishing'].get('url_threat', 0),
-            'phishing_email_score': results['phishing'].get('email_threat', 0),
+            'network_score': results['network'].get('threat_score'),
+            'malware_score': results['malware'].get('threat_score'),
+            'phishing_url_score': results['phishing'].get('url_threat'),
+            'phishing_email_score': results['phishing'].get('email_threat'),
             'zeroday_score': agent_fusion.get('zeroday_score', 0) # Kept for backward compatibility
         }
         
@@ -282,7 +282,7 @@ class InferenceEngine:
         agent_decision = await self.orchestration_agent.orchestrate(
             threat_score=threat_score,
             severity="HIGH" if threat_score > 70 else "MEDIUM" if threat_score > 40 else "LOW",
-            confidence=confidence_data['agreement'] + confidence_data['confidence_adjustment'],
+            confidence=max(0.0, min(1.0, confidence_data['agreement'] + confidence_data['confidence_adjustment'])),
             temporal_risk=temporal_analysis['temporal_risk'],
             model_agreement=confidence_data['agreement'],
             explain_mode_requested=getattr(request_data, 'explain_mode', 'fast')
@@ -318,9 +318,9 @@ class InferenceEngine:
                 if tfidf and hasattr(tfidf, 'get_feature_names_out'):
                     try:
                         feat_names = list(tfidf.get_feature_names_out())
-                        email_features = tfidf.transform([request_data.phishing.email_text])
+                        email_features = tfidf.transform([request_data.phishing.email_text.lower()])
                         feat_vals = email_features.toarray()[0].tolist()
-                    except:
+                    except Exception:
                         feat_names = ["email_text_features"]
                         feat_vals = [1.0]
                 else:
@@ -350,7 +350,7 @@ class InferenceEngine:
                 deep_explanation = self.explain_engine.deep_explain(model, feat_names, feat_vals)
 
         # 7. Final Response Construction
-        confidence_value = float(confidence_data['agreement'] + confidence_data['confidence_adjustment'])
+        confidence_value = max(0.0, min(1.0, float(confidence_data['agreement'] + confidence_data['confidence_adjustment'])))
         result = {
             "threat_score": threat_score,
             "severity": severity,

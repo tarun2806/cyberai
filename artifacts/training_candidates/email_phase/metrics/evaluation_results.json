@@ -1,0 +1,784 @@
+{
+  "generated_at_utc": "2026-12-28T16:18:46.945222+00:00",
+  "seed": 42,
+  "environment": {
+    "python": "3.14.0",
+    "platform": "macOS-26.7.4-x86_64-i386-64bit-Mach-O",
+    "sklearn": "1.8.0",
+    "joblib": "1.5.3",
+    "numpy": "2.4.0",
+    "pandas": "2.3.3",
+    "scipy": "1.16.3"
+  },
+  "dataset_audit": {
+    "meajor": {
+      "raw_rows": 108685,
+      "null_label_rows": 1,
+      "null_body_rows": 1,
+      "label_conflict_rows_dropped": 69,
+      "label_conflict_unique_bodies": 9,
+      "intra_dataset_dups_removed": 5728,
+      "cross_dataset_overlap_with_nazario5_removed": 22,
+      "clean_unique_rows": 102864,
+      "label_distribution": {
+        "0": 57635,
+        "1": 45229
+      },
+      "source_distribution": {
+        "trec5": 45785,
+        "trec7": 42693,
+        "trec6": 14386
+      },
+      "source_by_label": {
+        "trec5": {
+          "0": 27177,
+          "1": 18608
+        },
+        "trec6": {
+          "0": 11144,
+          "1": 3242
+        },
+        "trec7": {
+          "0": 19314,
+          "1": 23379
+        }
+      },
+      "year_bucket_by_label": {
+        "2000-2004": {
+          "0": 30616,
+          "1": 19570
+        },
+        "2005-2008": {
+          "0": 21489,
+          "1": 23465
+        },
+        "2009-2014": {
+          "1": 7
+        },
+        "2015-2018": {
+          "1": 4
+        },
+        "2019-2026": {
+          "0": 1,
+          "1": 7
+        },
+        "unknown_or_malformed": {
+          "0": 5529,
+          "1": 2176
+        }
+      },
+      "valid_year_rows": 95159,
+      "malformed_or_missing_year_rows": 7705,
+      "language_top5": {
+        "en": 77573,
+        "en;en": 20560,
+        "ru": 766,
+        "ja": 592,
+        "de": 374
+      }
+    },
+    "nazario_raw": {
+      "raw_rows": 1565,
+      "label_distribution": {
+        "1": 1565
+      },
+      "unique_norm_bodies": 1527,
+      "overlap_with_nazario5_proc": 1527,
+      "note": "Single-class phishing-only subset; excluded from independent evaluation."
+    },
+    "nazario_5_raw": {
+      "raw_rows": 3065,
+      "label_distribution": {
+        "0": 1500,
+        "1": 1565
+      }
+    },
+    "nazario_5_processed": {
+      "rows": 3059,
+      "label_distribution": {
+        "0": 1497,
+        "1": 1562
+      },
+      "year_bucket_by_label": {
+        "2000-2004": {
+          "0": 599
+        },
+        "2005-2008": {
+          "0": 600
+        },
+        "2015-2018": {
+          "1": 934
+        },
+        "2019-2026": {
+          "1": 623
+        },
+        "unknown_or_malformed": {
+          "0": 298,
+          "1": 5
+        }
+      },
+      "valid_year_rows": 2756,
+      "malformed_or_missing_year_rows": 303,
+      "temporal_confounding_warning": "Legitimate emails are predominantly 2001-2008; phishing emails are predominantly 2015-2022."
+    },
+    "cross_dataset": {
+      "normalized_body_overlap_excluded_from_meajor": 22,
+      "shared_non_empty_subjects": 366
+    }
+  },
+  "regime_a_meajor_source_separated": {
+    "description": "Train on MeAJOR trec5+trec6; evaluate on held-out source trec7 (zero body overlap).",
+    "train_n": 60171,
+    "test_n": 42693,
+    "train_labels": {
+      "0": 38321,
+      "1": 21850
+    },
+    "test_labels": {
+      "0": 19314,
+      "1": 23379
+    },
+    "vocab_size": 20000,
+    "models": {
+      "production_v2_baseline": {
+        "n_samples": 42693,
+        "n_pos": 23379,
+        "n_neg": 19314,
+        "threshold": 0.5,
+        "accuracy": 0.489799,
+        "precision": 0.583727,
+        "recall": 0.23812,
+        "f1": 0.338255,
+        "roc_auc": 0.527743,
+        "pr_auc": 0.56783,
+        "fpr": 0.20555,
+        "fnr": 0.76188,
+        "brier_score": 0.316595,
+        "log_loss": 0.967496,
+        "tn": 15344,
+        "fp": 3970,
+        "fn": 17812,
+        "tp": 5567,
+        "zero_vector_rate": 0.507718,
+        "inference_ms_per_1k": 94.279,
+        "vocab_size": 41,
+        "artifact_size_bytes": 3578
+      },
+      "tfidf_logreg_w12": {
+        "n_samples": 42693,
+        "n_pos": 23379,
+        "n_neg": 19314,
+        "threshold": 0.5,
+        "accuracy": 0.890778,
+        "precision": 0.906234,
+        "recall": 0.892938,
+        "f1": 0.899537,
+        "roc_auc": 0.965764,
+        "pr_auc": 0.971927,
+        "fpr": 0.111836,
+        "fnr": 0.107062,
+        "brier_score": 0.074983,
+        "log_loss": 0.240744,
+        "tn": 17154,
+        "fp": 2160,
+        "fn": 2503,
+        "tp": 20876,
+        "zero_vector_rate": 0.000117,
+        "inference_ms_per_1k": 269.084,
+        "train_seconds": 1.465,
+        "vocab_size": 20000
+      },
+      "tfidf_linsvm_cal_w12": {
+        "n_samples": 42693,
+        "n_pos": 23379,
+        "n_neg": 19314,
+        "threshold": 0.5,
+        "accuracy": 0.884056,
+        "precision": 0.920773,
+        "recall": 0.862483,
+        "f1": 0.890675,
+        "roc_auc": 0.95758,
+        "pr_auc": 0.967646,
+        "fpr": 0.089831,
+        "fnr": 0.137517,
+        "brier_score": 0.08303,
+        "log_loss": 0.272251,
+        "tn": 17579,
+        "fp": 1735,
+        "fn": 3215,
+        "tp": 20164,
+        "zero_vector_rate": 0.000117,
+        "inference_ms_per_1k": 263.499,
+        "train_seconds": 3.187,
+        "vocab_size": 20000
+      },
+      "tfidf_mnb_w12": {
+        "n_samples": 42693,
+        "n_pos": 23379,
+        "n_neg": 19314,
+        "threshold": 0.5,
+        "accuracy": 0.835149,
+        "precision": 0.934624,
+        "recall": 0.751529,
+        "f1": 0.833136,
+        "roc_auc": 0.952498,
+        "pr_auc": 0.961033,
+        "fpr": 0.063633,
+        "fnr": 0.248471,
+        "brier_score": 0.119406,
+        "log_loss": 0.423626,
+        "tn": 18085,
+        "fp": 1229,
+        "fn": 5809,
+        "tp": 17570,
+        "zero_vector_rate": 0.000117,
+        "inference_ms_per_1k": 257.929,
+        "train_seconds": 0.034,
+        "vocab_size": 20000
+      }
+    }
+  },
+  "regime_b_cross_dataset_meajor_to_nazario5": {
+    "description": "Train on full deduplicated MeAJOR (trec5+trec6+trec7, Nazario_5 overlap excluded); evaluate independently on Nazario_5.",
+    "train_n": 102864,
+    "test_n": 3059,
+    "train_labels": {
+      "0": 57635,
+      "1": 45229
+    },
+    "test_labels": {
+      "0": 1497,
+      "1": 1562
+    },
+    "vocab_size": 20000,
+    "models": {
+      "production_v2_baseline": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.770186,
+        "precision": 0.770978,
+        "recall": 0.78233,
+        "f1": 0.776613,
+        "roc_auc": 0.825476,
+        "pr_auc": 0.844801,
+        "fpr": 0.242485,
+        "fnr": 0.21767,
+        "brier_score": 0.196139,
+        "log_loss": 0.609039,
+        "tn": 1134,
+        "fp": 363,
+        "fn": 340,
+        "tp": 1222,
+        "zero_vector_rate": 0.219353,
+        "inference_ms_per_1k": 218.455,
+        "vocab_size": 41,
+        "artifact_size_bytes": 3578
+      },
+      "tfidf_logreg_w12": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.833279,
+        "precision": 0.942017,
+        "recall": 0.71767,
+        "f1": 0.81468,
+        "roc_auc": 0.937498,
+        "pr_auc": 0.932657,
+        "fpr": 0.046092,
+        "fnr": 0.28233,
+        "brier_score": 0.124113,
+        "log_loss": 0.394356,
+        "tn": 1428,
+        "fp": 69,
+        "fn": 441,
+        "tp": 1121,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 742.202,
+        "train_seconds": 0.903,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 943148
+      },
+      "tfidf_linsvm_cal_w12": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.796992,
+        "precision": 0.946819,
+        "recall": 0.638284,
+        "f1": 0.762524,
+        "roc_auc": 0.935377,
+        "pr_auc": 0.932422,
+        "fpr": 0.037408,
+        "fnr": 0.361716,
+        "brier_score": 0.147634,
+        "log_loss": 0.479659,
+        "tn": 1441,
+        "fp": 56,
+        "fn": 565,
+        "tp": 997,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 631.824,
+        "train_seconds": 6.275,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 1264418
+      },
+      "tfidf_mnb_w12": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.633213,
+        "precision": 0.934783,
+        "recall": 0.302817,
+        "f1": 0.457447,
+        "roc_auc": 0.889322,
+        "pr_auc": 0.877683,
+        "fpr": 0.022044,
+        "fnr": 0.697183,
+        "brier_score": 0.274767,
+        "log_loss": 1.079475,
+        "tn": 1464,
+        "fp": 33,
+        "fn": 1089,
+        "tp": 473,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 737.936,
+        "train_seconds": 0.105,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 1423076
+      }
+    },
+    "error_analysis": {
+      "production_v2_baseline": {
+        "TP": {
+          "count": 1222,
+          "median_char_len": 828.0,
+          "median_word_count": 120.5,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.61,
+          "mean_prob": 0.9267,
+          "year_buckets": {
+            "2015-2018": 785,
+            "2019-2026": 435,
+            "unknown_or_malformed": 2
+          }
+        },
+        "TN": {
+          "count": 1134,
+          "median_char_len": 991.0,
+          "median_word_count": 149.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 46.65,
+          "mean_prob": 0.2828,
+          "year_buckets": {
+            "2005-2008": 441,
+            "2000-2004": 433,
+            "unknown_or_malformed": 260
+          }
+        },
+        "FP": {
+          "count": 363,
+          "median_char_len": 1355.0,
+          "median_word_count": 203.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 64.19,
+          "mean_prob": 0.877,
+          "year_buckets": {
+            "2000-2004": 166,
+            "2005-2008": 159,
+            "unknown_or_malformed": 38
+          }
+        },
+        "FN": {
+          "count": 340,
+          "median_char_len": 607.5,
+          "median_word_count": 79.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.76,
+          "mean_prob": 0.3281,
+          "year_buckets": {
+            "2019-2026": 188,
+            "2015-2018": 149,
+            "unknown_or_malformed": 3
+          }
+        }
+      },
+      "tfidf_logreg_w12": {
+        "TP": {
+          "count": 1121,
+          "median_char_len": 778.0,
+          "median_word_count": 110.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.77,
+          "mean_prob": 0.8158,
+          "year_buckets": {
+            "2015-2018": 734,
+            "2019-2026": 384,
+            "unknown_or_malformed": 3
+          }
+        },
+        "TN": {
+          "count": 1428,
+          "median_char_len": 1058.5,
+          "median_word_count": 158.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 49.65,
+          "mean_prob": 0.0739,
+          "year_buckets": {
+            "2000-2004": 568,
+            "2005-2008": 567,
+            "unknown_or_malformed": 293
+          }
+        },
+        "FP": {
+          "count": 69,
+          "median_char_len": 2845.0,
+          "median_word_count": 384.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 76.81,
+          "mean_prob": 0.7441,
+          "year_buckets": {
+            "2005-2008": 33,
+            "2000-2004": 31,
+            "unknown_or_malformed": 5
+          }
+        },
+        "FN": {
+          "count": 441,
+          "median_char_len": 762.0,
+          "median_word_count": 102.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.33,
+          "mean_prob": 0.2483,
+          "year_buckets": {
+            "2019-2026": 239,
+            "2015-2018": 200,
+            "unknown_or_malformed": 2
+          }
+        }
+      },
+      "tfidf_linsvm_cal_w12": {
+        "TP": {
+          "count": 997,
+          "median_char_len": 801.0,
+          "median_word_count": 116.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.35,
+          "mean_prob": 0.8351,
+          "year_buckets": {
+            "2015-2018": 657,
+            "2019-2026": 337,
+            "unknown_or_malformed": 3
+          }
+        },
+        "TN": {
+          "count": 1441,
+          "median_char_len": 1059.0,
+          "median_word_count": 158.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 49.9,
+          "mean_prob": 0.047,
+          "year_buckets": {
+            "2000-2004": 577,
+            "2005-2008": 571,
+            "unknown_or_malformed": 293
+          }
+        },
+        "FP": {
+          "count": 56,
+          "median_char_len": 3095.5,
+          "median_word_count": 390.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 76.79,
+          "mean_prob": 0.758,
+          "year_buckets": {
+            "2005-2008": 29,
+            "2000-2004": 22,
+            "unknown_or_malformed": 5
+          }
+        },
+        "FN": {
+          "count": 565,
+          "median_char_len": 716.0,
+          "median_word_count": 96.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 17.17,
+          "mean_prob": 0.2215,
+          "year_buckets": {
+            "2019-2026": 286,
+            "2015-2018": 277,
+            "unknown_or_malformed": 2
+          }
+        }
+      },
+      "tfidf_mnb_w12": {
+        "TP": {
+          "count": 473,
+          "median_char_len": 815.0,
+          "median_word_count": 116.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.49,
+          "mean_prob": 0.7589,
+          "year_buckets": {
+            "2015-2018": 315,
+            "2019-2026": 157,
+            "unknown_or_malformed": 1
+          }
+        },
+        "TN": {
+          "count": 1464,
+          "median_char_len": 1071.0,
+          "median_word_count": 162.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 50.34,
+          "mean_prob": 0.026,
+          "year_buckets": {
+            "2000-2004": 587,
+            "2005-2008": 580,
+            "unknown_or_malformed": 297
+          }
+        },
+        "FP": {
+          "count": 33,
+          "median_char_len": 2823.0,
+          "median_word_count": 382.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 75.76,
+          "mean_prob": 0.7689,
+          "year_buckets": {
+            "2005-2008": 20,
+            "2000-2004": 12,
+            "unknown_or_malformed": 1
+          }
+        },
+        "FN": {
+          "count": 1089,
+          "median_char_len": 755.0,
+          "median_word_count": 106.0,
+          "pct_has_subject": 100.0,
+          "pct_has_url_token": 16.71,
+          "mean_prob": 0.1695,
+          "year_buckets": {
+            "2015-2018": 619,
+            "2019-2026": 466,
+            "unknown_or_malformed": 4
+          }
+        }
+      }
+    }
+  },
+  "regime_c_nazario5_diagnostic_confounded": {
+    "description": "DIAGNOSTIC ONLY \u2014 TEMPORALLY CONFOUNDED (legit 2001-2008 vs phishing 2015-2022). NOT an unbiased evaluation.",
+    "train_n": 2447,
+    "test_n": 612,
+    "vocab_size": 20000,
+    "models": {
+      "tfidf_logreg_w12": {
+        "n_samples": 612,
+        "n_pos": 313,
+        "n_neg": 299,
+        "threshold": 0.5,
+        "accuracy": 0.993464,
+        "precision": 0.990476,
+        "recall": 0.996805,
+        "f1": 0.993631,
+        "roc_auc": 0.999444,
+        "pr_auc": 0.999471,
+        "fpr": 0.010033,
+        "fnr": 0.003195,
+        "brier_score": 0.016972,
+        "log_loss": 0.102405,
+        "tn": 296,
+        "fp": 3,
+        "fn": 1,
+        "tp": 312,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 462.574
+      },
+      "tfidf_linsvm_cal_w12": {
+        "n_samples": 612,
+        "n_pos": 313,
+        "n_neg": 299,
+        "threshold": 0.5,
+        "accuracy": 0.993464,
+        "precision": 0.990476,
+        "recall": 0.996805,
+        "f1": 0.993631,
+        "roc_auc": 0.999626,
+        "pr_auc": 0.999643,
+        "fpr": 0.010033,
+        "fnr": 0.003195,
+        "brier_score": 0.006734,
+        "log_loss": 0.026298,
+        "tn": 296,
+        "fp": 3,
+        "fn": 1,
+        "tp": 312,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 366.534
+      },
+      "tfidf_mnb_w12": {
+        "n_samples": 612,
+        "n_pos": 313,
+        "n_neg": 299,
+        "threshold": 0.5,
+        "accuracy": 0.993464,
+        "precision": 0.987382,
+        "recall": 1.0,
+        "f1": 0.993651,
+        "roc_auc": 0.999498,
+        "pr_auc": 0.999497,
+        "fpr": 0.013378,
+        "fnr": 0.0,
+        "brier_score": 0.005303,
+        "log_loss": 0.026046,
+        "tn": 295,
+        "fp": 4,
+        "fn": 0,
+        "tp": 313,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 315.276
+      }
+    }
+  },
+  "saved_artifacts": [
+    {
+      "name": "email_tfidf_meajor_v1.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/email_tfidf_meajor_v1.pkl",
+      "role": "candidate_tfidf_vectorizer",
+      "sha256": "cdea2c3dab88ec86e366998f516d526d23ed0c2cd195add1e0bdb76373f079e5",
+      "size_bytes": 782285,
+      "vocab_size": 20000
+    },
+    {
+      "name": "tfidf_logreg_w12_meajor.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/tfidf_logreg_w12_meajor.pkl",
+      "role": "candidate_email_classifier",
+      "estimator": "tfidf_logreg_w12",
+      "sha256": "e98ce2ec74a1e31e49cb34090403b365e19c291d8131e1c0449d7a1164ed23a1",
+      "size_bytes": 160863,
+      "metrics_on_nazario5": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.833279,
+        "precision": 0.942017,
+        "recall": 0.71767,
+        "f1": 0.81468,
+        "roc_auc": 0.937498,
+        "pr_auc": 0.932657,
+        "fpr": 0.046092,
+        "fnr": 0.28233,
+        "brier_score": 0.124113,
+        "log_loss": 0.394356,
+        "tn": 1428,
+        "fp": 69,
+        "fn": 441,
+        "tp": 1121,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 742.202,
+        "train_seconds": 0.903,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 943148
+      }
+    },
+    {
+      "name": "tfidf_linsvm_cal_w12_meajor.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/tfidf_linsvm_cal_w12_meajor.pkl",
+      "role": "candidate_email_classifier",
+      "estimator": "tfidf_linsvm_cal_w12",
+      "sha256": "a2aa134c8c4347b75625537809b0487aaf9bd72f6f83ba4482329377dd6b5610",
+      "size_bytes": 482133,
+      "metrics_on_nazario5": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.796992,
+        "precision": 0.946819,
+        "recall": 0.638284,
+        "f1": 0.762524,
+        "roc_auc": 0.935377,
+        "pr_auc": 0.932422,
+        "fpr": 0.037408,
+        "fnr": 0.361716,
+        "brier_score": 0.147634,
+        "log_loss": 0.479659,
+        "tn": 1441,
+        "fp": 56,
+        "fn": 565,
+        "tp": 997,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 631.824,
+        "train_seconds": 6.275,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 1264418
+      }
+    },
+    {
+      "name": "tfidf_mnb_w12_meajor.pkl",
+      "path": "artifacts/training_candidates/email_phase/models/tfidf_mnb_w12_meajor.pkl",
+      "role": "candidate_email_classifier",
+      "estimator": "tfidf_mnb_w12",
+      "sha256": "51a0ff526afa8947867b1c26492759d86cf2904f32232086583c45a16019e2a4",
+      "size_bytes": 640791,
+      "metrics_on_nazario5": {
+        "n_samples": 3059,
+        "n_pos": 1562,
+        "n_neg": 1497,
+        "threshold": 0.5,
+        "accuracy": 0.633213,
+        "precision": 0.934783,
+        "recall": 0.302817,
+        "f1": 0.457447,
+        "roc_auc": 0.889322,
+        "pr_auc": 0.877683,
+        "fpr": 0.022044,
+        "fnr": 0.697183,
+        "brier_score": 0.274767,
+        "log_loss": 1.079475,
+        "tn": 1464,
+        "fp": 33,
+        "fn": 1089,
+        "tp": 473,
+        "zero_vector_rate": 0.0,
+        "inference_ms_per_1k": 737.936,
+        "train_seconds": 0.105,
+        "vocab_size": 20000,
+        "artifact_size_bytes": 1423076
+      }
+    }
+  ],
+  "production_email_artifact_integrity": [
+    {
+      "filename": "phishing_email_baseline.pkl",
+      "expected_sha256": "facf9d1e78365263b3bcac9320cbc13c0cb564fa15db59fef1492c092dd7595b",
+      "actual_sha256": "facf9d1e78365263b3bcac9320cbc13c0cb564fa15db59fef1492c092dd7595b",
+      "match": true
+    },
+    {
+      "filename": "phishing_email_logistic_v2.pkl",
+      "expected_sha256": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "actual_sha256": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "match": true
+    },
+    {
+      "filename": "phishing_email_tfidf.pkl",
+      "expected_sha256": "11e3b121247401dba1980e01920e6befabd105e5fafa45a1e8e02c557a98d602",
+      "actual_sha256": "11e3b121247401dba1980e01920e6befabd105e5fafa45a1e8e02c557a98d602",
+      "match": true
+    },
+    {
+      "filename": "phishing_email_tfidf_v2.pkl",
+      "expected_sha256": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "actual_sha256": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "match": true
+    }
+  ],
+  "decision": "RESEARCH_ONLY_NEEDS_MODERN_INDEPENDENT_DATA"
+}

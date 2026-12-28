@@ -53,6 +53,19 @@ class Settings(BaseSettings):
     # Artifact Integrity Verification
     VERIFY_ARTIFACTS: bool = Field(default=True, env="VERIFY_ARTIFACTS")
 
+    # Optional Research Shadow Scoring (observational ONLY; disabled by default)
+    EMAIL_SHADOW_SCORING_ENABLED: bool = Field(default=False, env="EMAIL_SHADOW_SCORING_ENABLED")
+    EMAIL_SHADOW_MODEL_VERSION: str = Field(
+        default="tfidf_logreg_w12_meajor_v1", env="EMAIL_SHADOW_MODEL_VERSION"
+    )
+    EMAIL_SHADOW_THRESHOLD: float = Field(default=0.5, env="EMAIL_SHADOW_THRESHOLD")
+    EMAIL_SHADOW_TIMEOUT_MS: float = Field(default=250.0, env="EMAIL_SHADOW_TIMEOUT_MS")
+    EMAIL_SHADOW_MAX_WORKERS: int = Field(default=2, env="EMAIL_SHADOW_MAX_WORKERS")
+    EMAIL_SHADOW_MAX_INFLIGHT: int = Field(default=8, env="EMAIL_SHADOW_MAX_INFLIGHT")
+    EMAIL_SHADOW_MAX_RECORDS_PER_TENANT: int = Field(
+        default=1000, env="EMAIL_SHADOW_MAX_RECORDS_PER_TENANT"
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

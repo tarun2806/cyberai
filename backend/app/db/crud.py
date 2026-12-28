@@ -42,7 +42,7 @@ def save_threat_event(db: Session, event_data: Dict[str, Any]) -> ThreatEvent:
     if event_data.get("timestamp"):
         try:
             mapped_data["timestamp"] = datetime.fromisoformat(event_data["timestamp"])
-        except:
+        except (TypeError, ValueError):
             mapped_data["timestamp"] = datetime.utcnow()
     else:
         mapped_data["timestamp"] = datetime.utcnow()
