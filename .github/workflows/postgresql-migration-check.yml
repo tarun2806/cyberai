@@ -59,4 +59,4 @@ jobs:
         env:
           CYBERAI_PG_TEST_URL: postgresql+psycopg://cyberai_ci:cyberai_ci_ephemeral_only@127.0.0.1:5432/cyberai_ci_admin
         run: |
-          python -m pytest backend/tests/test_postgresql_tenant_migration.py -v --no-cov
+          python -m pytest backend/tests/test_postgresql_tenant_migration.py -v --no-cov --noconftest
