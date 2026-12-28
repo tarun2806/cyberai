@@ -13,7 +13,7 @@ from .db.session import engine as db_engine, get_db
 from .db.models import Base
 from .db.crud import get_threat_history
 from .api import health
-from .api import agent, network, malware, phishing, forensics, decision, analytics, scenarios, user_settings as user_settings_api, incident, metrics as metrics_api
+from .api import agent, network, malware, phishing, forensics, decision, analytics, scenarios, user_settings as user_settings_api, incident, metrics as metrics_api, tenant as tenant_api
 from .config.settings import settings
 from .core.exceptions import cyberai_exception_handler, generic_exception_handler, CyberaiException
 from .core.audit_logger import Auditor
@@ -146,6 +146,7 @@ app.include_router(analytics.router, prefix="/api/analytics", tags=["Intelligenc
 app.include_router(scenarios.router, prefix="/api/scenarios", tags=["Simulation"])
 app.include_router(user_settings_api.router, prefix="/api/settings", tags=["Settings"])
 app.include_router(incident.router, prefix="/api/incidents", tags=["Incidents"])
+app.include_router(tenant_api.router, prefix="/api/tenants", tags=["Multi-Tenant"])
 
 # --- Core REST Routes ---
 
@@ -181,22 +182,34 @@ async def analyze_event(request: Request, analysis_request: AnalysisRequest, db:
     
     return result
 
-from .security.ws_auth import get_ws_authenticated_user
+from .security.ws_auth import get_ws_authenticated_user, get_ws_authenticated_tenant_user
 
 # --- WebSocket Hub ---
 
 @app.websocket("/ws/threat-stream")
-async def websocket_endpoint(websocket: WebSocket):
+async def websocket_endpoint(websocket: WebSocket, db: Session = Depends(get_db)):
     """
     WebSocket endpoint for real-time SOC dashboard feed.
+    When ?tenant_id=<id> is supplied, enforces active tenant membership and binds
+    the connection strictly to that tenant's broadcast room.
     """
-    auth_result = await get_ws_authenticated_user(websocket)
-    if not auth_result:
-        return
-        
-    user_info, protocol = auth_result
+    requested_tenant_id = websocket.query_params.get("tenant_id")
+    tenant_id = None
+
+    if requested_tenant_id:
+        tenant_auth = await get_ws_authenticated_tenant_user(websocket, db, requested_tenant_id)
+        if not tenant_auth:
+            return
+        user_info, tenant_ctx, protocol = tenant_auth
+        tenant_id = tenant_ctx.tenant_id
+    else:
+        auth_result = await get_ws_authenticated_user(websocket)
+        if not auth_result:
+            return
+        user_info, protocol = auth_result
+
     await websocket.accept(subprotocol=protocol)
-    await manager.connect(websocket, user_info)
+    await manager.connect(websocket, user_info, tenant_id=tenant_id)
     try:
         while True:
             # Keepalive / Heartbeat

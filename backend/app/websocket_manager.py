@@ -94,6 +94,8 @@ class ConnectionManager:
     def __init__(self):
         # Store connections as { websocket: user_info }
         self.active_connections: Dict[WebSocket, Dict[str, Any]] = {}
+        # Tenant-isolated room index: { tenant_id: set[WebSocket] }
+        self.tenant_rooms: Dict[str, set[WebSocket]] = {}
         
         # Redis shared instance
         self.redis_mgr = RedisClient.get_instance()
@@ -105,29 +107,57 @@ class ConnectionManager:
         self._pubsub_task: Optional[asyncio.Task] = None
         self._listener_running = False
 
-    async def connect(self, websocket: WebSocket, user_info: Dict[str, Any]):
-        """Track user metadata for an accepted connection."""
+    async def connect(
+        self,
+        websocket: WebSocket,
+        user_info: Dict[str, Any],
+        tenant_id: Optional[str] = None,
+    ):
+        """Track user metadata (and verified tenant_id, if present) for an accepted connection."""
         connection_id = str(uuid.uuid4())
+        resolved_tenant = tenant_id or user_info.get("tenant_id")
         
         user_metadata = {
             "connection_id": connection_id,
             "email": user_info.get("email"),
             "uid": user_info.get("uid"),
             "role": user_info.get("role"),
+            "tenant_id": resolved_tenant,
         }
         
         self.active_connections[websocket] = user_metadata
+        if resolved_tenant:
+            self.tenant_rooms.setdefault(resolved_tenant, set()).add(websocket)
         try:
             from .core.metrics import WEBSOCKET_CONNECTIONS
             WEBSOCKET_CONNECTIONS.inc()
         except Exception:
             pass
-        logger.info(f"[WS] New connection: {user_metadata['email']} (ID: {connection_id})")
+        logger.info(f"[WS] New connection: {user_metadata['email']} (ID: {connection_id}, tenant={resolved_tenant})")
+
+    def join_tenant_room(self, websocket: WebSocket, requested_tenant_id: str) -> bool:
+        """Authorize a room subscription only for the connection's verified tenant_id."""
+        meta = self.active_connections.get(websocket)
+        if not meta or not requested_tenant_id:
+            return False
+        conn_tenant = meta.get("tenant_id")
+        if not conn_tenant or conn_tenant != requested_tenant_id:
+            logger.warning(
+                f"[WS] Cross-tenant room join denied: conn_tenant={conn_tenant} requested={requested_tenant_id}"
+            )
+            return False
+        self.tenant_rooms.setdefault(conn_tenant, set()).add(websocket)
+        return True
 
     def disconnect(self, websocket: WebSocket):
-        """Remove connection and log closure."""
+        """Remove connection from active tracking and tenant rooms."""
         if websocket in self.active_connections:
             user_metadata = self.active_connections.pop(websocket)
+            tid = user_metadata.get("tenant_id")
+            if tid and tid in self.tenant_rooms:
+                self.tenant_rooms[tid].discard(websocket)
+                if not self.tenant_rooms[tid]:
+                    self.tenant_rooms.pop(tid, None)
             try:
                 from .core.metrics import WEBSOCKET_CONNECTIONS
                 WEBSOCKET_CONNECTIONS.dec()
@@ -135,10 +165,17 @@ class ConnectionManager:
                 pass
             logger.info(f"[WS] Connection closed: {user_metadata['email']} (ID: {user_metadata['connection_id']})")
 
-    async def _send_local_text(self, message_str: str):
-        """Send raw JSON text to all local connected WebSocket clients."""
-        connections = list(self.active_connections.items())
-        for ws, user_metadata in connections:
+    async def _send_local_text(self, message_str: str, tenant_id: Optional[str] = None):
+        """Send raw JSON text to local clients. When tenant_id is set, strictly isolate to that tenant room."""
+        if tenant_id is not None:
+            targets = [
+                (ws, self.active_connections[ws])
+                for ws in list(self.tenant_rooms.get(tenant_id, ()))
+                if ws in self.active_connections
+            ]
+        else:
+            targets = list(self.active_connections.items())
+        for ws, user_metadata in targets:
             try:
                 await ws.send_text(message_str)
             except Exception as e:
@@ -152,13 +189,16 @@ class ConnectionManager:
 
     # --- Pub/Sub Event Publishing ---
 
-    async def publish_event(self, event_type: str, payload: dict, event_id: Optional[str] = None) -> str:
+    async def publish_event(
+        self,
+        event_type: str,
+        payload: dict,
+        event_id: Optional[str] = None,
+        tenant_id: Optional[str] = None,
+    ) -> str:
         """
         Publish an event to the Redis Pub/Sub channel for distribution across all workers.
-        
-        - Wraps payload in a structured envelope with a unique event_id
-        - Publishes to 'cyberai:ws:events'
-        - If Redis is unavailable, degrades safely to local-worker delivery
+        When tenant_id is specified, delivery is strictly restricted to that tenant's connections.
         """
         try:
             from .core.metrics import WEBSOCKET_EVENTS_TOTAL
@@ -166,10 +206,12 @@ class ConnectionManager:
         except Exception:
             pass
         eid = event_id or str(uuid.uuid4())
+        resolved_tenant = tenant_id if tenant_id is not None else (payload.get("tenant_id") if isinstance(payload, dict) else None)
         
         envelope = {
             "event_type": event_type,
             "event_id": eid,
+            "tenant_id": resolved_tenant,
             "timestamp": datetime.utcnow().isoformat(),
             "payload": payload
         }
@@ -180,7 +222,7 @@ class ConnectionManager:
             try:
                 conn = self.redis_mgr.client
                 await conn.publish(WS_PUBSUB_CHANNEL, envelope_str)
-                logger.debug(f"[WS-PubSub] Published '{event_type}' (ID: {eid}) to Redis")
+                logger.debug(f"[WS-PubSub] Published '{event_type}' (ID: {eid}, tenant={resolved_tenant}) to Redis")
                 return eid
             except Exception as e:
                 logger.warning(f"[WS-PubSub] Redis publish failed: {e}. Falling back to local delivery.")
@@ -191,11 +233,7 @@ class ConnectionManager:
 
     async def handle_redis_event(self, envelope: dict):
         """
-        Handle an event received from Redis Pub/Sub.
-        
-        - Checks event_id against local deduplication cache
-        - Delivers payload to local WebSocket connections
-        - PREVENTS REBROADCAST LOOPS: does NOT publish back to Redis
+        Handle an event received from Redis Pub/Sub with tenant room isolation.
         """
         eid = envelope.get("event_id")
         
@@ -205,8 +243,9 @@ class ConnectionManager:
             return
 
         payload = envelope.get("payload", {})
+        tenant_id = envelope.get("tenant_id")
         message_str = json.dumps(payload)
-        await self._send_local_text(message_str)
+        await self._send_local_text(message_str, tenant_id=tenant_id)
 
     # --- Background Redis Pub/Sub Listener ---
 

@@ -31,7 +31,10 @@ depends_on: Union[str, Sequence[str], None] = None
 def index_exists(name: str) -> bool:
     bind = op.get_bind()
     inspector = sa.inspect(bind)
-    return name in inspector.get_indexes('incidents') or name in inspector.get_indexes('threat_events')
+    existing = {idx["name"] for idx in inspector.get_indexes('incidents')} | {
+        idx["name"] for idx in inspector.get_indexes('threat_events')
+    }
+    return name in existing
 
 
 def upgrade() -> None:

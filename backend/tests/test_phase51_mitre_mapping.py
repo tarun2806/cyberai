@@ -130,9 +130,18 @@ def test_mapping_version_exists():
 # 2. INCIDENT MANAGER ENRICHMENT TESTS
 # ============================================================
 
+def _isolated_session():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.db.models import Base
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=engine)
+    return sessionmaker(bind=engine)()
+
+
 def test_incident_creation_stores_mitre_enrichment():
     """Creating an incident populates the attack_techniques column in database."""
-    db = SessionLocal()
+    db = _isolated_session()
     mgr = IncidentManager()
 
     try:
@@ -164,7 +173,7 @@ def test_incident_creation_stores_mitre_enrichment():
 
 def test_incident_update_merges_new_techniques():
     """Adding a new threat vector (e.g. PORT_SCAN after SQLI) aggregates techniques."""
-    db = SessionLocal()
+    db = _isolated_session()
     mgr = IncidentManager()
 
     try:
@@ -210,7 +219,7 @@ def test_incident_update_merges_new_techniques():
 
 def test_duplicate_techniques_are_deduplicated():
     """Multiple events with identical technique mapping are deduplicated in incident list."""
-    db = SessionLocal()
+    db = _isolated_session()
     mgr = IncidentManager()
 
     try:
@@ -235,7 +244,7 @@ def test_duplicate_techniques_are_deduplicated():
 
 def test_existing_incident_score_and_severity_unchanged():
     """MITRE enrichment must leave aggregate score and severity calculation 100% unchanged."""
-    db = SessionLocal()
+    db = _isolated_session()
     mgr = IncidentManager()
 
     try:

@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { Incident, IncidentListResponse } from '@/lib/types/api'
 import { SeverityBadge } from '@/components/SeverityBadge'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { useSocket } from '@/contexts/SocketContext'
 
 export default function IncidentsPage() {
@@ -24,39 +25,51 @@ export default function IncidentsPage() {
   const [threatTypeFilter, setThreatTypeFilter] = useState<string>('')
   
   const { user } = useAuth()
+  const { activeTenant, tenantEpoch } = useTenant()
   const router = useRouter()
   const { onIncidentEvent, removeIncidentEventListener } = useSocket()
 
   const fetchIncidents = useCallback(async () => {
+    const requestTenantId = activeTenant?.tenant_id
+    if (!requestTenantId) {
+      setIncidents([])
+      setTotal(0)
+      setTotalPages(1)
+      setLoading(false)
+      return
+    }
     try {
       setLoading(true)
-      const params: Record<string, any> = {
+      const params: Record<string, string | number | undefined> = {
         page,
-        page_size: 50
+        page_size: 50,
+        status: statusFilter || undefined,
+        severity: severityFilter || undefined,
       }
-      
-      if (statusFilter) params.status = statusFilter
-      if (severityFilter) params.severity = severityFilter
-      if (assignedFilter) params.assigned_to = assignedFilter
-      if (threatTypeFilter) params.threat_type = threatTypeFilter
-      
-      const response = await api.getIncidents(params) as IncidentListResponse
-      setIncidents(response.incidents || [])
+      const response = await api.getTenantIncidents(requestTenantId, params) as {
+        items?: Incident[]
+        total_pages?: number
+        total?: number
+      }
+      setIncidents(response.items || [])
       setTotalPages(response.total_pages || 1)
       setTotal(response.total || 0)
       setError(null)
     } catch (err: any) {
-      console.error('Failed to fetch incidents:', err)
+      console.error('Failed to fetch tenant incidents:', err)
+      setIncidents([])
       setError(err.message || 'Failed to load incidents')
     } finally {
       setLoading(false)
     }
-  }, [page, statusFilter, severityFilter, assignedFilter, threatTypeFilter])
+  }, [activeTenant?.tenant_id, page, statusFilter, severityFilter])
 
   useEffect(() => {
     setMounted(true)
+    setIncidents([])
+    setError(null)
     fetchIncidents()
-  }, [fetchIncidents])
+  }, [fetchIncidents, tenantEpoch])
   
   // Listen for real-time WebSocket incident updates
   useEffect(() => {

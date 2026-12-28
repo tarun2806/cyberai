@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { TenantProvider } from '@/contexts/TenantContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { OrchestratorProvider } from '@/contexts/OrchestratorContext'
 import { SocketProvider } from '@/contexts/SocketContext'
@@ -26,13 +27,15 @@ export default function RootLayout({
         <ErrorBoundary>
           <ToastProvider>
             <AuthProvider>
-              <SocketProvider>
-                <OrchestratorProvider>
-                  <ThemeProvider>
-                    {children}
-                  </ThemeProvider>
-                </OrchestratorProvider>
-              </SocketProvider>
+              <TenantProvider>
+                <SocketProvider>
+                  <OrchestratorProvider>
+                    <ThemeProvider>
+                      {children}
+                    </ThemeProvider>
+                  </OrchestratorProvider>
+                </SocketProvider>
+              </TenantProvider>
             </AuthProvider>
           </ToastProvider>
         </ErrorBoundary>

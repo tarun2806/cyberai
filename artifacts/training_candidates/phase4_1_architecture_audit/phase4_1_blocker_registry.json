@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "phase": "4.1",
+  "generated_utc": "2026-12-28T06:46:00+00:00",
+  "blockers": [
+    {
+      "id": "BLK-4.1-001",
+      "severity": "CRITICAL",
+      "area": "multi_tenancy",
+      "root_cause": "No tenant_id or organization_id column in any of the 9 SQLAlchemy models in backend/app/db/models.py.",
+      "evidence": "grep returned 0 tenant_id/organization_id matches.",
+      "resolution": "Add tenant_id column, Alembic migration, composite indexes, and mandatory RBAC tenant query scoping."
+    },
+    {
+      "id": "BLK-4.1-002",
+      "severity": "HIGH",
+      "area": "malware_fail_closed",
+      "root_cause": "MalwareAgent.decide() line 36 silently zero-fills missing features and returns 0.0/CLEAN when static_features is empty.",
+      "evidence": "backend/app/agents/malware_agent.py:31-46",
+      "resolution": "Apply Phase 3.5-style strict feature validation and explicit invalid_input/not_evaluated status."
+    },
+    {
+      "id": "BLK-4.1-003",
+      "severity": "HIGH",
+      "area": "phishing_fail_closed",
+      "root_cause": "PhishingAgent.decide() defaults url_threat/email_threat to 0.0 and status=CLEAN even when inputs are absent.",
+      "evidence": "backend/app/agents/phishing_agent.py:49",
+      "resolution": "Return None / not_evaluated for omitted URL/email channels."
+    },
+    {
+      "id": "BLK-4.1-004",
+      "severity": "MEDIUM",
+      "area": "async_ingestion",
+      "root_cause": "No background task queue (Celery/RQ/Kafka) for bursty telemetry or cross-module correlation.",
+      "evidence": "Only Redis Pub/Sub WS listener runs as background task (websocket_manager.py:219).",
+      "resolution": "Introduce durable queue/worker architecture for Phase 4 scale-out."
+    },
+    {
+      "id": "BLK-4.1-005",
+      "severity": "LOW",
+      "area": "frontend_typing",
+      "root_cause": "frontend/app/dashboard/network/page.tsx:71 uses apiPost<any> instead of NetworkAnalyzeResponse.",
+      "evidence": "grep of frontend/app/dashboard/network/page.tsx:71",
+      "resolution": "Switch to typed NetworkAnalyzeResponse and render status/validation_errors cleanly."
+    }
+  ]
+}

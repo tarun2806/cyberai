@@ -15,7 +15,8 @@ import {
     RecaptchaVerifier,
     ConfirmationResult,
     EmailAuthProvider,
-    reauthenticateWithCredential
+    reauthenticateWithCredential,
+    connectAuthEmulator
 } from 'firebase/auth'
 import {
     getFirestore,
@@ -50,6 +51,20 @@ if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.proj
 // Initialize Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]
 export const auth = (firebaseConfig.apiKey && firebaseConfig.apiKey !== 'undefined') ? getAuth(app) : null as any
+// Explicitly test-only: cannot activate in production builds.
+if (
+    auth &&
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST
+) {
+    try {
+        const host = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST
+        const url = host.startsWith('http') ? host : `http://${host}`
+        connectAuthEmulator(auth, url, { disableWarnings: true })
+    } catch {
+        // Already connected during HMR
+    }
+}
 export const db = (firebaseConfig.apiKey && firebaseConfig.apiKey !== 'undefined') ? getFirestore(app) : null as any
 
 // User profile interface

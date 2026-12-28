@@ -61,17 +61,24 @@ class IncidentManager:
             "CLOSED": []  # No transitions from CLOSED (unless reopen workflow implemented)
         }
     
-    def process_event(self, event_data: Dict[str, Any], db: Session) -> Dict[str, Any]:
+    def process_event(
+        self,
+        event_data: Dict[str, Any],
+        db: Session,
+        tenant_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         Process a newly analyzed ThreatEvent and determine incident assignment.
         
         Args:
             event_data: The threat event result from InferenceEngine
             db: Database session
+            tenant_id: Optional verified tenant_id (strictly isolates correlation & creation)
             
         Returns:
             Dict with incident information
         """
+        resolved_tenant = tenant_id if tenant_id is not None else event_data.get('tenant_id')
         source_ip = event_data.get('source_ip')
         user_id = event_data.get('user_email')  # From audit metadata
         threat_score = event_data.get('threat_score', 0)
@@ -81,13 +88,14 @@ class IncidentManager:
         # Normalize score to 0-1
         normalized_score = min(max(threat_score / 100.0, 0.0), 1.0)
         
-        # Try to find matching incident
+        # Try to find matching incident (strictly scoped when tenant_id is provided)
         incident = self._find_matching_incident(
             source_ip=source_ip,
             user_id=user_id,
             threat_type=threat_type,
             event_data=event_data,
-            db=db
+            db=db,
+            tenant_id=resolved_tenant,
         )
         
         if incident:
@@ -104,7 +112,8 @@ class IncidentManager:
                 severity=severity,
                 normalized_score=normalized_score,
                 event_data=event_data,
-                db=db
+                db=db,
+                tenant_id=resolved_tenant,
             )
             is_new = True
             logger.info(f"Created new incident {incident.incident_id}")
@@ -118,12 +127,15 @@ class IncidentManager:
             else:
                 event_data_copy = dict(event_data)
                 event_data_copy['incident_id'] = incident.incident_id
+                if resolved_tenant is not None:
+                    event_data_copy['tenant_id'] = resolved_tenant
                 save_threat_event(db, event_data_copy)
         except Exception as err:
             logger.debug(f"ThreatEvent linkage in process_event skipped: {err}")
         
         return {
             "incident_id": incident.incident_id,
+            "tenant_id": incident.tenant_id,
             "status": incident.status,
             "severity": incident.severity,
             "event_count": incident.event_count,
@@ -138,7 +150,8 @@ class IncidentManager:
         user_id: Optional[str],
         threat_type: str,
         db: Session,
-        event_data: Optional[Dict[str, Any]] = None
+        event_data: Optional[Dict[str, Any]] = None,
+        tenant_id: Optional[str] = None,
     ) -> Optional[Incident]:
         """
         Find an existing incident that the event should belong to.
@@ -174,6 +187,9 @@ class IncidentManager:
             Incident.last_seen >= window_start,
             Incident.event_count < self.max_events_per_incident
         )
+        # Phase 4: Strict tenant boundary — never correlate across tenants or with legacy NULL
+        if tenant_id is not None:
+            query = query.filter(Incident.tenant_id == tenant_id)
         
         conditions = []
         
@@ -201,11 +217,14 @@ class IncidentManager:
         # Rule F: Lateral Graph multi-hop relationship correlation
         # Safe: Queries active incidents whose threat events previously targeted the current source_ip
         if source_ip:
-            linked_incident_ids = db.query(ThreatEvent.incident_id).filter(
+            te_query = db.query(ThreatEvent.incident_id).filter(
                 ThreatEvent.destination_ip == source_ip,
                 ThreatEvent.incident_id.isnot(None),
                 ThreatEvent.timestamp >= window_start
-            ).distinct().all()
+            )
+            if tenant_id is not None:
+                te_query = te_query.filter(ThreatEvent.tenant_id == tenant_id)
+            linked_incident_ids = te_query.distinct().all()
             linked_ids = [r[0] for r in linked_incident_ids if r[0]]
             if linked_ids:
                 conditions.append(Incident.incident_id.in_(linked_ids))
@@ -237,7 +256,8 @@ class IncidentManager:
         severity: str,
         normalized_score: float,
         event_data: Dict[str, Any],
-        db: Session
+        db: Session,
+        tenant_id: Optional[str] = None,
     ) -> Incident:
         """Create a new incident."""
         from uuid import uuid4
@@ -247,6 +267,7 @@ class IncidentManager:
         
         incident = Incident(
             incident_id=incident_id,
+            tenant_id=tenant_id,
             created_at=now,
             updated_at=now,
             first_seen=now,
@@ -844,22 +865,12 @@ class IncidentManager:
         incident_id: str,
         content: str,
         author: str,
-        db: Session
+        db: Session,
+        tenant_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Add an analyst note to an incident.
-        
-        Args:
-            incident_id: Human-readable incident ID
-            content: Note content
-            author: Email of note author
-            db: Database session
-            
-        Returns:
-            Dict with created note information
-            
-        Raises:
-            LookupError: If incident not found
+        When tenant_id is provided, enforces same-tenant ownership and inherits tenant_id.
         """
         # Verify incident exists
         incident = db.query(Incident).filter(
@@ -868,9 +879,13 @@ class IncidentManager:
         
         if not incident:
             raise LookupError(f"Incident {incident_id} not found")
+        if tenant_id is not None and incident.tenant_id != tenant_id:
+            from ..security.tenant_context import TenantAccessError
+            raise TenantAccessError("Cross-tenant incident note denied.", status_code=403)
         
         note = IncidentNote(
             incident_id=incident_id,
+            tenant_id=incident.tenant_id,
             author=author,
             content=content,
             created_at=datetime.utcnow()

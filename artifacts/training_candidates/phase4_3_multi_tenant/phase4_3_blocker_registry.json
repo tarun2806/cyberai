@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "phase": "4.3",
+  "status": "PHASE 4.3 PARTIAL — MIGRATION OR SECURITY BLOCKERS",
+  "blockers": [
+    {
+      "id": "BLK-4.3-001",
+      "severity": "HIGH",
+      "area": "migration_execution",
+      "root_cause": "Migration 007_phase43_multi_tenant.py has not yet been applied to the local/production SQLite/PostgreSQL database.",
+      "evidence": "4 tests in test_phase51_mitre_mapping.py fail with 'no such column: incidents.tenant_id'.",
+      "resolution": "Run alembic upgrade head on a disposable copy first, resolve legacy NULL ownership, then roll out."
+    },
+    {
+      "id": "BLK-4.3-002",
+      "severity": "HIGH",
+      "area": "route_wiring",
+      "root_cause": "Existing API routers, incident_manager.py, and WebSocket hub do not yet call resolve_tenant_context() / scope_query_to_tenant().",
+      "evidence": "Implemented as tested reusable foundation in backend/app/security/tenant_context.py.",
+      "resolution": "Wire into routes and WS subscriptions in Phase 4.4 after migration 007 rollout."
+    }
+  ]
+}

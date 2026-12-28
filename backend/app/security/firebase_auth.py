@@ -52,6 +52,15 @@ def configure_firebase() -> bool:
     from ..config.settings import settings
 
     try:
+        emulator_host = os.getenv("FIREBASE_AUTH_EMULATOR_HOST")
+        if emulator_host and settings.ENVIRONMENT.lower() != "production":
+            project_id = os.getenv("FIREBASE_PROJECT_ID", "demo-cyberai")
+            _firebase_app = firebase_admin.initialize_app(options={"projectId": project_id})
+            _firebase_ready = True
+            _firebase_error = None
+            logger.info(f"[Firebase Auth] Admin SDK initialized in EMULATOR mode (project={project_id}).")
+            return True
+
         if settings.FIREBASE_CREDENTIALS_PATH:
             cred_path = settings.FIREBASE_CREDENTIALS_PATH
             if not os.path.isfile(cred_path):

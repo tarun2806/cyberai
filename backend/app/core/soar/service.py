@@ -63,11 +63,22 @@ class SOARService:
         else:
             raise HTTPException(status_code=400, detail=f"Unsupported target type: {target_type}")
 
-    def get_available_playbooks(self, incident_id: str, db: Session) -> List[PlaybookSummaryResponse]:
+    def get_available_playbooks(
+        self,
+        incident_id: str,
+        db: Session,
+        tenant_ctx: Optional[Any] = None,
+    ) -> List[PlaybookSummaryResponse]:
         """Fetch available playbooks enriched with authoritative target data for incident."""
         incident = db.query(Incident).filter(Incident.incident_id == incident_id).first()
         if not incident:
             raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found.")
+        if tenant_ctx is not None:
+            from app.security.tenant_context import assert_same_tenant, TenantAccessError
+            try:
+                assert_same_tenant(incident.tenant_id, tenant_ctx)
+            except TenantAccessError as err:
+                raise HTTPException(status_code=err.status_code, detail=err.message)
 
         summaries = []
         for p_id, p_def in PLAYBOOK_REGISTRY.items():
@@ -98,21 +109,41 @@ class SOARService:
         incident_id: str,
         request: SOARActionRequest,
         user_email: str,
-        db: Session
+        db: Session,
+        tenant_ctx: Optional[Any] = None,
     ) -> SOARActionResponse:
         """
         Create a SOAR containment action request.
         
-        Validates RBAC, playbook existence, incident lifecycle, idempotency key,
-        and target authority. Performs dry-run or queues for confirmation/execution.
+        Validates RBAC, tenant ownership, playbook existence, incident lifecycle,
+        idempotency key, and target authority. Performs dry-run or queues for
+        confirmation/execution.
         """
         # 1. RBAC Check
         self._verify_analyst_access(user_email)
 
-        # 2. Fetch Incident & Validate Lifecycle
+        # 2. Fetch Incident & Validate Tenant + Lifecycle
         incident = db.query(Incident).filter(Incident.incident_id == incident_id).first()
         if not incident:
             raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found.")
+
+        resolved_tenant_id = None
+        if tenant_ctx is not None:
+            from app.security.tenant_context import assert_same_tenant, TenantAccessError, TenantAwareAuditService
+            try:
+                assert_same_tenant(incident.tenant_id, tenant_ctx)
+            except TenantAccessError as err:
+                TenantAwareAuditService.record_event(
+                    "SOAR_CROSS_TENANT_DENIED",
+                    db=db,
+                    ctx=tenant_ctx,
+                    actor_email=user_email,
+                    resource=f"incident:{incident_id}",
+                    success=False,
+                    extra={"playbook_id": request.playbook_id},
+                )
+                raise HTTPException(status_code=err.status_code, detail=err.message)
+            resolved_tenant_id = tenant_ctx.tenant_id
 
         if incident.status in ["CLOSED", "RESOLVED"]:
             raise HTTPException(
@@ -134,8 +165,9 @@ class SOARService:
         # 4. Authoritative Target Derivation
         target_ref = self._derive_target(incident, playbook.target_type)
 
-        # 5. Idempotency Key Check
-        idempotency_key = request.idempotency_key or f"{incident_id}:{playbook.id}:{target_ref}:{request.dry_run}"
+        # 5. Idempotency Key Check (tenant-scoped when tenant_ctx is provided)
+        base_key = request.idempotency_key or f"{incident_id}:{playbook.id}:{target_ref}:{request.dry_run}"
+        idempotency_key = f"{resolved_tenant_id}:{base_key}" if resolved_tenant_id else base_key
         existing_action = db.query(SOARAction).filter(SOARAction.idempotency_key == idempotency_key).first()
         if existing_action:
             logger.info(f"[SOAR] Duplicate idempotency key '{idempotency_key}'. Returning existing action {existing_action.action_id}.")
@@ -147,6 +179,7 @@ class SOARService:
 
         action = SOARAction(
             action_id=action_id,
+            tenant_id=resolved_tenant_id or incident.tenant_id,
             incident_id=incident_id,
             playbook_id=playbook.id,
             action_type=playbook.action_type,

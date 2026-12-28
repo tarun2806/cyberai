@@ -1,7 +1,9 @@
 "use client"
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react'
 import { User } from 'firebase/auth'
 import { getUserProfile, onAuthChange, logoutUser, UserProfile } from '@/lib/firebase'
+import { setActiveTenantId } from '@/lib/api'
 
 interface AuthContextType {
     user: User | null
@@ -12,99 +14,117 @@ interface AuthContextType {
     logout: () => Promise<void>
 }
 
-const defaultProfile: UserProfile = {
-    uid: 'admin-default',
-    email: 'admin@cyberai.soc',
-    displayName: 'SOC Administrator',
-    role: 'admin',
-    emailVerified: true,
-    createdAt: new Date(),
-    status: 'active'
-}
-
 const AuthContext = createContext<AuthContextType>({
     user: null,
-    profile: defaultProfile,
-    loading: false,
-    isAdmin: true,
-    refreshProfile: async () => { },
-    logout: async () => { }
+    profile: null,
+    loading: true,
+    isAdmin: false,
+    refreshProfile: async () => {},
+    logout: async () => {},
 })
+
+const CLIENT_SESSION_KEYS = [
+    'token',
+    'userRole',
+    'username',
+    'userEmail',
+    'userId',
+    'cyberai_active_tenant_id',
+] as const
+
+function clearClientSessionState(): void {
+    setActiveTenantId(null)
+    if (typeof window !== 'undefined') {
+        for (const key of CLIENT_SESSION_KEYS) {
+            window.localStorage.removeItem(key)
+        }
+    }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null)
-    const [profile, setProfile] = useState<UserProfile | null>(defaultProfile)
-    const [loading, setLoading] = useState(false)
+    const [profile, setProfile] = useState<UserProfile | null>(null)
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        // Ensure default admin session exists in localStorage
-        if (typeof window !== 'undefined') {
-            if (!localStorage.getItem('token')) {
-                localStorage.setItem('token', 'auth-bypass-token')
-            }
-            if (!localStorage.getItem('userRole')) {
-                localStorage.setItem('userRole', 'admin')
-            }
-            if (!localStorage.getItem('username')) {
-                localStorage.setItem('username', 'SOC Administrator')
-            }
-            if (!localStorage.getItem('userEmail')) {
-                localStorage.setItem('userEmail', 'admin@cyberai.soc')
-            }
-            if (!localStorage.getItem('userId')) {
-                localStorage.setItem('userId', 'admin-default')
-            }
-        }
+        let active = true
 
         const unsubscribe = onAuthChange(async (firebaseUser) => {
-            setUser(firebaseUser)
-            
-            if (firebaseUser) {
-                // Get user profile from Firestore
-                const userProfile = await getUserProfile(firebaseUser.uid)
-                setProfile(userProfile || defaultProfile)
-                
-                if (userProfile) {
-                    localStorage.setItem('userRole', userProfile.role)
-                    localStorage.setItem('username', userProfile.displayName)
-                    localStorage.setItem('userEmail', userProfile.email)
-                    localStorage.setItem('userId', userProfile.uid)
-                }
-            } else {
-                setProfile(defaultProfile)
-                if (typeof window !== 'undefined') {
-                    localStorage.setItem('userRole', 'admin')
-                    localStorage.setItem('username', 'SOC Administrator')
-                    localStorage.setItem('userEmail', 'admin@cyberai.soc')
-                    localStorage.setItem('userId', 'admin-default')
-                }
+            if (!active) return
+
+            if (!firebaseUser) {
+                setUser(null)
+                setProfile(null)
+                clearClientSessionState()
+                setLoading(false)
+                return
             }
-            
-            setLoading(false)
+
+            // Clear any prior user's tenant context before loading the new profile
+            setActiveTenantId(null)
+            setUser(firebaseUser)
+
+            try {
+                const isEmulator =
+                    process.env.NODE_ENV !== 'production' &&
+                    Boolean(process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST)
+                const userProfile = isEmulator
+                    ? {
+                          uid: firebaseUser.uid,
+                          email: firebaseUser.email || '',
+                          displayName: firebaseUser.displayName || firebaseUser.email || 'Operator',
+                          role: 'user' as const,
+                          emailVerified: Boolean(firebaseUser.emailVerified),
+                          createdAt: new Date(),
+                          status: 'active' as const,
+                      }
+                    : await Promise.race([
+                          getUserProfile(firebaseUser.uid),
+                          new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+                      ])
+                if (!active) return
+                setProfile(userProfile)
+                if (typeof window !== 'undefined' && userProfile) {
+                    window.localStorage.setItem('username', userProfile.displayName || '')
+                    window.localStorage.setItem('userEmail', userProfile.email || '')
+                    window.localStorage.setItem('userId', userProfile.uid || firebaseUser.uid)
+                }
+            } catch {
+                if (!active) return
+                setProfile(null)
+            } finally {
+                if (active) setLoading(false)
+            }
         })
 
-        return () => unsubscribe()
+        return () => {
+            active = false
+            unsubscribe()
+        }
     }, [])
 
-    const refreshProfile = async () => {
-        if (user) {
+    const refreshProfile = useCallback(async () => {
+        if (!user) return
+        try {
             const userProfile = await getUserProfile(user.uid)
-            setProfile(userProfile || defaultProfile)
-
-            if (userProfile) {
-                localStorage.setItem('userRole', userProfile.role)
-                localStorage.setItem('username', userProfile.displayName)
-            }
+            setProfile(userProfile)
+        } catch {
+            setProfile(null)
         }
-    }
+    }, [user])
 
-    const logout = async () => {
-        await logoutUser()
-        setUser(null)
-        setProfile(defaultProfile)
-    }
+    const logout = useCallback(async () => {
+        try {
+            await logoutUser()
+        } finally {
+            setUser(null)
+            setProfile(null)
+            clearClientSessionState()
+        }
+    }, [])
 
-    const isAdmin = true
+    // Presentation-only convenience flag; backend authorization is always authoritative.
+    const isAdmin = profile?.role === 'admin'
 
     return (
         <AuthContext.Provider value={{
@@ -113,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             loading,
             isAdmin,
             refreshProfile,
-            logout
+            logout,
         }}>
             {children}
         </AuthContext.Provider>
@@ -125,4 +145,3 @@ export function useAuth() {
 }
 
 export default AuthContext
-

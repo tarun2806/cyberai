@@ -6,6 +6,11 @@ from .auth_agent import AuthAgent
 from ..core.risk_engine import RiskEngine
 from .correlation_agent import CorrelationAgent
 from ..core.http_detection import HTTPDetector
+from ..core.canonical_evidence import (
+    adapt_malware_evidence,
+    adapt_network_evidence,
+    adapt_phishing_evidence,
+)
 
 class SOCAgent:
     """
@@ -78,11 +83,32 @@ class SOCAgent:
             net_score_input = network_result.get('threat_score')
             zd_score_input = network_result.get('zeroday_score')
 
+        # Canonical phishing aggregate (never average or double-count sub-scores)
+        phishing_result = results.get('phishing', {}) if isinstance(results.get('phishing'), dict) else {}
+        def _valid_unit_score(v):
+            import math
+            return (
+                v is not None
+                and not isinstance(v, bool)
+                and isinstance(v, (int, float))
+                and math.isfinite(float(v))
+                and 0.0 <= float(v) <= 1.0
+            )
+        explicit_phish = phishing_result.get('phishing_score')
+        ph_url = phishing_result.get('url_threat')
+        ph_email = phishing_result.get('email_threat')
+        if _valid_unit_score(explicit_phish):
+            canonical_phishing_score = float(explicit_phish)
+        else:
+            valid_components = [float(x) for x in (ph_url, ph_email) if _valid_unit_score(x)]
+            canonical_phishing_score = max(valid_components) if valid_components else None
+
         scores_for_fusion = {
             'network_score': net_score_input,
             'malware_score': results['malware'].get('threat_score'),
-            'phishing_url_score': results['phishing'].get('url_threat'),
-            'phishing_email_score': results['phishing'].get('email_threat'),
+            'phishing_score': canonical_phishing_score,
+            'phishing_url_score': float(ph_url) if _valid_unit_score(ph_url) else None,
+            'phishing_email_score': float(ph_email) if _valid_unit_score(ph_email) else None,
             'zeroday_score': zd_score_input,
             'auth_score': results['auth'].get('threat_score'),
             'http_score': results['http'].get('threat_score')
@@ -114,12 +140,19 @@ class SOCAgent:
         else:
             status = "SECURE"
         
+        canonical_evidence = [
+            adapt_network_evidence(results['network']).model_dump(mode="json"),
+            adapt_malware_evidence(results['malware']).model_dump(mode="json"),
+            adapt_phishing_evidence(results['phishing']).model_dump(mode="json"),
+        ]
+
         return {
             "unified_risk_score": final_risk,
             "severity": risk_result.get("severity"),
             "available_signals": risk_result.get("available_signals", []),
             "unavailable_signals": risk_result.get("unavailable_signals", []),
             "network_analysis_available": not network_invalid,
+            "canonical_evidence": canonical_evidence,
             "domain_results": results,
             "correlations": correlation_alignment,
             "action_plan": action_plan,

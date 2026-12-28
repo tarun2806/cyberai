@@ -48,12 +48,24 @@ export interface NetworkAnalyzeRequest {
     payload: Record<string, any>
 }
 
+export type AnalysisStatus =
+    | 'SECURE'
+    | 'COMPLETE'
+    | 'PARTIAL_ANALYSIS'
+    | 'INSUFFICIENT_EVIDENCE'
+    | 'FAIL_SUSPICIOUS'
+    | 'invalid_input'
+
 export interface NetworkAnalyzeResponse {
-    threat_score: number
-    confidence: number
-    is_anomaly: boolean
+    threat_score: number | null
+    confidence: number | null
+    is_anomaly: boolean | null
+    status?: AnalysisStatus
     explanation: string
     indicators: string[]
+    validation_errors?: Record<string, any>
+    model_version?: string
+    feature_contract_version?: string
 }
 
 // Settings API Types

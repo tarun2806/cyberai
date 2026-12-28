@@ -213,6 +213,7 @@ def _build_vector_condition(vector: str):
 def search_incidents(
     db: Session,
     *,
+    tenant_id: Optional[str] = None,
     q: Optional[str] = None,
     incident_id: Optional[str] = None,
     source_ip: Optional[str] = None,
@@ -273,6 +274,10 @@ def search_incidents(
 
     query = db.query(Incident)
 
+    # --- Strict tenant boundary (Phase 4) ---
+    if tenant_id is not None:
+        query = query.filter(Incident.tenant_id == tenant_id)
+
     # --- Exact field filters (remain exact) ---
     if incident_id:
         query = query.filter(Incident.incident_id == incident_id)
@@ -289,12 +294,13 @@ def search_incidents(
     if primary_threat_type:
         query = query.filter(Incident.primary_threat_type == primary_threat_type)
     if destination_ip:
-        dest_exists = exists().where(
-            and_(
-                ThreatEvent.incident_id == Incident.incident_id,
-                ThreatEvent.destination_ip == destination_ip,
-            )
-        )
+        dest_conds = [
+            ThreatEvent.incident_id == Incident.incident_id,
+            ThreatEvent.destination_ip == destination_ip,
+        ]
+        if tenant_id is not None:
+            dest_conds.append(ThreatEvent.tenant_id == tenant_id)
+        dest_exists = exists().where(and_(*dest_conds))
         query = query.filter(dest_exists)
 
     # --- Score range (numeric comparison) ---
@@ -359,7 +365,7 @@ def search_incidents(
 
     total_pages = (total + page_size - 1) // page_size if total else 0
 
-    _record_search_metrics("success", total)
+    record_search_metrics("success", total)
 
     return {
         "items": items,

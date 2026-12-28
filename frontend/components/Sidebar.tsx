@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { 
     ShieldCheck, 
     LayoutDashboard, 
+    Building2,
     ShieldAlert, 
     Bug, 
     Activity, 
@@ -12,13 +13,16 @@ import {
     MessageSquare, 
     FileText, 
     Settings,
-    LogOut
+    LogOut,
+    AlertTriangle
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
 const navItems = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { href: '/dashboard/workspace', icon: Building2, label: 'Workspace' },
+    { href: '/dashboard/incidents', icon: AlertTriangle, label: 'Incidents' },
     { href: '/dashboard/phishing', icon: ShieldAlert, label: 'Phishing Detection' },
     { href: '/dashboard/malware', icon: Bug, label: 'Malware Analysis' },
     { href: '/dashboard/network', icon: Activity, label: 'Network Monitor' },
@@ -69,7 +73,9 @@ export default function Sidebar() {
                 <p className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Main Terminal</p>
                 
                 {navItems.map((item) => {
-                    const isActive = pathname === item.href
+                    const isActive =
+                        pathname === item.href ||
+                        (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'))
                     return (
                         <Link
                             key={item.href}

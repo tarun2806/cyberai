@@ -76,3 +76,29 @@ async def get_ws_authenticated_user(websocket: WebSocket) -> Optional[tuple[Dict
         except:
             pass
         return None
+
+
+async def get_ws_authenticated_tenant_user(
+    websocket: WebSocket,
+    db: Any,
+    requested_tenant_id: Optional[str],
+) -> Optional[tuple[Dict[str, Any], Any, str]]:
+    """Authenticate a WebSocket connection AND verify active membership in requested_tenant_id."""
+    from .tenant_context import TenantAccessError, resolve_tenant_context
+
+    auth_result = await get_ws_authenticated_user(websocket)
+    if not auth_result:
+        return None
+    user_context, protocol = auth_result
+    try:
+        tenant_ctx = resolve_tenant_context(db, user_context, requested_tenant_id)
+    except TenantAccessError as err:
+        logger.warning(f"[WS Auth] Tenant membership denied: {err.message}")
+        try:
+            await websocket.accept()
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        except Exception:
+            pass
+        return None
+    user_context["tenant_id"] = tenant_ctx.tenant_id
+    return user_context, tenant_ctx, protocol

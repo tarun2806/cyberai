@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect } from 'react'
 import { useTheme, themes } from '@/contexts/ThemeContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { api } from '@/lib/api'
 
 interface LogEntry {
@@ -16,6 +17,7 @@ export const dynamic = 'force-dynamic'
 
 export default function LogsPage() {
     const { theme } = useTheme()
+    const { activeTenant, tenantEpoch } = useTenant()
     const t = themes[theme]
 
     const [logs, setLogs] = useState<LogEntry[]>([])
@@ -26,35 +28,50 @@ export default function LogsPage() {
     const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
-        async function fetchLogs() {
+        let cancelled = false
+        setLogs([])
+        setSelectedLog(null)
+        setError(null)
+
+        if (!activeTenant?.tenant_id) {
+            setLoading(false)
+            return
+        }
+
+        async function fetchLogs(tenantId: string) {
+            setLoading(true)
             try {
-                const historyData = await api.get<any[]>('/api/history?limit=100')
-                const mappedLogs: LogEntry[] = (historyData || []).map((item: any, idx: number) => {
-                    const isPhish = item.explanation && item.explanation.some((e: string) => e.toLowerCase().includes('phish') || e.toLowerCase().includes('url'));
-                    const isMalware = item.explanation && item.explanation.some((e: string) => e.toLowerCase().includes('malware') || e.toLowerCase().includes('process') || e.toLowerCase().includes('file'));
-                    const category = isPhish ? 'Phishing' : isMalware ? 'Malware' : 'Network';
-                    const severity = (item.severity || 'low').toLowerCase();
-                    const type = severity === 'critical' || severity === 'high' ? 'error' : severity === 'medium' ? 'warning' : 'info';
+                const res = await api.getTenantEvents(tenantId, 100, 0) as { items?: any[] }
+                if (cancelled) return
+                const mappedLogs: LogEntry[] = (res?.items || []).map((item: any, idx: number) => {
+                    const category = item.threat_type || 'Network'
+                    const severity = String(item.severity || 'low').toLowerCase()
+                    const type = severity === 'critical' || severity === 'high' ? 'error' : severity === 'medium' ? 'warning' : 'info'
                     return {
                         id: item.id || idx,
-                        timestamp: item.timestamp ? item.timestamp.replace('T', ' ').substring(0, 19) : '',
-                        type: type as any,
-                        category: category,
-                        message: item.action || 'Anomaly Detected',
-                        details: item.explanation && item.explanation.length > 0 ? item.explanation.join(' | ') : 'Behavioral anomaly detected'
+                        timestamp: item.timestamp ? String(item.timestamp).replace('T', ' ').substring(0, 19) : '',
+                        type: type as LogEntry['type'],
+                        category,
+                        message: `${category} detection (${item.severity || 'LOW'})`,
+                        details: `Score: ${item.threat_score ?? 'N/A'} | Source: ${item.source_ip || 'N/A'} | Incident: ${item.incident_id || 'Unlinked'}`,
                     }
                 })
                 setLogs(mappedLogs)
                 setError(null)
             } catch (err: any) {
-                console.error("Logs fetch error:", err)
-                setError(err.message || "Failed to load logs")
+                if (cancelled) return
+                console.error('Logs fetch error:', err)
+                setLogs([])
+                setError(err.message || 'Failed to load tenant logs')
             } finally {
-                setLoading(false)
+                if (!cancelled) setLoading(false)
             }
         }
-        fetchLogs()
-    }, [])
+        fetchLogs(activeTenant.tenant_id)
+        return () => {
+            cancelled = true
+        }
+    }, [activeTenant?.tenant_id, tenantEpoch])
 
     const cardStyle = {
         background: t.bgCard,
