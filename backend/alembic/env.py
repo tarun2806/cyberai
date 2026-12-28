@@ -11,9 +11,21 @@ import os
 # Add the app directory to the path
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-# Import your models and configuration
+# Import all SQLAlchemy models so Base.metadata is complete for Alembic operations
 from app.db.session import Base
-from app.db.models import ThreatEvent, UserPreference, AuditLog, UserSession, DecisionOutcome, AttackChain
+from app.db.models import (  # noqa: F401
+    Tenant,
+    UserTenantMembership,
+    ThreatEvent,
+    DecisionOutcome,
+    UserPreference,
+    AuditLog,
+    UserSession,
+    AttackChain,
+    Incident,
+    IncidentNote,
+    SOARAction,
+)
 from app.config.settings import settings
 
 # this is the Alembic Config object, which provides

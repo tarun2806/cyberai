@@ -1,11 +1,43 @@
-from sqlalchemy import Column, Integer, String, DateTime, Text, Float, JSON, Boolean, ForeignKey, Index
+from sqlalchemy import Column, Integer, String, DateTime, Text, Float, JSON, Boolean, ForeignKey, Index, UniqueConstraint
 from datetime import datetime
 from .session import Base
+
+
+class Tenant(Base):
+    """Customer workspace: either a personal workspace or a multi-user organization."""
+    __tablename__ = "tenants"
+
+    id = Column(String, primary_key=True, index=True)  # UUID string
+    name = Column(String, nullable=False)
+    slug = Column(String, unique=True, index=True, nullable=False)
+    tenant_type = Column(String, nullable=False, default="personal")  # personal | organization
+    is_active = Column(Boolean, nullable=False, default=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class UserTenantMembership(Base):
+    """Explicit membership linking a user to a tenant with a tenant-scoped role."""
+    __tablename__ = "user_tenant_memberships"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String, nullable=False, index=True)
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False, index=True)
+    role = Column(String, nullable=False, default="viewer")  # owner | admin | analyst | viewer
+    status = Column(String, nullable=False, default="active", index=True)  # active | inactive | revoked
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "tenant_id", name="uq_user_tenant_membership"),
+        Index("ix_membership_user_status", "user_id", "status"),
+    )
+
 
 class ThreatEvent(Base):
     __tablename__ = "threat_events"
 
     id = Column(Integer, primary_key=True, index=True)
+    # Phase 4.3: nullable until legacy records have verified owner; NO fake default tenant.
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=True, index=True)
     timestamp = Column(DateTime, default=datetime.utcnow, index=True)
     threat_score = Column(Integer, index=True)
     severity = Column(String, index=True)
@@ -155,6 +187,8 @@ class Incident(Base):
     # Primary identifiers
     id = Column(Integer, primary_key=True, index=True)
     incident_id = Column(String, unique=True, index=True)  # Human-readable incident ID
+    # Phase 4.3: nullable until legacy records have verified owner; NO fake default tenant.
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=True, index=True)
     
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
@@ -212,6 +246,7 @@ class IncidentNote(Base):
     __tablename__ = "incident_notes"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=True, index=True)
     incident_id = Column(String, index=True)  # Links to Incident.incident_id
     author = Column(String, index=True)  # Email of note author
     content = Column(Text)  # Note content
@@ -233,6 +268,7 @@ class SOARAction(Base):
     __tablename__ = "soar_actions"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=True, index=True)
     action_id = Column(String, unique=True, index=True)  # SOAR-XXXXXX
     incident_id = Column(String, index=True)
     playbook_id = Column(String, index=True)
