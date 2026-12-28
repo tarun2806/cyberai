@@ -61,7 +61,7 @@ class RiskEngine:
         weighted_score = 0.0
         available_weight = 0.0
         for key, weight in self.weights.items():
-            raw_val = scores.get(f"{key}_score", 0.0)
+            raw_val = scores.get(f"{key}_score")
             if raw_val is None:
                 unavailable_signals.append(key)
                 continue

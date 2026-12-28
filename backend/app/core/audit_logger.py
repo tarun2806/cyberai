@@ -24,9 +24,10 @@ class Auditor:
         }
 
     @staticmethod
-    def log_event(event_name: str, metadata: Dict[str, Any], db: Optional[Session] = None, extra: Dict[str, Any] = None):
+    def log_event(event_name: str, metadata: Dict[str, Any], db: Optional[Session] = None, extra: Dict[str, Any] = None, commit: bool = True):
         """
         Log an audit event. If DB session is provided, also creates a hash-chained DB record.
+        Pass commit=False when the caller owns the surrounding SQLAlchemy transaction.
         """
         log_entry = {
             "event": event_name,
@@ -50,7 +51,7 @@ class Auditor:
                 "ip_address": metadata.get("ip_address"),
                 "success": metadata.get("success", True),
                 "metadata": extra or {}
-            })
+            }, commit=commit)
 
     @staticmethod
     def verify_integrity(db: Session) -> Dict[str, Any]:

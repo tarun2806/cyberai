@@ -1,0 +1,13 @@
+{
+  "phase": "7.3",
+  "base_commit": "8239a438b17e5740bf7e4bb80376f320c38182da",
+  "production_artifacts_modified": false,
+  "items": [
+    {"id": "P73-PERSIST-001", "status": "RESOLVED", "summary": "Automatic canonical evidence persistence wired into InferenceEngine.analyze_event() when trusted tenant_id is present."},
+    {"id": "P73-UI-001", "status": "RESOLVED", "summary": "IncidentEvidence.tsx renders canonical evidence records with status badges, model provenance, and null-safe confidence."},
+    {"id": "P73-WS-001", "status": "RESOLVED", "summary": "ConnectionManager.publish_evidence_created() added reusing Redis Pub/Sub, tenant_rooms, and RecentEventCache dedup."},
+    {"id": "P73-AUDIT-001", "status": "RESOLVED", "summary": "CANONICAL_EVIDENCE_PERSISTED recorded with stable evidence_id and incident_id."},
+    {"id": "P73-TX-001", "status": "OPEN", "severity": "LOW", "summary": "TenantAwareAuditService.record_event(..., db=db) calls db.commit() internally; callers should commit evidence before calling record_event() or refactor record_event() to support commit=False."},
+    {"id": "P73-PG16-001", "status": "PENDING_CI", "summary": "Live PostgreSQL 16 verification of migration 009 awaits next authorized push to main."}
+  ]
+}

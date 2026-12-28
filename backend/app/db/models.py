@@ -291,3 +291,48 @@ class SOARAction(Base):
         Index('ix_soar_incident_requested', 'incident_id', 'requested_at'),
         Index('ix_soar_playbook_status', 'playbook_id', 'status'),
     )
+
+
+class CanonicalEvidenceRecord(Base):
+    """
+    Phase 7.2 — Persisted Canonical Evidence Envelope.
+
+    Stores validated, tenant-scoped detection evidence with full model provenance
+    and idempotent UUID primary keys. Never silently overwritten.
+    """
+    __tablename__ = "canonical_evidence"
+
+    id = Column(String, primary_key=True, index=True)  # CanonicalEvidence.evidence_id (UUID str)
+    schema_version = Column(String, nullable=False, default="1.0")
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False, index=True)
+    incident_id = Column(String, nullable=True, index=True)
+
+    source_module = Column(String, nullable=False, index=True)  # phishing|malware|network|auth|http|...
+    source_type = Column(String, nullable=False, default="model_prediction")
+    analysis_status = Column(String, nullable=False, index=True)
+
+    entity_type = Column(String, nullable=True)
+    entity_reference = Column(String, nullable=True, index=True)
+
+    verdict = Column(String, nullable=True)
+    severity = Column(String, nullable=True, index=True)
+    confidence = Column(Float, nullable=True)
+    risk_score = Column(Float, nullable=True)
+
+    model_name = Column(String, nullable=True)
+    model_version = Column(String, nullable=True)
+    feature_contract_version = Column(String, nullable=True)
+
+    indicators = Column(JSON, nullable=False, default=dict)
+    explanation = Column(Text, nullable=True)
+    provenance = Column(JSON, nullable=False, default=dict)
+
+    observed_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    ingested_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+    __table_args__ = (
+        Index("ix_canonical_evidence_tenant_observed", "tenant_id", "observed_at"),
+        Index("ix_canonical_evidence_tenant_incident", "tenant_id", "incident_id"),
+        Index("ix_canonical_evidence_tenant_module", "tenant_id", "source_module"),
+    )

@@ -55,6 +55,9 @@ def test_soc_canonical_phishing_score_contributes_weight_without_double_count():
         patch.object(soc.network_agent, "decide", new=AsyncMock(return_value={"threat_score": 0.0, "zeroday_score": 0.0})),
     ):
         res = asyncio.run(soc.analyze_full_spectrum({"network": {}}))
-        # phishing weight is 0.25 -> max(0.9, 0.1) * 0.25 = 0.225 -> unified_risk_score = 22
-        assert res["unified_risk_score"] == 22
+        # Missing auth (0.13) & http (0.15) are excluded (Phase 7.1 BLK-7-006):
+        # 0.25 * 0.90 / (1.0 - 0.13 - 0.15) = 0.225 / 0.72 = 0.3125 -> 31
+        assert res["unified_risk_score"] == 31
         assert "phishing" in res["available_signals"]
+        assert "auth" in res["unavailable_signals"]
+        assert "http" in res["unavailable_signals"]

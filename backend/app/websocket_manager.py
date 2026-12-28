@@ -231,6 +231,38 @@ class ConnectionManager:
         await self.handle_redis_event(envelope)
         return eid
 
+    async def publish_evidence_created(
+        self,
+        *,
+        tenant_id: str,
+        evidence_id: str,
+        source_module: str,
+        analysis_status: str,
+        incident_id: Optional[str] = None,
+        created_at: Optional[str] = None,
+    ) -> Optional[str]:
+        """Broadcast a minimal, tenant-isolated canonical_evidence.created notification.
+
+        Only call AFTER the database transaction has committed.
+        """
+        if not tenant_id or not evidence_id:
+            return None
+        payload = {
+            "type": "canonical_evidence.created",
+            "tenant_id": tenant_id,
+            "evidence_id": str(evidence_id),
+            "incident_id": incident_id,
+            "source_module": source_module,
+            "analysis_status": analysis_status,
+            "created_at": created_at or datetime.utcnow().isoformat(),
+        }
+        return await self.publish_event(
+            "canonical_evidence.created",
+            payload,
+            event_id=f"canonical_evidence:{evidence_id}",
+            tenant_id=tenant_id,
+        )
+
     async def handle_redis_event(self, envelope: dict):
         """
         Handle an event received from Redis Pub/Sub with tenant room isolation.

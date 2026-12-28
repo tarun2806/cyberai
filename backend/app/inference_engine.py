@@ -21,6 +21,22 @@ from .core.audit_logger import Auditor
 from .core.incident_manager import IncidentManager
 from .core.deduplication_engine import DeduplicationEngine
 
+def resolve_estimator_artifact(loaded_artifact: Any) -> Dict[str, Any]:
+    """Unwrap dict-packaged artifacts ({'model', 'scaler', 'features'}) safely."""
+    if isinstance(loaded_artifact, dict):
+        estimator = loaded_artifact.get("model")
+        if estimator is None or not hasattr(estimator, "predict_proba"):
+            raise ValueError("Fallback artifact dict missing valid estimator under key 'model'")
+        return {
+            "model": estimator,
+            "scaler": loaded_artifact.get("scaler"),
+            "features": loaded_artifact.get("features"),
+        }
+    if loaded_artifact is None or not hasattr(loaded_artifact, "predict_proba"):
+        raise ValueError("Loaded artifact does not expose predict_proba")
+    return {"model": loaded_artifact, "scaler": None, "features": None}
+
+
 class InferenceEngine:
     """
     InferenceEngine: Orchestrates raw feature processing, model calls, 
@@ -80,14 +96,15 @@ class InferenceEngine:
         return np.array(vals).reshape(1, 32, 32, 1)
 
     def _extract_url_features_v2(self, url: str):
+        """Canonical binary-flag URL features matching PhishingAgent & phishing_url_scaler_v2."""
         return {
             'url_length': len(url),
             'digit_count': sum(c.isdigit() for c in url),
             'special_count': sum(not c.isalnum() for c in url),
-            'has_at': url.count('@'),
-            'has_dash': url.count('-'),
-            'has_dot': url.count('.'),
-            'has_double_slash': url.count('//'),
+            'has_at': int('@' in url),
+            'has_dash': int('-' in url),
+            'has_dot': int('.' in url),
+            'has_double_slash': int('//' in url),
             'entropy': self._calculate_entropy(url)
         }
 
@@ -138,10 +155,28 @@ class InferenceEngine:
 
             # Escalation Logic
             if confidence < (1.0 - threshold) and secondary_key:
-                secondary_model = self.loader.get_model(secondary_key)
-                if secondary_model:
+                secondary_artifact = self.loader.get_model(secondary_key)
+                if secondary_artifact is not None:
                     logger.info(f"[Escalation] Low confidence ({confidence:.2f}) for {domain} primary. Running secondary {secondary_key}...")
-                    s_probs = secondary_model.predict_proba(feat_df)[0]
+                    resolved = resolve_estimator_artifact(secondary_artifact)
+                    sec_model = resolved["model"]
+                    sec_scaler = resolved["scaler"]
+                    sec_features = resolved["features"]
+                    sec_input = feat_df
+                    if sec_features:
+                        if isinstance(features, dict):
+                            missing = [f for f in sec_features if f not in features]
+                            if missing:
+                                raise ValueError(f"Missing required fallback features: {missing}")
+                            sec_input = pd.DataFrame([{f: features[f] for f in sec_features}], columns=sec_features)
+                        elif hasattr(feat_df, "columns"):
+                            missing = [f for f in sec_features if f not in feat_df.columns]
+                            if missing:
+                                raise ValueError(f"Missing required fallback features: {missing}")
+                            sec_input = feat_df[list(sec_features)]
+                    if sec_scaler is not None:
+                        sec_input = sec_scaler.transform(sec_input)
+                    s_probs = sec_model.predict_proba(sec_input)[0]
                     s_score = float(s_probs[1])
                     # Ensemble approach: weight primary and secondary
                     score = (score * 0.4) + (s_score * 0.6)
@@ -153,8 +188,8 @@ class InferenceEngine:
         except Exception as e:
             logger.error(f"[Fail-Suspicious] CRITICAL: Inference error in {domain}: {e}")
             return {
-                "score": 0.5, 
-                "confidence": 0.0, 
+                "score": None,
+                "confidence": None,
                 "model": "ERROR",
                 "explanation": "MODEL_FAILURE_FALLBACK",
                 "status": "FAIL_SUSPICIOUS"
@@ -405,6 +440,39 @@ class InferenceEngine:
                             "is_new": incident_info["is_new"],
                             "aggregate_score": incident_info["aggregate_score"]
                         }
+
+                        # Phase 7.3: Persist canonical evidence linked to the incident
+                        # when a trusted server-side tenant_id is present.
+                        trusted_tenant_id = audit_metadata.get("tenant_id")
+                        raw_canonical = agent_fusion.get("canonical_evidence") or []
+                        persisted_records = []
+                        if trusted_tenant_id and raw_canonical:
+                            from .core.evidence_service import EvidenceService
+                            from .security.tenant_context import TenantAwareAuditService
+                            ev_svc = EvidenceService(db)
+                            for ev_item in raw_canonical:
+                                rec = ev_svc.persist(
+                                    ev_item,
+                                    tenant_id=trusted_tenant_id,
+                                    incident_id=incident_info["incident_id"],
+                                )
+                                persisted_records.append(rec)
+                                TenantAwareAuditService.record_event(
+                                    "CANONICAL_EVIDENCE_PERSISTED",
+                                    db=db,
+                                    tenant_id=trusted_tenant_id,
+                                    actor_id=audit_metadata.get("user_id") or user_email,
+                                    actor_email=user_email,
+                                    resource=f"evidence:{rec.id}",
+                                    extra={
+                                        "evidence_id": rec.id,
+                                        "incident_id": incident_info["incident_id"],
+                                        "source_module": rec.source_module,
+                                        "analysis_status": rec.analysis_status,
+                                    },
+                                    commit=False,
+                                )
+                            result["persisted_evidence_ids"] = [r.id for r in persisted_records]
                         
                         # Phase 3D.4: Broadcast real-time WebSocket incident updates
                         try:

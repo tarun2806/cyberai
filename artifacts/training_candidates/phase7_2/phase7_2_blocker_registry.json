@@ -1,0 +1,13 @@
+{
+  "phase": "7.2",
+  "base_commit": "8239a438b17e5740bf7e4bb80376f320c38182da",
+  "production_artifacts_modified": false,
+  "items": [
+    {"id": "P72-DB-001", "status": "IMPLEMENTED_AND_TESTED", "summary": "CanonicalEvidenceRecord ORM model and migration 009 (SQLite upgrade/downgrade/re-upgrade verified)."},
+    {"id": "P72-SVC-001", "status": "IMPLEMENTED_AND_TESTED", "summary": "EvidenceService with idempotent persistence, tenant isolation, incident association, and summary aggregation."},
+    {"id": "P72-API-001", "status": "IMPLEMENTED_AND_TESTED", "summary": "Tenant-scoped /api/tenants/{tenant_id}/evidence endpoints with 403/404 IDOR protections."},
+    {"id": "P72-FE-001", "status": "PARTIALLY_IMPLEMENTED", "summary": "API client methods added in frontend/lib/api.ts; UI rendering panel not yet wired in IncidentEvidence.tsx."},
+    {"id": "P72-PG16-001", "status": "PENDING_CI", "summary": "Live PostgreSQL 16 verification of migration 009 pending next CI run."},
+    {"id": "P72-WS-001", "status": "NOT_IMPLEMENTED", "summary": "Real-time WebSocket broadcast of persisted evidence records and automatic write-through inside analyze_event()."}
+  ]
+}

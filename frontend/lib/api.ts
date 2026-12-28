@@ -228,6 +228,25 @@ export const api = {
         ),
     getTenantAuditLogs: (tenantId: string, limit: number = 50) =>
         apiGet(`/api/tenants/${encodeURIComponent(tenantId)}/audit?limit=${limit}`),
+    getTenantEvidence: (
+        tenantId: string,
+        params?: { module?: string; incident_id?: string; status?: string; limit?: number; offset?: number }
+    ) => {
+        const qs = new URLSearchParams()
+        if (params?.module) qs.set('module', params.module)
+        if (params?.incident_id) qs.set('incident_id', params.incident_id)
+        if (params?.status) qs.set('status', params.status)
+        if (params?.limit !== undefined) qs.set('limit', String(params.limit))
+        if (params?.offset !== undefined) qs.set('offset', String(params.offset))
+        const suffix = qs.toString()
+        return apiGet(`/api/tenants/${encodeURIComponent(tenantId)}/evidence${suffix ? `?${suffix}` : ''}`)
+    },
+    getTenantEvidenceSummary: (tenantId: string) =>
+        apiGet(`/api/tenants/${encodeURIComponent(tenantId)}/evidence/summary`),
+    getIncidentCanonicalEvidence: (tenantId: string, incidentId: string) =>
+        apiGet(`/api/tenants/${encodeURIComponent(tenantId)}/evidence/incident/${encodeURIComponent(incidentId)}`),
+    getTenantEvidenceById: (tenantId: string, evidenceId: string) =>
+        apiGet(`/api/tenants/${encodeURIComponent(tenantId)}/evidence/${encodeURIComponent(evidenceId)}`),
 
     // --- Legacy Incident API Methods (backward compatible) ---
     getIncidents: async (params?: Record<string, string>) => {

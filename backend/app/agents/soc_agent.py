@@ -57,7 +57,7 @@ class SOCAgent:
             a_obs = self.auth_agent.observe(auth_data.model_dump() if hasattr(auth_data, "model_dump") else auth_data)
             results['auth'] = await self.auth_agent.decide(a_obs)
         else:
-            results['auth'] = {"threat_score": 0.0, "status": "CLEAN"}
+            results['auth'] = {"threat_score": None, "status": "INSUFFICIENT_EVIDENCE"}
             
         # HTTP (SQLi, XSS)
         http_data = event_telemetry.get('http')
@@ -66,7 +66,7 @@ class SOCAgent:
             h_obs = http_data.model_dump() if hasattr(http_data, "model_dump") else http_data
             results['http'] = self.http_detector.analyze(h_obs)
         else:
-            results['http'] = {"threat_score": 0.0, "status": "CLEAN"}
+            results['http'] = {"threat_score": None, "status": "INSUFFICIENT_EVIDENCE"}
 
         # 2. Score Aggregation (availability-aware — never coerce invalid_input None to 0.0)
         network_result = results.get('network', {})

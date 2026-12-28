@@ -147,16 +147,18 @@ def update_user_preferences(db: Session, user_id: str, preferences_data: Dict[st
 
 # --- Audit Logs ---
 
-def create_audit_log(db: Session, log_data: Dict[str, Any]) -> AuditLog:
+def create_audit_log(db: Session, log_data: Dict[str, Any], commit: bool = True) -> AuditLog:
     """
     Create an audit log entry with SHA-256 hash-chaining.
     Protects forensic integrity by linking each record to the previous one.
     """
     import hashlib
     import json
+    from contextlib import nullcontext
     
-    # Phase 4A: Atomic transaction for hash-chain consistency
-    with atomic_transaction(db):
+    # Phase 4A/9: Atomic transaction when caller does not own the commit boundary
+    ctx = atomic_transaction(db) if commit else nullcontext()
+    with ctx:
         # 1. Retrieve the latest entry to get its hash
         last_entry = db.query(AuditLog).order_by(desc(AuditLog.id)).first()
         previous_hash = last_entry.entry_hash if last_entry else "GENESIS"
@@ -191,8 +193,11 @@ def create_audit_log(db: Session, log_data: Dict[str, Any]) -> AuditLog:
         
         log = AuditLog(**log_data)
         db.add(log)
+        if not commit:
+            db.flush()
     
-    db.refresh(log)
+    if commit:
+        db.refresh(log)
     return log
 
 def get_audit_logs(db: Session, user_id: Optional[str] = None, limit: int = 100) -> List[AuditLog]:

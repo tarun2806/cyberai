@@ -1,0 +1,91 @@
+{
+  "phase": "7",
+  "audit_commit": "8239a438b17e5740bf7e4bb80376f320c38182da",
+  "production_artifacts_modified": false,
+  "blockers": [
+    {
+      "id": "BLK-7-001",
+      "severity": "CRITICAL",
+      "module": "policy_engine",
+      "location": "backend/app/core/policy_engine.py:39-45",
+      "summary": "PolicyEngine.evaluate_action() returns APPROVED_BY_POLICY for MalwareAgent's TERMINATE_PROCESS_AND_QUARANTINE_FILE at HIGH severity (scores 86-90), violating malware alert-only invariant."
+    },
+    {
+      "id": "BLK-7-002",
+      "severity": "HIGH",
+      "module": "phishing_email",
+      "location": "artifacts/phishing/phishing_email_logistic_v2.pkl",
+      "summary": "Active production email model uses a toy 41-word TF-IDF vocabulary (phishing_email_tfidf_v2.pkl). Real-world emails map largely to all-zero vectors."
+    },
+    {
+      "id": "BLK-7-003",
+      "severity": "HIGH",
+      "module": "phishing_url",
+      "location": "backend/app/inference_engine.py:82-92",
+      "summary": "Feature skew: InferenceEngine._extract_url_features_v2() computes raw counts (url.count) while PhishingAgent._extract_url_features() computes binary 0/1 flags."
+    },
+    {
+      "id": "BLK-7-004",
+      "severity": "HIGH",
+      "module": "phishing_url",
+      "location": "artifacts/phishing/phishing_url_logistic_v2.pkl",
+      "summary": "Configured secondary fallback artifact is a dict (['model', 'scaler', 'features']), not a bare estimator; fallback call to predict_proba() raises AttributeError."
+    },
+    {
+      "id": "BLK-7-005",
+      "severity": "HIGH",
+      "module": "network",
+      "location": "backend/app/agents/network_agent.py:48-55",
+      "summary": "Missing network model/scaler returns numeric threat_score=0.5 and zeroday_score=0.5 instead of None alongside status=FAIL_SUSPICIOUS."
+    },
+    {
+      "id": "BLK-7-006",
+      "severity": "MEDIUM",
+      "module": "soc_agent",
+      "location": "backend/app/agents/soc_agent.py:55-64",
+      "summary": "Missing auth/http telemetry is fabricated as benign {'threat_score': 0.0, 'status': 'CLEAN'} instead of unavailable (None)."
+    },
+    {
+      "id": "BLK-7-007",
+      "severity": "MEDIUM",
+      "module": "risk_engine",
+      "location": "backend/app/core/risk_engine.py:61",
+      "summary": "RiskEngine.calculate_risk() uses scores.get(f'{key}_score', 0.0), silently treating omitted keys as benign 0.0."
+    },
+    {
+      "id": "BLK-7-008",
+      "severity": "MEDIUM",
+      "module": "phishing_url",
+      "location": "backend/app/agents/phishing_agent.py:80",
+      "summary": "PhishingAgent.decide() silently zero-fills missing URL feature keys via .get(k, 0)."
+    },
+    {
+      "id": "BLK-7-009",
+      "severity": "MEDIUM",
+      "module": "canonical_evidence",
+      "location": "backend/app/core/canonical_evidence.py",
+      "summary": "CanonicalEvidence is not persisted in the DB, lacks tenant_id population in SOCAgent, omits auth/http adapters, and is not rendered in the frontend."
+    },
+    {
+      "id": "BLK-7-010",
+      "severity": "LOW",
+      "module": "network",
+      "location": "artifacts/network/zeroday_autoencoder.pkl",
+      "summary": "zeroday_autoencoder.pkl is loaded at startup but never invoked by NetworkAgent.decide()."
+    },
+    {
+      "id": "BLK-7-011",
+      "severity": "LOW",
+      "module": "correlation_agent",
+      "location": "backend/app/agents/correlation_agent.py:68",
+      "summary": "CorrelationAgent mutates caller scores dict in-place on high-risk lateral movement."
+    },
+    {
+      "id": "BLK-7-012",
+      "severity": "LOW",
+      "module": "malware",
+      "location": "artifacts/malware/malware_xgboost_v2.pkl",
+      "summary": "Legacy invalid single-class artifact named xgboost is actually an LGBMClassifier."
+    }
+  ]
+}

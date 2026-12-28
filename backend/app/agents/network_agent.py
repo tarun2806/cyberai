@@ -50,11 +50,13 @@ class NetworkAgent(BaseAgent):
         if not model or not scaler:
             self.logger.error("[Fail-Suspicious] Model/Scaler missing for NetworkAgent.")
             return {
-                "threat_score": 0.5, 
-                "zeroday_score": 0.5,
-                "confidence": 0.0, 
+                "threat_score": None,
+                "zeroday_score": None,
+                "confidence": None,
                 "status": "FAIL_SUSPICIOUS",
-                "explanation_reason": "MODEL_FAILURE_FALLBACK"
+                "explanation_reason": "MODEL_FAILURE_FALLBACK",
+                "model_version": network_model_name,
+                "feature_contract_version": NETWORK_FEATURE_CONTRACT_VERSION,
             }
 
         # 1. Strict fail-closed feature validation (never silently zero-fill missing telemetry)

@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 EVIDENCE_SCHEMA_VERSION = "1.0"
 
-SourceModule = Literal["phishing", "malware", "network", "threat_intelligence", "analyst"]
+SourceModule = Literal["phishing", "malware", "network", "auth", "http", "threat_intelligence", "analyst"]
 AnalysisStatus = Literal[
     "COMPLETE",
     "PARTIAL_ANALYSIS",

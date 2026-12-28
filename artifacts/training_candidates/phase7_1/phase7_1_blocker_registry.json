@@ -1,0 +1,19 @@
+{
+  "phase": "7.1",
+  "base_commit": "8239a438b17e5740bf7e4bb80376f320c38182da",
+  "production_artifacts_modified": false,
+  "blockers": [
+    {"id": "BLK-7-001", "severity": "CRITICAL", "status": "RESOLVED", "file": "backend/app/core/policy_engine.py"},
+    {"id": "BLK-7-002", "severity": "HIGH", "status": "DEFERRED", "reason": "Requires real phishing-email dataset and retraining decision"},
+    {"id": "BLK-7-003", "severity": "HIGH", "status": "RESOLVED", "file": "backend/app/inference_engine.py"},
+    {"id": "BLK-7-004", "severity": "HIGH", "status": "RESOLVED", "file": "backend/app/inference_engine.py"},
+    {"id": "BLK-7-005", "severity": "HIGH", "status": "RESOLVED", "file": "backend/app/agents/network_agent.py"},
+    {"id": "BLK-7-006", "severity": "MEDIUM", "status": "RESOLVED", "file": "backend/app/agents/soc_agent.py"},
+    {"id": "BLK-7-007", "severity": "MEDIUM", "status": "RESOLVED", "file": "backend/app/core/risk_engine.py"},
+    {"id": "BLK-7-008", "severity": "MEDIUM", "status": "RESOLVED", "file": "backend/app/agents/phishing_agent.py"},
+    {"id": "BLK-7-009", "severity": "MEDIUM", "status": "DEFERRED", "reason": "DB persistence and UI rendering planned for Phase 7.2"},
+    {"id": "BLK-7-010", "severity": "LOW", "status": "DEFERRED", "reason": "Unused startup autoencoder cleanup deferred"},
+    {"id": "BLK-7-011", "severity": "LOW", "status": "DEFERRED", "reason": "CorrelationAgent in-place dict mutation deferred"},
+    {"id": "BLK-7-012", "severity": "LOW", "status": "DEFERRED", "reason": "Legacy malware_xgboost_v2.pkl naming/type mismatch deferred"}
+  ]
+}

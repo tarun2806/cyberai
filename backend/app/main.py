@@ -13,7 +13,7 @@ from .db.session import engine as db_engine, get_db
 from .db.models import Base
 from .db.crud import get_threat_history
 from .api import health
-from .api import agent, network, malware, phishing, forensics, decision, analytics, scenarios, user_settings as user_settings_api, incident, metrics as metrics_api, tenant as tenant_api
+from .api import agent, network, malware, phishing, forensics, decision, analytics, scenarios, user_settings as user_settings_api, incident, metrics as metrics_api, tenant as tenant_api, evidence as evidence_api
 from .config.settings import settings
 from .core.exceptions import cyberai_exception_handler, generic_exception_handler, CyberaiException
 from .core.audit_logger import Auditor
@@ -147,6 +147,7 @@ app.include_router(scenarios.router, prefix="/api/scenarios", tags=["Simulation"
 app.include_router(user_settings_api.router, prefix="/api/settings", tags=["Settings"])
 app.include_router(incident.router, prefix="/api/incidents", tags=["Incidents"])
 app.include_router(tenant_api.router, prefix="/api/tenants", tags=["Multi-Tenant"])
+app.include_router(evidence_api.router, prefix="/api/tenants", tags=["Canonical Evidence"])
 
 # --- Core REST Routes ---
 

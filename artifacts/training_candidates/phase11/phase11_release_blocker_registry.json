@@ -1,0 +1,12 @@
+{
+  "phase": "11",
+  "release_decision": "NOT_READY",
+  "base_commit": "8239a438b17e5740bf7e4bb80376f320c38182da",
+  "production_artifacts_modified": false,
+  "blockers": [
+    {"id": "BLK-8-001", "severity": "HIGH", "status": "FAIL", "summary": "Production email model (41-word vocab) produces 83.3% zero vectors; requires labeled modern phishing-email corpus."},
+    {"id": "BLK-8-002", "severity": "HIGH", "status": "BLOCKED", "summary": "Live PostgreSQL 16 verification of migration 009 awaits authorized push to main."},
+    {"id": "BLK-8-003", "severity": "MEDIUM", "status": "BLOCKED", "summary": "22-scenario live Playwright E2E awaits Docker Desktop startup (DOCKER_DOWN)."},
+    {"id": "BLK-8-004", "severity": "MEDIUM", "status": "BLOCKED", "summary": "4 high transitive npm advisories under firebase@12.8.0 await upgrade approval (firebase@13.5.1) or explicit release-owner risk acceptance."}
+  ]
+}

@@ -12,7 +12,7 @@ class PhishingAgent(BaseAgent):
         self.email_priority = self.config.get('models', 'model_priority', {}).get('phishing_email', {})
 
     def _extract_url_features(self, url: str):
-        """Lexical feature extraction for URL modeling."""
+        """Canonical binary-flag lexical feature extraction matching phishing_url_scaler_v2."""
         return {
             'url_length': len(url),
             'digit_count': sum(c.isdigit() for c in url),
@@ -78,9 +78,15 @@ class PhishingAgent(BaseAgent):
             model = self.loader.get_model(self.priority.get('primary', "phishing_url_v2"))
             scaler = self.loader.get_model("phishing_url_scaler_v2")
             if model and scaler:
-                expected_cols = scaler.feature_names_in_ if hasattr(scaler, 'feature_names_in_') else list(features['url_features'].keys())
-                ordered_feats = {k: features['url_features'].get(k, 0) for k in expected_cols}
-                feat_df = pd.DataFrame([ordered_feats])
+                expected_cols = list(scaler.feature_names_in_) if hasattr(scaler, 'feature_names_in_') else list(features['url_features'].keys())
+                missing_cols = [k for k in expected_cols if k not in features['url_features']]
+                if missing_cols:
+                    self.logger.warning("[Fail-Closed] Missing required URL features: %s", missing_cols)
+                    results["status"] = "INSUFFICIENT_EVIDENCE"
+                    results["explanation_reason"] = f"MISSING_REQUIRED_FEATURE:{','.join(missing_cols)}"
+                    return results
+                ordered_feats = {k: features['url_features'][k] for k in expected_cols}
+                feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
                 scaled = scaler.transform(feat_df)
                 p_score = float(model.predict_proba(scaled)[0][1])
                 results["url_threat"] = p_score

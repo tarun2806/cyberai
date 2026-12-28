@@ -337,6 +337,7 @@ class TenantAwareAuditService:
         ip_address: Optional[str] = None,
         success: bool = True,
         extra: Optional[dict[str, Any]] = None,
+        commit: bool = True,
     ) -> dict[str, Any]:
         from ..core.audit_logger import Auditor
 
@@ -358,5 +359,5 @@ class TenantAwareAuditService:
             "success": success,
             "tenant_id": resolved_tid,
         }
-        Auditor.log_event(event_name, metadata, db=db, extra=sanitized_extra)
+        Auditor.log_event(event_name, metadata, db=db, extra=sanitized_extra, commit=commit)
         return sanitized_extra

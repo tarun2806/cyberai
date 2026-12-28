@@ -151,7 +151,8 @@ class TestNetworkAgentRuntime:
         
         result = await network_agent.decide(features_dict)
         assert result['status'] == 'FAIL_SUSPICIOUS', "Agent should fail safely"
-        assert result['threat_score'] == 0.5, "Fallback should return neutral score"
+        assert result['threat_score'] is None, "Fallback must not fabricate numeric score"
+        assert result['zeroday_score'] is None, "Fallback must not fabricate zeroday score"
         
         # Restore
         network_agent.loader.get_model = original_get_model
