@@ -17,6 +17,7 @@ import {
     Key
 } from 'lucide-react'
 import { loginWithEmail, registerWithEmail, loginWithGoogle } from '@/lib/firebase'
+import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 
 // --- Visual Components ---
@@ -39,10 +40,13 @@ const GlowingOrb = ({ className }: { className?: string }) => (
 
 export default function LandingPage() {
     const router = useRouter()
+    const { user: currentUser, loading: authLoading } = useAuth()
 
     React.useEffect(() => {
-        router.replace('/dashboard')
-    }, [router])
+        if (!authLoading && currentUser) {
+            router.replace('/dashboard')
+        }
+    }, [authLoading, currentUser, router])
 
     const [isRegister, setIsRegister] = useState(false)
     const [isLoading, setIsLoading] = useState(false)

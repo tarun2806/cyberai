@@ -44,13 +44,21 @@ const firebaseConfig = {
 }
 
 // Validate required Firebase config
-if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
-    console.error('Firebase configuration is missing. Please check your .env.local file.')
+const hasFirebaseConfig = Boolean(
+    firebaseConfig.apiKey &&
+    firebaseConfig.apiKey !== 'undefined' &&
+    firebaseConfig.authDomain &&
+    firebaseConfig.projectId
+)
+if (!hasFirebaseConfig) {
+    console.warn('Firebase configuration is missing. Please check your .env.local file.')
 }
 
-// Initialize Firebase
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]
-export const auth = (firebaseConfig.apiKey && firebaseConfig.apiKey !== 'undefined') ? getAuth(app) : null as any
+// Initialize Firebase only when configured
+const app = hasFirebaseConfig
+    ? (getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0])
+    : null
+export const auth = app ? getAuth(app) : null as any
 // Explicitly test-only: cannot activate in production builds.
 if (
     auth &&
@@ -65,7 +73,7 @@ if (
         // Already connected during HMR
     }
 }
-export const db = (firebaseConfig.apiKey && firebaseConfig.apiKey !== 'undefined') ? getFirestore(app) : null as any
+export const db = app ? getFirestore(app) : null as any
 
 // User profile interface
 export interface UserProfile {
