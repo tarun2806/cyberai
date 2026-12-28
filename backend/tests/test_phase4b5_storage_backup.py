@@ -14,8 +14,9 @@ import os
 import subprocess
 import pytest
 
-BACKUP_SCRIPT = "/Users/pc/Documents/My Projects/CyberAi/scripts/backup_database.sh"
-RESTORE_SCRIPT = "/Users/pc/Documents/My Projects/CyberAi/scripts/restore_database.sh"
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+BACKUP_SCRIPT = os.path.join(REPO_ROOT, "scripts", "backup_database.sh")
+RESTORE_SCRIPT = os.path.join(REPO_ROOT, "scripts", "restore_database.sh")
 
 
 def test_backup_script_exists_and_executable():
@@ -80,7 +81,7 @@ def test_backup_script_fails_gracefully_without_db():
 
 def test_redis_key_ttl_bounds_in_code():
     """Verify key Redis-touching modules use explicit EXPIRE / TTL bounds."""
-    rate_limit_path = "/Users/pc/Documents/My Projects/CyberAi/backend/app/middleware/rate_limit.py"
+    rate_limit_path = os.path.join(REPO_ROOT, "backend", "app", "middleware", "rate_limit.py")
     with open(rate_limit_path, "r") as f:
         content = f.read()
 

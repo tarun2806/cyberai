@@ -15,8 +15,9 @@ import os
 import yaml
 import pytest
 
-COMPOSE_PATH = "/Users/pc/Documents/My Projects/CyberAi/docker-compose.yml"
-NGINX_CONF_PATH = "/Users/pc/Documents/My Projects/CyberAi/nginx/nginx.conf"
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+COMPOSE_PATH = os.path.join(REPO_ROOT, "docker-compose.yml")
+NGINX_CONF_PATH = os.path.join(REPO_ROOT, "nginx", "nginx.conf")
 
 
 def test_compose_yaml_valid_syntax():
