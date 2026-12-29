@@ -1,0 +1,128 @@
+{
+  "schema_version": "cyberai_authorization_gates_v1",
+  "state": "FROZEN_AWAITING_EXTERNAL_AUTHORIZATION",
+  "generated_date": "2026-12-29",
+  "git_head_base": "cb9c22dda3fa9da3504fff84ff9efa6cf44908ed",
+  "unified_eval_report_sha256": "d576839e0063b9c845649e269798f63d9af2f84e1c4bec2cad94adf9a96427e5",
+  "production_artifacts_verified": "27/27",
+  "backend_test_baseline": "565 passed, 4 skipped, 0 failed",
+  "safeguards": {
+    "malware_policy": "alert_only",
+    "email_shadow_scoring_enabled": false,
+    "blk_8_001": "OPEN",
+    "url_schemeless_fail_closed": true,
+    "downloads_performed": false,
+    "emails_sent": false,
+    "retraining_authorized": false,
+    "threshold_calibration_status": "BLOCKED"
+  },
+  "tracks": [
+    {
+      "track_id": "BODMAS",
+      "domain": "malware",
+      "status": "AWAITING_MAINTAINER_WRITTEN_PERMISSION",
+      "technical_compatibility": "EMBER_V2_2381_FORMAT_LIEF_0_9_0_PARITY_UNVERIFIED",
+      "draft_ref": "data/dataset_registry/bodmas_licensing_inquiry_draft.md",
+      "protocol_ref": "data/dataset_registry/bodmas_evaluation_protocol.md",
+      "verified_contacts": ["liminy2@illinois.edu", "pirouz.naghavi@gmail.com", "gangw@illinois.edu"],
+      "permissions": {
+        "download_authorized": false,
+        "commercial_internal_eval_authorized": false,
+        "raw_binary_storage_authorized": false,
+        "feature_storage_authorized": false,
+        "metrics_retention_authorized": false,
+        "external_publication_authorized": false,
+        "retraining_authorized": false
+      },
+      "written_evidence_ref": null
+    },
+    {
+      "track_id": "SOREL-20M",
+      "domain": "malware",
+      "status": "WRITTEN_PERMISSION_REQUIRED",
+      "terms_pdf_sha256": "8bf99c7ec24eaff9094cb66b4bef1b5f03894d901c6e209362fbab416d27fa28",
+      "terms_blockers": ["Section 1 (p. 1): solely for legitimate security research", "Section 2(c) (p. 1): no sharing/public display of Content or derivative works to third parties"],
+      "draft_ref": "data/dataset_registry/sorel_20m_licensing_inquiry_draft.md",
+      "verified_contacts": ["sorel-dataset@sophos.com"],
+      "permissions": {
+        "download_authorized": false,
+        "commercial_internal_eval_authorized": false,
+        "raw_binary_storage_authorized": false,
+        "feature_storage_authorized": false,
+        "metrics_retention_authorized": false,
+        "external_publication_authorized": false,
+        "retraining_authorized": false
+      },
+      "written_evidence_ref": null
+    },
+    {
+      "track_id": "EMBER2024",
+      "domain": "malware_future_v3",
+      "status": "LICENSING_UNVERIFIED",
+      "technical_compatibility": "TECHNICALLY_INCOMPATIBLE_WITH_PROD_V2 (EMBER v3, 2568 dims, pefile)",
+      "draft_ref": "data/dataset_registry/ember2024_licensing_inquiry_draft.md",
+      "official_refs": [
+        "https://github.com/FutureComputing4AI/EMBER2024",
+        "https://huggingface.co/datasets/joyce8/EMBER2024",
+        "https://arxiv.org/abs/2506.05074"
+      ],
+      "permissions": {
+        "download_authorized": false,
+        "commercial_internal_eval_authorized": false,
+        "raw_binary_storage_authorized": false,
+        "feature_storage_authorized": false,
+        "metrics_retention_authorized": false,
+        "external_publication_authorized": false,
+        "retraining_authorized": false
+      },
+      "written_evidence_ref": null
+    },
+    {
+      "track_id": "PHISHING_EMAIL_BLK_8_001",
+      "domain": "phishing_email",
+      "status": "BLOCKED",
+      "next_dependency": "Licensed 2023-2026 paired raw-MIME legitimate and phishing email corpus",
+      "source_register_ref": "artifacts/training_candidates/email_phase/dataset_source_register.json",
+      "acquisition_ready_count": 0,
+      "permissions": {
+        "download_authorized": false,
+        "commercial_internal_eval_authorized": false,
+        "metrics_retention_authorized": false,
+        "external_publication_authorized": false,
+        "retraining_authorized": false
+      },
+      "written_evidence_ref": null
+    },
+    {
+      "track_id": "PHISHING_URL_URL_BIAS_01",
+      "domain": "phishing_url",
+      "status": "PARTIALLY_AUTHORIZED_METADATA_ONLY",
+      "authorized_candidate": "phreshphish/phreshphish (v1.0.1, rev eca603e0ecd4f698f8d4d226c088659e72681239, CC BY 4.0)",
+      "next_dependency": "Complete scheme/www/bare-apex & PhiUSIIL overlap audit on metadata-only test shard; full benchmark expansion requires separate sign-off",
+      "permissions": {
+        "download_authorized": true,
+        "download_scope": "metadata_columns_only_no_html (sha256, url, label, target, date)",
+        "commercial_internal_eval_authorized": true,
+        "metrics_retention_authorized": true,
+        "external_publication_authorized": false,
+        "retraining_authorized": false
+      },
+      "written_evidence_ref": "Owner approval in session 2026-12-29: 'ok proceed' for phreshphish/phreshphish v1.0.1 metadata-only test split (CC BY 4.0)"
+    },
+    {
+      "track_id": "NETWORK_NET_EXT_01",
+      "domain": "network",
+      "status": "BLOCKED",
+      "next_dependency": "Licensed, semantically verified external flow dataset (>=5 capture days, >=2 attack-family groups)",
+      "contract_ref": "data/dataset_registry/network_external_validation_contract.json",
+      "permissions": {
+        "download_authorized": false,
+        "commercial_internal_eval_authorized": false,
+        "metrics_retention_authorized": false,
+        "external_publication_authorized": false,
+        "retraining_authorized": false
+      },
+      "written_evidence_ref": null
+    }
+  ]
+}

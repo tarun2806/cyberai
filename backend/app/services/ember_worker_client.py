@@ -16,6 +16,7 @@ import json
 import math
 import os
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -82,6 +83,8 @@ class EmberWorkerClient:
         self._python = Path(env_py) if env_py else (worker_python or DEFAULT_WORKER_PYTHON)
         self._script = worker_script or DEFAULT_WORKER_SCRIPT
         self._semaphore = asyncio.Semaphore(max(1, max_concurrency))
+        self._probe_cache: Optional[Dict[str, Any]] = None
+        self._probe_cache_ts: float = 0.0
 
     def is_available(self) -> bool:
         """Return True iff the isolated worker interpreter and script exist as regular files."""
@@ -96,6 +99,104 @@ class EmberWorkerClient:
             "feature_version": 2,
             "expected_feature_count": EMBER_V2_FEATURE_COUNT,
         }
+
+    async def probe_health(
+        self,
+        *,
+        ttl_seconds: float = 60.0,
+        timeout_seconds: float = 15.0,
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """Run a bounded, TTL-cached runtime health probe against the isolated worker.
+
+        Verifies actual Python runtime imports, EMBER feature version 2, and the 2,381-feature
+        contract instead of assuming health from file existence alone.
+        """
+        now = time.monotonic()
+        if not force and self._probe_cache is not None and (now - self._probe_cache_ts) < ttl_seconds:
+            return dict(self._probe_cache)
+
+        if not self.is_available():
+            result = {
+                "worker_available": False,
+                "healthy": False,
+                "extractor_version": None,
+                "feature_version": 2,
+                "expected_feature_count": EMBER_V2_FEATURE_COUNT,
+                "reason_code": "WORKER_NOT_INSTALLED",
+                "probed_at_monotonic": now,
+            }
+            self._probe_cache = result
+            self._probe_cache_ts = now
+            return dict(result)
+
+        async with self._semaphore:
+            proc: Optional[asyncio.subprocess.Process] = None
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    str(self._python),
+                    str(self._script),
+                    "--probe",
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.DEVNULL,
+                    stdin=asyncio.subprocess.DEVNULL,
+                )
+                stdout_data, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout_seconds)
+                payload = json.loads(stdout_data.decode("utf-8")) if stdout_data else {}
+                ok = (
+                    proc.returncode == 0
+                    and isinstance(payload, dict)
+                    and payload.get("status") == "success"
+                    and payload.get("feature_version") == 2
+                    and payload.get("feature_count") == EMBER_V2_FEATURE_COUNT
+                )
+                raw_reason = payload.get("reason_code") if isinstance(payload, dict) else None
+                safe_reason = (
+                    raw_reason
+                    if isinstance(raw_reason, str) and raw_reason.isupper() and len(raw_reason) <= 40
+                    else "PROBE_FAILED"
+                )
+                result = {
+                    "worker_available": ok,
+                    "healthy": ok,
+                    "extractor_version": payload.get("extractor_version") if ok else None,
+                    "feature_version": 2,
+                    "expected_feature_count": EMBER_V2_FEATURE_COUNT,
+                    "reason_code": None if ok else safe_reason,
+                    "probed_at_monotonic": time.monotonic(),
+                }
+            except asyncio.TimeoutError:
+                if proc is not None:
+                    proc.kill()
+                    await proc.wait()
+                result = {
+                    "worker_available": False,
+                    "healthy": False,
+                    "extractor_version": None,
+                    "feature_version": 2,
+                    "expected_feature_count": EMBER_V2_FEATURE_COUNT,
+                    "reason_code": "PROBE_TIMEOUT",
+                    "probed_at_monotonic": time.monotonic(),
+                }
+            except asyncio.CancelledError:
+                if proc is not None:
+                    proc.kill()
+                    await proc.wait()
+                raise
+            except (UnicodeDecodeError, json.JSONDecodeError, OSError):
+                result = {
+                    "worker_available": False,
+                    "healthy": False,
+                    "extractor_version": None,
+                    "feature_version": 2,
+                    "expected_feature_count": EMBER_V2_FEATURE_COUNT,
+                    "reason_code": "PROBE_FAILED",
+                    "probed_at_monotonic": time.monotonic(),
+                }
+
+        self._probe_cache = result
+        self._probe_cache_ts = time.monotonic()
+        return dict(result)
 
     async def extract_features(
         self,

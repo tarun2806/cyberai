@@ -22,6 +22,56 @@ _CORE8_COLS = [
 ]
 
 
+_LEX20_DIR = _REPO_ROOT / "artifacts" / "training_candidates" / "phishing_url_phreshphish"
+_LEX20_MODEL_NAME = "cand_phreshphish_lex20_lgbm.txt"
+_LEX20_SCALER_NAME = "cand_phreshphish_lex20_scaler.joblib"
+_LEX20_EXPECTED_SHA256 = {
+    _LEX20_MODEL_NAME: "254c86c17f8f1b3520c55248835dc8eb1edf5c84f0e604a884704a20b68f9767",
+    _LEX20_SCALER_NAME: "529d4508ec37db2345832eb5c8047f5fa9521be94e9940c1811c022e2cd62956",
+}
+_LEX20_COLS = [
+    "url_length",
+    "host_length",
+    "path_length",
+    "query_length",
+    "is_https",
+    "digit_count",
+    "digit_ratio",
+    "special_count",
+    "special_ratio",
+    "has_at",
+    "dash_count",
+    "underscore_count",
+    "dot_count",
+    "slash_count",
+    "query_param_count",
+    "subdomain_depth",
+    "is_ip_host",
+    "has_punycode",
+    "url_entropy",
+    "host_entropy",
+]
+_LEX20_THRESHOLD = 0.78
+
+
+def _load_lex20_lgbm():
+    """Verify SHA-256 and load opt-in PhreshPhish Lex-20 LightGBM booster + scaler (fail-closed)."""
+    import joblib
+    import lightgbm as lgb
+
+    model_path = _LEX20_DIR / _LEX20_MODEL_NAME
+    scaler_path = _LEX20_DIR / _LEX20_SCALER_NAME
+    if not model_path.is_file() or not scaler_path.is_file():
+        return None, None, None
+    if hashlib.sha256(model_path.read_bytes()).hexdigest() != _LEX20_EXPECTED_SHA256[_LEX20_MODEL_NAME]:
+        return None, None, None
+    if hashlib.sha256(scaler_path.read_bytes()).hexdigest() != _LEX20_EXPECTED_SHA256[_LEX20_SCALER_NAME]:
+        return None, None, None
+    booster = lgb.Booster(model_file=str(model_path))
+    scaler = joblib.load(scaler_path)
+    return booster, scaler, _LEX20_THRESHOLD
+
+
 def _load_core8_lgbm():
     """Verify SHA-256 and load native Core-8 LightGBM booster + scaler (fail-closed)."""
     import joblib
@@ -63,6 +113,51 @@ class PhishingAgent(BaseAgent):
         self._core8_scaler = None
         self._core8_threshold = 0.69
         self._core8_checked = False
+        self._lex20_booster = None
+        self._lex20_scaler = None
+        self._lex20_threshold = _LEX20_THRESHOLD
+        self._lex20_checked = False
+
+    def _extract_lex20_features(self, url: str) -> dict:
+        """Pure-lexical 20-feature extraction matching cand_phreshphish_lex20_lgbm."""
+        import ipaddress
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower().strip(".")
+        path = parsed.path or ""
+        query = parsed.query or ""
+        ulen = max(len(url), 1)
+        digits = sum(ch.isdigit() for ch in url)
+        specials = sum(not ch.isalnum() for ch in url)
+        parts = [p for p in host.split(".") if p]
+        try:
+            ipaddress.ip_address(host.strip("[]"))
+            is_ip = 1.0
+        except ValueError:
+            is_ip = 0.0
+        return {
+            "url_length": float(len(url)),
+            "host_length": float(len(host)),
+            "path_length": float(len(path)),
+            "query_length": float(len(query)),
+            "is_https": float(parsed.scheme.lower() == "https"),
+            "digit_count": float(digits),
+            "digit_ratio": float(digits / ulen),
+            "special_count": float(specials),
+            "special_ratio": float(specials / ulen),
+            "has_at": float("@" in url),
+            "dash_count": float(url.count("-")),
+            "underscore_count": float(url.count("_")),
+            "dot_count": float(url.count(".")),
+            "slash_count": float(url.count("/")),
+            "query_param_count": float(query.count("&") + (1 if query else 0)),
+            "subdomain_depth": float(max(len(parts) - 2, 0)),
+            "is_ip_host": is_ip,
+            "has_punycode": float("xn--" in host),
+            "url_entropy": float(self._calculate_entropy(url)),
+            "host_entropy": float(self._calculate_entropy(host)),
+        }
 
     def _extract_url_features(self, url: str):
         """Canonical binary-flag lexical feature extraction matching phishing_url_scaler_v2."""
@@ -131,7 +226,18 @@ class PhishingAgent(BaseAgent):
         if has_url:
             raw_url = features.get("raw_url") or ""
             scheme_present = raw_url.lower().startswith(("http://", "https://"))
+            use_lex20 = self._url_model_pref == "phreshphish_lex20_v1"
             use_core8 = self._url_model_pref == "core8_lgbm_v1"
+            if use_lex20 and not self._lex20_checked:
+                self._lex20_checked = True
+                try:
+                    self._lex20_booster, self._lex20_scaler, thr = _load_lex20_lgbm()
+                    if thr is not None:
+                        self._lex20_threshold = thr
+                except Exception as exc:
+                    self.logger.error("[Fail-Closed] PhreshPhish Lex-20 load error: %s", type(exc).__name__)
+                    self._lex20_booster, self._lex20_scaler = None, None
+
             if use_core8 and not self._core8_checked:
                 self._core8_checked = True
                 try:
@@ -142,7 +248,32 @@ class PhishingAgent(BaseAgent):
                     self.logger.error("[Fail-Closed] Core-8 LightGBM load error: %s", type(exc).__name__)
                     self._core8_booster, self._core8_scaler = None, None
 
-            if use_core8 and self._core8_booster is not None and self._core8_scaler is not None:
+            if use_lex20:
+                if self._lex20_booster is None or self._lex20_scaler is None:
+                    self.logger.error("[Fail-Suspicious] PhreshPhish Lex-20 model or scaler unavailable/hash-mismatch.")
+                    any_degraded = True
+                    results["model_version"] = "phreshphish_lex20_v1"
+                    results["explanation_reason"] = "MODEL_FAILURE_FALLBACK"
+                elif not scheme_present:
+                    results["url_scheme_warning"] = "SCHEME_LESS_URL_INPUT"
+                    results["model_version"] = "phreshphish_lex20_v1"
+                    results["version"] = "phreshphish_lex20_v1"
+                    results["status"] = "INSUFFICIENT_EVIDENCE"
+                    results["explanation_reason"] = "SCHEME_LESS_URL_INPUT:explicit_http_scheme_required"
+                    return results
+                else:
+                    lex_feats = self._extract_lex20_features(raw_url)
+                    feat_df = pd.DataFrame([lex_feats], columns=_LEX20_COLS)
+                    scaled = self._lex20_scaler.transform(feat_df)
+                    p_score = float(self._lex20_booster.predict(scaled)[0])
+                    results["url_threat"] = p_score
+                    results["confidence"] = abs(p_score - 0.5) * 2
+                    results["version"] = "phreshphish_lex20_v1"
+                    results["model_version"] = "phreshphish_lex20_v1"
+                    results["url_threshold"] = self._lex20_threshold
+                    url_threshold = self._lex20_threshold
+                    valid_scores.append(p_score)
+            elif use_core8 and self._core8_booster is not None and self._core8_scaler is not None:
                 missing_cols = [k for k in _CORE8_COLS if k not in features['url_features']]
                 if missing_cols:
                     self.logger.warning("[Fail-Closed] Missing required URL features: %s", missing_cols)

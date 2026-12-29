@@ -104,19 +104,46 @@ async def scan_url(
             else None
         )
 
+        decision_meta = result.get('decision_metadata') or {}
+        url_model_version = decision_meta.get('phishing_url_model_version')
+        raw_thr = decision_meta.get('phishing_url_threshold')
+        if isinstance(raw_thr, (int, float)) and not isinstance(raw_thr, bool) and math.isfinite(float(raw_thr)) and 0.0 <= float(raw_thr) <= 1.0:
+            url_threshold = float(raw_thr)
+        elif url_model_version == "core8_lgbm_v1":
+            url_threshold = 0.69
+        else:
+            url_threshold = 0.50
+
+        authoritative_status = decision_meta.get('phishing_status')
+        if authoritative_status == "MALICIOUS":
+            is_phishing = True
+        elif authoritative_status == "CLEAN":
+            is_phishing = False
+        else:
+            is_phishing = score_float >= url_threshold
+
         return {
             "threat_score": int(phishing_score),
-            "verdict": "PHISHING DETECTED" if phishing_score > 50 else "CLEAN",
+            "raw_score": score_float,
+            "decision_threshold": url_threshold,
+            "model_version": url_model_version,
+            "verdict": "PHISHING DETECTED" if is_phishing else "CLEAN",
             "url": scan_request.url,
             "confidence": safe_conf,
             "explanation": result.get('explanation', {}),
             "deep_explanation": result.get('deep_explanation'),
             "top_features": result.get('explanation', {}).get('top_features', []),
             "trend": result.get('temporal', {}).get('trend', 'STABLE'),
-            "state": "ALERT" if phishing_score > 70 else "MONITORING",
+            "state": "ALERT" if is_phishing else "MONITORING",
             "timestamp": result.get('timestamp', datetime.now().isoformat()),
             "evidence_availability": "AVAILABLE",
-            "url_evidence": {"available": True, "status": "AVAILABLE", "score": score_float},
+            "url_evidence": {
+                "available": True,
+                "status": "AVAILABLE",
+                "score": score_float,
+                "decision_threshold": url_threshold,
+                "model_version": url_model_version,
+            },
             "automated_action_eligible": False,
         }
     except HTTPException:

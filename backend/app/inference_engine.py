@@ -262,7 +262,7 @@ class InferenceEngine:
             'malware_score': results['malware'].get('threat_score'),
             'phishing_url_score': results['phishing'].get('url_threat'),
             'phishing_email_score': results['phishing'].get('email_threat'),
-            'zeroday_score': agent_fusion.get('zeroday_score', 0) # Kept for backward compatibility
+            'zeroday_score': agent_fusion.get('zeroday_score')
         }
         
         # 3. Temporal Context Update (State Engine)
@@ -370,6 +370,11 @@ class InferenceEngine:
             "response_action": response_action,
             "agent_decision": agent_decision,
             "individual_scores": scores,
+            "decision_metadata": {
+                "phishing_url_threshold": results.get('phishing', {}).get('url_threshold'),
+                "phishing_url_model_version": results.get('phishing', {}).get('model_version'),
+                "phishing_status": results.get('phishing', {}).get('status'),
+            },
             "source_ip": source_ip,
             "timestamp": datetime.now().isoformat(),
             "explanation_type": agent_decision.get('explain_mode', 'FAST_XAI'),

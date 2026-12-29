@@ -37,7 +37,7 @@ async def test_inference_regression_network_and_malware():
     scores = result.get("individual_scores", {})
     assert scores.get("network_score", 0) >= 0.0
     assert scores.get("malware_score", 0) >= 0.0
-    assert scores.get("zeroday_score", 0) >= 0.0
+    assert scores.get("zeroday_score") is None or scores["zeroday_score"] >= 0.0
     
     agent_decision = result.get("agent_decision", {})
     assert agent_decision is not None

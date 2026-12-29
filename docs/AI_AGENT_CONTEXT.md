@@ -10,13 +10,15 @@ This is the single canonical handoff document for any AI coding agent continuing
 - **Database:** PostgreSQL 16 (prod, CI verified) / SQLite (dev & unit tests).
 
 ## 2. Current Verified State
-- **Branch / HEAD:** `main` at `5365c2b` (plus uncommitted canonical doc updates in working tree).
+- **Branch / HEAD:** `main` at `cb9c22d` (plus uncommitted P0 decision-integrity fixes in working tree).
 - **Alembic migration head:** `009_phase72_canonical_evidence`.
 - **Production artifacts:** `27/27` verified SHA-256 checksums in `artifacts/artifacts_manifest.json`.
-- **Backend test baseline:** `554 passed, 4 skipped, 0 failed` (`pytest backend/tests -q --no-cov`, verified at `5365c2b`).
+- **Backend test baseline:** `568 passed, 4 skipped, 0 failed` (`pytest backend/tests -q --no-cov`).
+- **Unified evaluation contract & runner:** `backend/app/core/evaluation_contract.py` (`EvaluationResult`, `evaluate_predictions()`, deterministic stratified bootstrap 95% CIs, duplicate/fingerprint tracking, `scaler_fingerprint`, `ALLOWED_SCORE_SEMANTICS`) integrated via read-only `backend/scripts/run_unified_evaluations.py` → `artifacts/training_candidates/unified_eval_report.json` (`REPRODUCIBLE=TRUE`, SHA-256 `d576839e0063b9c845649e269798f63d9af2f84e1c4bec2cad94adf9a96427e5`; tests: `test_evaluation_contract.py`, `test_unified_evaluation_pipeline.py`).
+- **Frozen authorization gate manifest:** `artifacts/training_candidates/authorization_gates.json` (`FROZEN_AWAITING_EXTERNAL_AUTHORIZATION`; all 6 dataset tracks have every permission flag explicitly `false` until written maintainer/legal evidence is recorded).
 - **Malware live PE inference:** Main Python `3.14.0` runtime stays fail-closed (`EXTRACTOR_UNAVAILABLE`); `GET /api/malware/status` reports honest `unavailable` capability and `POST /api/malware/scan` enforces bounded 100 MiB chunked reads. Isolated Python `3.11.18` `.venv-ember` has pinned official `elastic/ember` `0.1.0` (`d97a0b523de02f3fe5ea6089d080abacab6ee931`) + `lief 0.15.1` with verified EMBER v2 parity and real benign PE E2E (`t64.exe`). Evidence remains **`LIMITED_VALIDATION`** and threshold calibration **`BLOCKED`**: `BODMAS` inquiry draft staged (pending owner send), `SOREL-20M` official PDF read verbatim (**`WRITTEN_PERMISSION_REQUIRED`**), `EMBER2024` (**`LICENSING_UNVERIFIED`** + **`TECHNICALLY_INCOMPATIBLE`** EMBER v3 `2,568` dims), hardened validator `v1.1.0` (`external_malware_validator.py`), offline parity harness (`bodmas_feature_parity_harness.py`), and gated evaluation protocol (`bodmas_evaluation_protocol.md`) ready with **zero downloads performed**.
 - **Network anomaly model:** Production `network_isolation_forest_2026_08_12` (78-feature scaler) retained; 77-feature supervised candidates remain rejected pending an untouched external dataset passing `network_external_validation_contract.json`.
-- **Phishing models:** Email `BLK-8-001` remains **OPEN** (`phishing_email_logistic_v2.pkl` retained, `EMAIL_SHADOW_SCORING_ENABLED=false`). Core-8 URL LightGBM integrated with `PHISHING_URL_MODEL_VERSION=legacy_v2` rollback.
+- **Phishing models:** Email `BLK-8-001` remains **OPEN** (`phishing_email_logistic_v2.pkl` retained, `EMAIL_SHADOW_SCORING_ENABLED=false`). Core-8 URL LightGBM remains default (`core8_lgbm_v1`, `@0.69`); opt-in `PHISHING_URL_MODEL_VERSION=phreshphish_lex20_v1` (`cand_phreshphish_lex20_lgbm.txt`, `@0.78`, SHA-256 verified, `AUC=0.9476` / `FPR=5.28%` on disjoint 2025 holdout) and rollback `legacy_v2` are supported.
 
 ## 3. Core Architecture Map
 - `backend/app/main.py` — App setup, middleware stack, 14 API routers, `/ws/threat-stream`.
@@ -51,4 +53,3 @@ This is the single canonical handoff document for any AI coding agent continuing
 - Acquiring real, licensed, timestamped `2023–2026` legitimate + phishing email data for modern email model qualification.
 - Optional persistent storage for shadow-scoring observations if shadow mode moves beyond in-memory trials.
 - Pre-warming `EmailShadowScoringService` at startup (avoids ~`3.5 s` first-call cold load when enabled).
-- Cleaning up two minor `.get(..., 0)` fallback defaults in `inference_engine.py:264` and `api/phishing.py:106`.

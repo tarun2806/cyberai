@@ -1,0 +1,420 @@
+{
+  "detectors": {
+    "malware": {
+      "benign_fp_3way_intersection_reconciled": true,
+      "calibration_status": "CALIBRATION_BLOCKED",
+      "detector": "malware",
+      "ember_2017_bootstrap_95ci": {
+        "brier": {
+          "p2_5": 0.0502,
+          "p97_5": 0.057
+        },
+        "fpr_050": {
+          "p2_5": 0.0135,
+          "p97_5": 0.0234
+        },
+        "pr_auc": {
+          "p2_5": 0.9888,
+          "p97_5": 0.9927
+        },
+        "recall_050": {
+          "p2_5": 0.8237,
+          "p97_5": 0.8521
+        },
+        "roc_auc": {
+          "p2_5": 0.9895,
+          "p97_5": 0.993
+        }
+      },
+      "ember_2017_dedup_historical": {
+        "benign": 2568,
+        "brier": 0.0533,
+        "cm": {
+          "fn": 393,
+          "fp": 46,
+          "tn": 2522,
+          "tp": 2039
+        },
+        "ece": 0.0914,
+        "f1": 0.9028,
+        "fnr": 0.1616,
+        "fpr": 0.0179,
+        "malicious": 2432,
+        "n": 5000,
+        "pr_auc": 0.9909,
+        "precision": 0.9779,
+        "recall": 0.8384,
+        "roc_auc": 0.9915,
+        "thr": 0.5
+      },
+      "ember_2018_bootstrap_95ci": {
+        "brier": {
+          "p2_5": 0.0339,
+          "p97_5": 0.0401
+        },
+        "fpr_050": {
+          "p2_5": 0.0634,
+          "p97_5": 0.0839
+        },
+        "pr_auc": {
+          "p2_5": 0.9918,
+          "p97_5": 0.9947
+        },
+        "recall_050": {
+          "p2_5": 0.9649,
+          "p97_5": 0.979
+        },
+        "roc_auc": {
+          "p2_5": 0.9903,
+          "p97_5": 0.9942
+        }
+      },
+      "ember_2018_historical": {
+        "benign": 2510,
+        "brier": 0.0369,
+        "cm": {
+          "fn": 69,
+          "fp": 184,
+          "tn": 2326,
+          "tp": 2421
+        },
+        "ece": 0.0516,
+        "f1": 0.9503,
+        "fnr": 0.0277,
+        "fpr": 0.0733,
+        "malicious": 2490,
+        "n": 5000,
+        "pr_auc": 0.9933,
+        "precision": 0.9294,
+        "recall": 0.9723,
+        "roc_auc": 0.9923,
+        "thr": 0.5
+      },
+      "feature_contract": "ember_v2_pe_static_2381",
+      "independence_status": "LIMITED_VALIDATION",
+      "limitations": [
+        "EMBER-2018 overlaps stated training source; exact 300k subset hashes unavailable.",
+        "Post-2018 external datasets blocked on licensing (BODMAS pending, SOREL-20M WRITTEN_PERMISSION_REQUIRED, EMBER2024 LICENSING_UNVERIFIED + v3 incompatible)."
+      ],
+      "model_fingerprint": "f7d4c992b2c3a96a22e483dba2a7ff5ed869d05d2bc3dd0537f8e213ca903b77",
+      "model_version": "malware_lightgbm_2026_08",
+      "policy": "alert_only",
+      "scaler_fingerprint": "f08f608474487ae122f684f79d3e7dd233f2ff0535da93a0099f34bb8ec264f7",
+      "score_direction": "higher_is_positive",
+      "score_semantics": "raw_probability_estimate",
+      "threshold": 0.5,
+      "threshold_source": "production_fixed_0.50"
+    },
+    "network": {
+      "calibration_status": "CALIBRATION_BLOCKED",
+      "candidate_separation_note": "Rejected 77-feature supervised CICIDS candidates are excluded from production evidence.",
+      "detector": "network",
+      "feature_count": 78,
+      "feature_names_fingerprint": "3e969582bd63a9c8d9e05e00364eb0b5c6de6f060413776ee96f9caef21e3057",
+      "feature_names_ordered": [
+        "destination_port",
+        "flow_duration",
+        "total_fwd_packets",
+        "total_backward_packets",
+        "total_length_of_fwd_packets",
+        "total_length_of_bwd_packets",
+        "fwd_packet_length_max",
+        "fwd_packet_length_min",
+        "fwd_packet_length_mean",
+        "fwd_packet_length_std",
+        "bwd_packet_length_max",
+        "bwd_packet_length_min",
+        "bwd_packet_length_mean",
+        "bwd_packet_length_std",
+        "flow_bytes/s",
+        "flow_packets/s",
+        "flow_iat_mean",
+        "flow_iat_std",
+        "flow_iat_max",
+        "flow_iat_min",
+        "fwd_iat_total",
+        "fwd_iat_mean",
+        "fwd_iat_std",
+        "fwd_iat_max",
+        "fwd_iat_min",
+        "bwd_iat_total",
+        "bwd_iat_mean",
+        "bwd_iat_std",
+        "bwd_iat_max",
+        "bwd_iat_min",
+        "fwd_psh_flags",
+        "bwd_psh_flags",
+        "fwd_urg_flags",
+        "bwd_urg_flags",
+        "fwd_header_length",
+        "bwd_header_length",
+        "fwd_packets/s",
+        "bwd_packets/s",
+        "min_packet_length",
+        "max_packet_length",
+        "packet_length_mean",
+        "packet_length_std",
+        "packet_length_variance",
+        "fin_flag_count",
+        "syn_flag_count",
+        "rst_flag_count",
+        "psh_flag_count",
+        "ack_flag_count",
+        "urg_flag_count",
+        "cwe_flag_count",
+        "ece_flag_count",
+        "down/up_ratio",
+        "average_packet_size",
+        "avg_fwd_segment_size",
+        "avg_bwd_segment_size",
+        "fwd_header_length.1",
+        "fwd_avg_bytes/bulk",
+        "fwd_avg_packets/bulk",
+        "fwd_avg_bulk_rate",
+        "bwd_avg_bytes/bulk",
+        "bwd_avg_packets/bulk",
+        "bwd_avg_bulk_rate",
+        "subflow_fwd_packets",
+        "subflow_fwd_bytes",
+        "subflow_bwd_packets",
+        "subflow_bwd_bytes",
+        "init_win_bytes_forward",
+        "init_win_bytes_backward",
+        "act_data_pkt_fwd",
+        "min_seg_size_forward",
+        "active_mean",
+        "active_std",
+        "active_max",
+        "active_min",
+        "idle_mean",
+        "idle_std",
+        "idle_max",
+        "idle_min"
+      ],
+      "independence_status": "INDEPENDENT_VALIDATION_BLOCKED",
+      "isolation_forest_contamination": 0.01,
+      "isolation_forest_offset": -0.6542189363188465,
+      "limitations": [
+        "No independently licensed, semantically verified external 78-feature labeled flow dataset locally available.",
+        "Upstream CICFlowMeter build provenance unbundled."
+      ],
+      "model_fingerprint": "f90ca87f3d274d6b82d837355ab532d837a9d436a12623f0cfff48c27e96b951",
+      "model_version": "network_isolation_forest_2026_08_12",
+      "scaler_fingerprint": "de730830f2b28f7abfadba81afa27b1e5092cea7eb6645d9bde7dd51f09bbd07",
+      "score_direction": "lower_is_anomalous_raw_if_score",
+      "score_semantics": "raw_anomaly_score",
+      "status": "NOT_EVALUABLE",
+      "threshold": null,
+      "threshold_source": "unsupervised_isolation_forest_no_calibrated_prob_threshold"
+    },
+    "phishing_email": {
+      "blocker_id": "BLK-8-001",
+      "blocker_status": "OPEN",
+      "calibration_status": "CALIBRATION_BLOCKED",
+      "detector": "phishing_email",
+      "independence_status": "INDEPENDENT_VALIDATION_BLOCKED",
+      "limitations": [
+        "Regime A and Regime B evaluate different populations and must never be directly compared.",
+        "41-token template vocabulary causes high zero-vector rates; runtime fails closed when nnz == 0.",
+        "No licensed 2023-2026 paired raw-MIME ham/phishing corpus available."
+      ],
+      "model_fingerprint": "60f764d4b4ca2089af24c8a078029fdc97502e76c84927725350796211112e87",
+      "model_intercept": [
+        -0.14342806208639777
+      ],
+      "model_version": "phishing_email_logistic_v2",
+      "regime_a_matched_period_chronological": {
+        "population_id": "regime_a_matched_period_2000_2005_to_2006_2007",
+        "reported_roc_auc": 0.5305,
+        "reported_zero_vector_rate": 0.5076,
+        "source_ref": "docs/ROADMAP.md (historical matched-period evaluation)",
+        "temporal_range": "2000-2005 train -> 2006-2007 eval"
+      },
+      "regime_b_nazario_5_cross_dataset": {
+        "population_id": "regime_b_nazario_5_cross_dataset",
+        "reported_fpr": 0.2425,
+        "reported_precision": 0.771,
+        "reported_recall": 0.7823,
+        "reported_roc_auc": 0.8255,
+        "reported_zero_vector_rate": 0.2194,
+        "source_ref": "artifacts/training_candidates/email_phase/reports/candidate_model_comparison.md",
+        "temporal_range": "2001-2008 ham vs 2015-2022 phishing (temporally confounded)"
+      },
+      "regimes_kept_separate": true,
+      "scaler_fingerprint": "4f3255e28cc02d7c4cf91d80981092fdc5431a0da22ceb4699f8493114b8cf31",
+      "shadow_scoring_enabled": false,
+      "vocabulary_fingerprint": "977152718eb117bf5406a9a0367536e2e3692cd36dc8de6d52812f8b811a3cc5",
+      "vocabulary_size": 41
+    },
+    "phishing_url": {
+      "feature_contract": "phishing_url_core8_v1",
+      "legacy_rollback_model": "phishing_url_xgboost_v2.pkl (unchanged)",
+      "model_fingerprint": "b4e5709012e773758e15dd83f1ce37ccf4b8952c6e3907c4a8e645ad5ab0f317",
+      "model_version": "core8_lgbm_v1",
+      "phiusiil_internal_test_069": {
+        "brier_score": 0.13060835772770546,
+        "calibration_status": "CALIBRATION_BLOCKED",
+        "class_imbalance_ratio": 0.70774231678487,
+        "confidence_intervals": {
+          "fpr": {
+            "p2_5": 0.019497389676910955,
+            "p97_5": 0.0233451536643026
+          },
+          "recall": {
+            "p2_5": 0.5932446068197633,
+            "p97_5": 0.6092014613778706
+          },
+          "roc_auc": {
+            "p2_5": 0.8584632714609886,
+            "p97_5": 0.866587766822859
+          }
+        },
+        "confusion_matrix": {
+          "fn": 5732,
+          "fp": 435,
+          "tn": 19869,
+          "tp": 8638
+        },
+        "dataset_fingerprint": "0831763da348a3d64d661c088d4931dad205794699ae6f8c3f2047478ba2ec07",
+        "dataset_id": "phiusiil_urls_v1_fe24_test",
+        "dataset_provenance": "data/phishing/processed/url/phiusiil_urls_v1_fe24.parquet (split=test)",
+        "dataset_time_range": "historical_phiusiil",
+        "dataset_version": "v1",
+        "detector": "phishing_url",
+        "duplicate_count": 0,
+        "ece": 0.042991449745419,
+        "f1": 0.7369363989250522,
+        "false_negative_rate": 0.3988865692414753,
+        "false_positive_rate": 0.02142434988179669,
+        "group_metrics": {
+          "legitimate|www": {
+            "fpr": 0.02142434988179669,
+            "n": 20304,
+            "negative_count": 20304,
+            "positive_count": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "phishing|bare_apex": {
+            "fpr": null,
+            "n": 1579,
+            "negative_count": 0,
+            "positive_count": 1579,
+            "precision": 1.0,
+            "recall": 0.6662444585180494
+          },
+          "phishing|non_www_subdomain": {
+            "fpr": null,
+            "n": 6588,
+            "negative_count": 0,
+            "positive_count": 6588,
+            "precision": 1.0,
+            "recall": 0.887370977534912
+          },
+          "phishing|www": {
+            "fpr": null,
+            "n": 6203,
+            "negative_count": 0,
+            "positive_count": 6203,
+            "precision": 1.0,
+            "recall": 0.28050943092052233
+          }
+        },
+        "independence_status": "LIMITED_VALIDATION",
+        "limitations": [
+          "100.00% of legitimate PhiUSIIL URLs contain http(s):// AND ://www. (vs 41.83% of phishing).",
+          "Precision-oriented threshold 0.69 yields ~39.89% FNR."
+        ],
+        "model_fingerprint": "b4e5709012e773758e15dd83f1ce37ccf4b8952c6e3907c4a8e645ad5ab0f317",
+        "model_version": "core8_lgbm_v1",
+        "negative_count": 20304,
+        "positive_class_label": 1,
+        "positive_count": 14370,
+        "pr_auc": 0.8724910908242629,
+        "precision": 0.9520555494323818,
+        "recall": 0.6011134307585247,
+        "roc_auc": 0.8630857555278075,
+        "sample_count": 34674,
+        "scaler_fingerprint": "2f48c0e710d016e67459365f5be7bca2418a06812a43d3d6e9808966656055e6",
+        "score_direction": "higher_is_positive",
+        "score_semantics": "raw_probability_estimate",
+        "status": "EVALUATED",
+        "threshold": 0.69,
+        "threshold_source": "val_selected_threshold_fpr_le_2pct (frozen)"
+      },
+      "runtime_restrictions": [
+        "SCHEME_LESS_URL_INPUT rejected as INSUFFICIENT_EVIDENCE"
+      ],
+      "scaler_fingerprint": "2f48c0e710d016e67459365f5be7bca2418a06812a43d3d6e9808966656055e6",
+      "urlset_external_diagnostic_050": {
+        "dataset_exists_locally": true,
+        "dataset_id": "urlset_legacy_2013_fe24",
+        "is_production_threshold": false,
+        "limitations": [
+          "Predominantly scheme-less OOD dataset; runtime API rejects scheme-less URLs as INSUFFICIENT_EVIDENCE.",
+          "Must never be reported as production-threshold (0.69) performance."
+        ],
+        "metrics_snapshot": {
+          "accuracy": 0.5743,
+          "brier": 0.3891,
+          "f1": 0.6882,
+          "fn": 2362,
+          "fnr": 0.0504,
+          "fp": 37934,
+          "fpr": 0.7929,
+          "n": 94665,
+          "pr_auc": 0.8063,
+          "precision": 0.5396,
+          "recall": 0.9496,
+          "roc_auc": 0.7896,
+          "threshold": 0.5,
+          "tn": 9909,
+          "tp": 44460
+        },
+        "status": "HISTORICAL_DIAGNOSTIC_ONLY",
+        "threshold": 0.5,
+        "threshold_source": "historical_urlset_legacy_2013_diagnostic (NOT prod 0.69)"
+      },
+      "www_and_bare_apex_shortcut_analysis": {
+        "legitimate|www": {
+          "error_rate_069": 0.021424,
+          "label": 0,
+          "n": 20304,
+          "predicted_positive_rate_069": 0.021424,
+          "score_mean": 0.271258,
+          "score_median": 0.234032,
+          "score_p90": 0.449664
+        },
+        "phishing|bare_apex": {
+          "error_rate_069": 0.333756,
+          "label": 1,
+          "n": 1579,
+          "predicted_positive_rate_069": 0.666244,
+          "score_mean": 0.771803,
+          "score_median": 0.98171,
+          "score_p90": 0.999981
+        },
+        "phishing|non_www_subdomain": {
+          "error_rate_069": 0.112629,
+          "label": 1,
+          "n": 6588,
+          "predicted_positive_rate_069": 0.887371,
+          "score_mean": 0.92228,
+          "score_median": 0.999326,
+          "score_p90": 0.999986
+        },
+        "phishing|www": {
+          "error_rate_069": 0.719491,
+          "label": 1,
+          "n": 6203,
+          "predicted_positive_rate_069": 0.280509,
+          "score_mean": 0.493052,
+          "score_median": 0.349683,
+          "score_p90": 0.999472
+        }
+      }
+    }
+  },
+  "production_artifacts_modified": false,
+  "schema_version": "cyberai_unified_eval_v1"
+}

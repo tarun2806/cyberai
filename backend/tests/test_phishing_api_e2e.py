@@ -289,7 +289,13 @@ def test_scan_genuine_zero_and_one_scores_remain_available():
     assert b0["verdict"] == "CLEAN"
     assert b0["state"] == "MONITORING"
     assert b0["evidence_availability"] == "AVAILABLE"
-    assert b0["url_evidence"] == {"available": True, "status": "AVAILABLE", "score": 0.0}
+    assert b0["url_evidence"] == {
+        "available": True,
+        "status": "AVAILABLE",
+        "score": 0.0,
+        "decision_threshold": 0.5,
+        "model_version": None,
+    }
     assert b0["automated_action_eligible"] is False
 
     with _make_client(_mock_url_engine(score=1.0, conf=1.0)) as client:

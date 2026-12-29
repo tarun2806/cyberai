@@ -1,0 +1,177 @@
+{
+  "class_distribution": {
+    "benign": 547,
+    "phish": 453
+  },
+  "dataset_sha256": "b8dfc50803c311eca414d2cb2ad4ca2327c4a245e4a4781ff3d25b1c5a8db4af",
+  "evaluation_069": {
+    "brier_score": 0.5378340164912891,
+    "calibration_status": "CALIBRATION_BLOCKED",
+    "class_imbalance_ratio": 0.8388888888888889,
+    "confidence_intervals": {
+      "fpr": {
+        "p2_5": 0.8611111111111112,
+        "p97_5": 0.9111574074074074
+      },
+      "recall": {
+        "p2_5": 0.695309050772627,
+        "p97_5": 0.7682671081677704
+      },
+      "roc_auc": {
+        "p2_5": 0.3655358310849481,
+        "p97_5": 0.42995763837789225
+      }
+    },
+    "confusion_matrix": {
+      "fn": 124,
+      "fp": 478,
+      "tn": 62,
+      "tp": 329
+    },
+    "dataset_fingerprint": "8dd3361fab73aaf2a78321c5192f3a03c77d97223c1d106fa43c2fdbcf19b205",
+    "dataset_id": "phreshphish_v1_0_1_test_000_metadata",
+    "dataset_provenance": "https://huggingface.co/datasets/phreshphish/phreshphish (CC BY 4.0, metadata-only, no HTML)",
+    "dataset_time_range": "2025-09-08 to 2025-12-16",
+    "dataset_version": "v1.0.1-rev-eca603e0",
+    "detector": "phishing_url",
+    "duplicate_count": 0,
+    "ece": 0.5253126928120488,
+    "f1": 0.5222222222222223,
+    "false_negative_rate": 0.2737306843267108,
+    "false_positive_rate": 0.8851851851851852,
+    "group_metrics": {
+      "legitimate|bare_apex": {
+        "fpr": 0.7934782608695652,
+        "n": 92,
+        "negative_count": 92,
+        "positive_count": 0,
+        "precision": 0.0,
+        "recall": null
+      },
+      "legitimate|non_www_subdomain": {
+        "fpr": 0.89171974522293,
+        "n": 157,
+        "negative_count": 157,
+        "positive_count": 0,
+        "precision": 0.0,
+        "recall": null
+      },
+      "legitimate|www": {
+        "fpr": 0.9106529209621993,
+        "n": 291,
+        "negative_count": 291,
+        "positive_count": 0,
+        "precision": 0.0,
+        "recall": null
+      },
+      "phishing|bare_apex": {
+        "fpr": null,
+        "n": 124,
+        "negative_count": 0,
+        "positive_count": 124,
+        "precision": 1.0,
+        "recall": 0.7741935483870968
+      },
+      "phishing|non_www_subdomain": {
+        "fpr": null,
+        "n": 262,
+        "negative_count": 0,
+        "positive_count": 262,
+        "precision": 1.0,
+        "recall": 0.7557251908396947
+      },
+      "phishing|www": {
+        "fpr": null,
+        "n": 67,
+        "negative_count": 0,
+        "positive_count": 67,
+        "precision": 1.0,
+        "recall": 0.5223880597014925
+      }
+    },
+    "independence_status": "INDEPENDENT_2025_SHARD_SAMPLE",
+    "limitations": [
+      "Single test shard (n=1,000, Sep-Dec 2025); full 168k test split not downloaded.",
+      "Exact URL overlap with PhiUSIIL: 0; hostname overlap with PhiUSIIL: 9."
+    ],
+    "model_fingerprint": "b4e5709012e773758e15dd83f1ce37ccf4b8952c6e3907c4a8e645ad5ab0f317",
+    "model_version": "core8_lgbm_v1",
+    "negative_count": 540,
+    "positive_class_label": 1,
+    "positive_count": 453,
+    "pr_auc": 0.4382425561487697,
+    "precision": 0.4076827757125155,
+    "recall": 0.7262693156732892,
+    "roc_auc": 0.3940295151663805,
+    "sample_count": 993,
+    "scaler_fingerprint": "2f48c0e710d016e67459365f5be7bca2418a06812a43d3d6e9808966656055e6",
+    "score_direction": "higher_is_positive",
+    "score_semantics": "raw_probability_estimate",
+    "status": "EVALUATED",
+    "threshold": 0.69,
+    "threshold_source": "production_core8_lgbm_v1_frozen_0.69"
+  },
+  "exact_host_overlap_phiusiil": 9,
+  "exact_url_overlap_phiusiil": 0,
+  "host_kind_by_class": {
+    "bare_apex": {
+      "benign": 99,
+      "phish": 124
+    },
+    "non_www_subdomain": {
+      "benign": 157,
+      "phish": 262
+    },
+    "www": {
+      "benign": 291,
+      "phish": 67
+    }
+  },
+  "n_scheme_less": 7,
+  "n_scheme_present": 993,
+  "n_total": 1000,
+  "subgroups_069": {
+    "legitimate|bare_apex": {
+      "error_rate_069": 0.7935,
+      "n": 92,
+      "pred_pos_rate_069": 0.7935,
+      "score_mean": 0.8671,
+      "score_median": 0.9978
+    },
+    "legitimate|non_www_subdomain": {
+      "error_rate_069": 0.8917,
+      "n": 157,
+      "pred_pos_rate_069": 0.8917,
+      "score_mean": 0.92,
+      "score_median": 0.9996
+    },
+    "legitimate|www": {
+      "error_rate_069": 0.9107,
+      "n": 291,
+      "pred_pos_rate_069": 0.9107,
+      "score_mean": 0.9379,
+      "score_median": 0.9998
+    },
+    "phishing|bare_apex": {
+      "error_rate_069": 0.2258,
+      "n": 124,
+      "pred_pos_rate_069": 0.7742,
+      "score_mean": 0.8397,
+      "score_median": 0.9979
+    },
+    "phishing|non_www_subdomain": {
+      "error_rate_069": 0.2443,
+      "n": 262,
+      "pred_pos_rate_069": 0.7557,
+      "score_mean": 0.8275,
+      "score_median": 0.9968
+    },
+    "phishing|www": {
+      "error_rate_069": 0.4776,
+      "n": 67,
+      "pred_pos_rate_069": 0.5224,
+      "score_mean": 0.6267,
+      "score_median": 0.8435
+    }
+  }
+}

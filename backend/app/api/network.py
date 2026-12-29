@@ -101,8 +101,9 @@ async def analyze_network(
             }
 
         network_score = float(raw_net_score) * 100.0
-        zeroday_score = (float(raw_zd_score) * 100.0) if _valid_prob(raw_zd_score) else 0.0
-        overall_score = max(network_score, zeroday_score * 0.8)
+        zd_available = _valid_prob(raw_zd_score)
+        zeroday_score = (float(raw_zd_score) * 100.0) if zd_available else None
+        overall_score = max(network_score, zeroday_score * 0.8) if zeroday_score is not None else network_score
 
         raw_conf = result.get('confidence')
         safe_conf = float(raw_conf) if _valid_prob(raw_conf) else None
@@ -112,7 +113,8 @@ async def analyze_network(
             "severity": result.get('severity', 'NORMAL'),
             "action": result.get('action', 'Monitor'),
             "network_score": int(network_score),
-            "zeroday_score": int(zeroday_score),
+            "zeroday_score": int(zeroday_score) if zeroday_score is not None else None,
+            "zeroday_evidence_available": zd_available,
             "confidence": safe_conf,
             "explanation": result.get('explanation', {}),
             "deep_explanation": result.get('deep_explanation'),
