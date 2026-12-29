@@ -14,12 +14,24 @@ class HindsightEngine:
     """
     
     @staticmethod
-    def record_outcome(db: Session, event_id: int, outcome: str, user_id: str, notes: str) -> DecisionOutcome:
+    def record_outcome(
+        db: Session,
+        event_id: int,
+        outcome: str,
+        user_id: str,
+        notes: str,
+        tenant_id: Optional[str] = None,
+    ) -> DecisionOutcome:
         """Records the ground truth for an event."""
         # 1. Fetch original event for timing calc
         event = db.query(ThreatEvent).filter(ThreatEvent.id == event_id).first()
         if not event:
             raise ValueError("Event not found")
+
+        if event.tenant_id is not None and (
+            not tenant_id or str(event.tenant_id) != str(tenant_id)
+        ):
+            raise PermissionError("Access denied for the requested workspace")
             
         time_to_res = (datetime.utcnow() - event.timestamp).total_seconds()
         
@@ -67,9 +79,15 @@ class HindsightEngine:
             pass
 
     @staticmethod
-    def get_performance_stats(db: Session) -> Dict[str, Any]:
-        """Calculates drift metrics."""
-        outcomes = db.query(DecisionOutcome).order_by(desc(DecisionOutcome.resolved_at)).limit(100).all()
+    def get_performance_stats(db: Session, tenant_id: Optional[str] = None) -> Dict[str, Any]:
+        """Calculates drift metrics scoped to tenant_id when provided (via ThreatEvent join)."""
+        query = db.query(DecisionOutcome)
+        if tenant_id is not None:
+            query = (
+                query.join(ThreatEvent, DecisionOutcome.event_id == ThreatEvent.id)
+                .filter(ThreatEvent.tenant_id == tenant_id)
+            )
+        outcomes = query.order_by(desc(DecisionOutcome.resolved_at)).limit(100).all()
         
         total = len(outcomes)
         if total == 0:

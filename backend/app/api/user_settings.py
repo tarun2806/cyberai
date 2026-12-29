@@ -138,8 +138,8 @@ async def change_password(
         try:
             firebase_auth.update_user(uid, password=password_change.newPassword)
         except Exception as e:
-            logger.error(f"Failed to update password in Firebase: {e}")
-            raise HTTPException(status_code=400, detail=f"Firebase password update failed: {str(e)}")
+            logger.error("Failed to update password in Firebase: error_type=%s", type(e).__name__)
+            raise HTTPException(status_code=400, detail="Password update failed")
 
         try:
             create_audit_log(db, {

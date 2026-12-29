@@ -62,9 +62,12 @@ def save_threat_event(db: Session, event_data: Dict[str, Any]) -> ThreatEvent:
     db.refresh(event)
     return event
 
-def get_threat_history(db: Session, limit: int = 50) -> List[ThreatEvent]:
-    """Retrieve recent threat events."""
-    return db.query(ThreatEvent).order_by(desc(ThreatEvent.timestamp)).limit(limit).all()
+def get_threat_history(db: Session, limit: int = 50, tenant_id: Optional[str] = None) -> List[ThreatEvent]:
+    """Retrieve recent threat events, scoped to tenant_id when provided."""
+    query = db.query(ThreatEvent)
+    if tenant_id is not None:
+        query = query.filter(ThreatEvent.tenant_id == tenant_id)
+    return query.order_by(desc(ThreatEvent.timestamp)).limit(limit).all()
 
 def update_threat_event_incident(db: Session, request_id: str, incident_id: Optional[str], fingerprint: Optional[str]) -> Optional[ThreatEvent]:
     """
@@ -244,26 +247,33 @@ def cleanup_expired_sessions(db: Session):
 
 # --- System Stats ---
 
-def get_system_stats(db: Session) -> Dict[str, Any]:
-    """Calculate real-time status metrics for the dashboard."""
+def get_system_stats(db: Session, tenant_id: Optional[str] = None) -> Dict[str, Any]:
+    """Calculate real-time status metrics for the dashboard (tenant-scoped when provided)."""
     from sqlalchemy import func
     from datetime import timedelta
-    
-    total_threats = db.query(ThreatEvent).count()
-    quarantined = db.query(ThreatEvent).filter(ThreatEvent.action.in_(['BLOCK_SOURCE_IP', 'QUARANTINE_HOST'])).count()
-    
+
+    def _base():
+        q = db.query(ThreatEvent)
+        return q.filter(ThreatEvent.tenant_id == tenant_id) if tenant_id is not None else q
+
+    total_threats = _base().count()
+    quarantined = _base().filter(ThreatEvent.action.in_(['BLOCK_SOURCE_IP', 'QUARANTINE_HOST'])).count()
+
     # Today's stats
     now = datetime.utcnow()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    scans_today = db.query(ThreatEvent).filter(ThreatEvent.timestamp >= today_start).count()
-    
+    scans_today = _base().filter(ThreatEvent.timestamp >= today_start).count()
+
     # Unique users (based on initiated_by_user)
-    users_count = db.query(func.count(func.distinct(ThreatEvent.initiated_by_user))).scalar() or 0
-    
+    user_q = db.query(func.count(func.distinct(ThreatEvent.initiated_by_user)))
+    if tenant_id is not None:
+        user_q = user_q.filter(ThreatEvent.tenant_id == tenant_id)
+    users_count = user_q.scalar() or 0
+
     # Pie Data
-    phishing_count = db.query(ThreatEvent).filter(ThreatEvent.explanation.ilike('%phish%')).count()
-    malware_count = db.query(ThreatEvent).filter(ThreatEvent.explanation.ilike('%malware%')).count()
-    network_count = db.query(ThreatEvent).filter(
+    phishing_count = _base().filter(ThreatEvent.explanation.ilike('%phish%')).count()
+    malware_count = _base().filter(ThreatEvent.explanation.ilike('%malware%')).count()
+    network_count = _base().filter(
         ~ThreatEvent.explanation.ilike('%phish%'),
         ~ThreatEvent.explanation.ilike('%malware%')
     ).count()
@@ -277,19 +287,19 @@ def get_system_stats(db: Session) -> Dict[str, Any]:
             {"name": "Malware", "value": round(malware_count / total_classified * 100), "color": "#6366f1"},
             {"name": "Network", "value": round(network_count / total_classified * 100), "color": "#8b5cf6"}
         ]
-        
+
     # Trend Data (Last 7 Days)
     trend_data = []
     for i in range(6, -1, -1):
         day_start = (now - timedelta(days=i)).replace(hour=0, minute=0, second=0, microsecond=0)
         day_end = day_start + timedelta(days=1)
-        
-        day_threats = db.query(ThreatEvent).filter(
+
+        day_threats = _base().filter(
             ThreatEvent.timestamp >= day_start,
             ThreatEvent.timestamp < day_end
         ).count()
-        
-        day_blocked = db.query(ThreatEvent).filter(
+
+        day_blocked = _base().filter(
             ThreatEvent.timestamp >= day_start,
             ThreatEvent.timestamp < day_end,
             ThreatEvent.action.in_(['BLOCK_SOURCE_IP', 'QUARANTINE_HOST'])

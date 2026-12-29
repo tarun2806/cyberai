@@ -22,6 +22,15 @@ All protected endpoints require a valid **Firebase ID token** (`Authorization: B
 | `POST` | `/api/phishing/analyze` | `analyst` | Analyze email content (`EmailAnalyzeRequest`); triggers optional non-blocking shadow hook only when `EMAIL_SHADOW_SCORING_ENABLED=true` |
 | `POST` | `/api/malware/scan` | `analyst` | Static PE feature analysis (alert-only policy) |
 | `POST` | `/api/network/analyze` | `analyst` | Network flow analysis (strict 78-feature CICIDS fail-closed contract) |
+| `GET` | `/api/network/capture/interfaces` | `viewer` | Discover real OS network interfaces |
+| `GET` | `/api/network/capture/capabilities` | `viewer` | Report Scapy availability & OS capture permissions |
+| `GET` | `/api/network/capture/status` | `viewer` | Capture lifecycle state (`STOPPED`, `STARTING`, `RUNNING`, `STOPPING`, `ERROR`, `PERMISSION_DENIED`) |
+| `GET` | `/api/network/capture/stats` | `viewer` | Tenant-scoped packet/flow/drop/rate counters |
+| `GET` | `/api/network/capture/packets` | `viewer` | Recent metadata-only packet summaries (no payloads) |
+| `GET` | `/api/network/capture/flows` | `viewer` | Aggregated bidirectional flow summaries |
+| `GET` | `/api/network/capture/anomalies` | `viewer` | Behavioral anomaly detections (SYN scan, port scan, rate, diversity, burst) |
+| `POST` | `/api/network/capture/start` | `analyst` | Start metadata-only capture on validated interface (never simulates on failure) |
+| `POST` | `/api/network/capture/stop` | `analyst` | Stop active capture and release resources |
 
 ## Multi-Tenant & Canonical Evidence
 

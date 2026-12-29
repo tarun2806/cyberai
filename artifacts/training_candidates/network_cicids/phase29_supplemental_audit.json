@@ -1,0 +1,2426 @@
+{
+  "phase": "29_supplemental",
+  "package_versions": {
+    "python": "3.14.0",
+    "numpy": "2.4.0",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.8.0",
+    "lightgbm": "4.6.0",
+    "xgboost": "3.1.2"
+  },
+  "fingerprints": {
+    "contract_sha256": "e91511e9bd640fa7ce0727a26f8c7817ee8af7c2b20dfcfab3da6df5af4c6314",
+    "split_manifest_sha256": "ca334774491b3e960f113bc640072e317fe5a4ffe79f64c47c2319dd8638ce6c"
+  },
+  "semantic_status_counts": {
+    "PROBABLE_EQUIVALENT": 43,
+    "UNKNOWN": 34
+  },
+  "semantic_audit_77": [
+    {
+      "feature": "Protocol",
+      "cicids2017_column": "Protocol",
+      "cicids2018_column": "Protocol",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "identifier",
+      "unit_scale": "iana_protocol_number",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1702,
+      "iqr_2017": 11.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Flow Duration",
+      "cicids2017_column": "Flow Duration",
+      "cicids2018_column": "Flow Duration",
+      "dtype_2017": "int32",
+      "dtype_2018": "int64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs int64) and/or large KS shift (0.155); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1549,
+      "iqr_2017": 6021006.0,
+      "iqr_2018": 4545057.25,
+      "robust_std_diff": 0.0517
+    },
+    {
+      "feature": "Total Fwd Packets",
+      "cicids2017_column": "Total Fwd Packets",
+      "cicids2018_column": "Total Fwd Packets",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1544,
+      "iqr_2017": 5.0,
+      "iqr_2018": 5.0,
+      "robust_std_diff": 0.2
+    },
+    {
+      "feature": "Total Backward Packets",
+      "cicids2017_column": "Total Backward Packets",
+      "cicids2018_column": "Total Backward Packets",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1101,
+      "iqr_2017": 5.0,
+      "iqr_2018": 4.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Fwd Packets Length Total",
+      "cicids2017_column": "Fwd Packets Length Total",
+      "cicids2018_column": "Fwd Packets Length Total",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1897,
+      "iqr_2017": 342.0,
+      "iqr_2018": 904.0,
+      "robust_std_diff": 0.1252
+    },
+    {
+      "feature": "Bwd Packets Length Total",
+      "cicids2017_column": "Bwd Packets Length Total",
+      "cicids2018_column": "Bwd Packets Length Total",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.171); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1713,
+      "iqr_2017": 3198.0,
+      "iqr_2018": 933.0,
+      "robust_std_diff": 0.0387
+    },
+    {
+      "feature": "Fwd Packet Length Max",
+      "cicids2017_column": "Fwd Packet Length Max",
+      "cicids2018_column": "Fwd Packet Length Max",
+      "dtype_2017": "int16",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int16 vs int32) and/or large KS shift (0.212); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2117,
+      "iqr_2017": 252.25,
+      "iqr_2018": 630.0,
+      "robust_std_diff": 0.1201
+    },
+    {
+      "feature": "Fwd Packet Length Min",
+      "cicids2017_column": "Fwd Packet Length Min",
+      "cicids2018_column": "Fwd Packet Length Min",
+      "dtype_2017": "int16",
+      "dtype_2018": "int16",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int16 vs int16) and/or large KS shift (0.312); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.3122,
+      "iqr_2017": 39.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": -0.3077
+    },
+    {
+      "feature": "Fwd Packet Length Mean",
+      "cicids2017_column": "Fwd Packet Length Mean",
+      "cicids2018_column": "Fwd Packet Length Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.2333,
+      "iqr_2017": 46.3333,
+      "iqr_2018": 95.8,
+      "robust_std_diff": 0.0985
+    },
+    {
+      "feature": "Fwd Packet Length Std",
+      "cicids2017_column": "Fwd Packet Length Std",
+      "cicids2018_column": "Fwd Packet Length Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.2423,
+      "iqr_2017": 82.8147,
+      "iqr_2018": 206.2107,
+      "robust_std_diff": 0.3356
+    },
+    {
+      "feature": "Bwd Packet Length Max",
+      "cicids2017_column": "Bwd Packet Length Max",
+      "cicids2018_column": "Bwd Packet Length Max",
+      "dtype_2017": "int16",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int16 vs int32) and/or large KS shift (0.191); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1908,
+      "iqr_2017": 1412.0,
+      "iqr_2018": 904.0,
+      "robust_std_diff": 0.1019
+    },
+    {
+      "feature": "Bwd Packet Length Min",
+      "cicids2017_column": "Bwd Packet Length Min",
+      "cicids2018_column": "Bwd Packet Length Min",
+      "dtype_2017": "int16",
+      "dtype_2018": "int16",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int16 vs int16) and/or large KS shift (0.264); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2639,
+      "iqr_2017": 85.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Bwd Packet Length Mean",
+      "cicids2017_column": "Bwd Packet Length Mean",
+      "cicids2018_column": "Bwd Packet Length Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1807,
+      "iqr_2017": 293.2195,
+      "iqr_2018": 199.0312,
+      "robust_std_diff": 0.0542
+    },
+    {
+      "feature": "Bwd Packet Length Std",
+      "cicids2017_column": "Bwd Packet Length Std",
+      "cicids2018_column": "Bwd Packet Length Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.2031,
+      "iqr_2017": 508.4889,
+      "iqr_2018": 386.0745,
+      "robust_std_diff": 0.1699
+    },
+    {
+      "feature": "Flow Bytes/s",
+      "cicids2017_column": "Flow Bytes/s",
+      "cicids2018_column": "Flow Bytes/s",
+      "dtype_2017": "float64",
+      "dtype_2018": "float64",
+      "category": "rate",
+      "unit_scale": "per_second",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1204,
+      "iqr_2017": 29164.5984,
+      "iqr_2018": 64833.8494,
+      "robust_std_diff": -0.0429
+    },
+    {
+      "feature": "Flow Packets/s",
+      "cicids2017_column": "Flow Packets/s",
+      "cicids2018_column": "Flow Packets/s",
+      "dtype_2017": "float64",
+      "dtype_2018": "float64",
+      "category": "rate",
+      "unit_scale": "per_second",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1645,
+      "iqr_2017": 1946.2276,
+      "iqr_2018": 1002.1408,
+      "robust_std_diff": -0.0161
+    },
+    {
+      "feature": "Flow IAT Mean",
+      "cicids2017_column": "Flow IAT Mean",
+      "cicids2018_column": "Flow IAT Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1579,
+      "iqr_2017": 991141.2031,
+      "iqr_2018": 609424.4948,
+      "robust_std_diff": 0.0428
+    },
+    {
+      "feature": "Flow IAT Std",
+      "cicids2017_column": "Flow IAT Std",
+      "cicids2018_column": "Flow IAT Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1428,
+      "iqr_2017": 2288692.125,
+      "iqr_2018": 480293.0547,
+      "robust_std_diff": -0.0042
+    },
+    {
+      "feature": "Flow IAT Max",
+      "cicids2017_column": "Flow IAT Max",
+      "cicids2018_column": "Flow IAT Max",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.150); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1497,
+      "iqr_2017": 5729440.5,
+      "iqr_2018": 4240563.0,
+      "robust_std_diff": 0.0224
+    },
+    {
+      "feature": "Flow IAT Min",
+      "cicids2017_column": "Flow IAT Min",
+      "cicids2018_column": "Flow IAT Min",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.253); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2534,
+      "iqr_2017": 106.0,
+      "iqr_2018": 921.0,
+      "robust_std_diff": 0.0428
+    },
+    {
+      "feature": "Fwd IAT Total",
+      "cicids2017_column": "Fwd IAT Total",
+      "cicids2018_column": "Fwd IAT Total",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.263); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2626,
+      "iqr_2017": 5741008.5,
+      "iqr_2018": 4263916.5,
+      "robust_std_diff": 0.016
+    },
+    {
+      "feature": "Fwd IAT Mean",
+      "cicids2017_column": "Fwd IAT Mean",
+      "cicids2018_column": "Fwd IAT Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (float32 vs float32) and/or large KS shift (0.253); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2534,
+      "iqr_2017": 1225995.5938,
+      "iqr_2018": 1045287.3125,
+      "robust_std_diff": 0.0283
+    },
+    {
+      "feature": "Fwd IAT Std",
+      "cicids2017_column": "Fwd IAT Std",
+      "cicids2018_column": "Fwd IAT Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1568,
+      "iqr_2017": 1981691.875,
+      "iqr_2018": 388118.8203,
+      "robust_std_diff": 0.0004
+    },
+    {
+      "feature": "Fwd IAT Max",
+      "cicids2017_column": "Fwd IAT Max",
+      "cicids2018_column": "Fwd IAT Max",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.258); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2579,
+      "iqr_2017": 5463244.25,
+      "iqr_2018": 4091731.75,
+      "robust_std_diff": 0.0127
+    },
+    {
+      "feature": "Fwd IAT Min",
+      "cicids2017_column": "Fwd IAT Min",
+      "cicids2018_column": "Fwd IAT Min",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.326); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.3259,
+      "iqr_2017": 113.0,
+      "iqr_2018": 2188.0,
+      "robust_std_diff": 0.0426
+    },
+    {
+      "feature": "Bwd IAT Total",
+      "cicids2017_column": "Bwd IAT Total",
+      "cicids2018_column": "Bwd IAT Total",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.179); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1787,
+      "iqr_2017": 414556.0,
+      "iqr_2018": 1303675.25,
+      "robust_std_diff": 0.007
+    },
+    {
+      "feature": "Bwd IAT Mean",
+      "cicids2017_column": "Bwd IAT Mean",
+      "cicids2018_column": "Bwd IAT Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1774,
+      "iqr_2017": 72961.25,
+      "iqr_2018": 261880.1289,
+      "robust_std_diff": 0.0158
+    },
+    {
+      "feature": "Bwd IAT Std",
+      "cicids2017_column": "Bwd IAT Std",
+      "cicids2018_column": "Bwd IAT Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1134,
+      "iqr_2017": 60243.877,
+      "iqr_2018": 289033.9219,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Bwd IAT Max",
+      "cicids2017_column": "Bwd IAT Max",
+      "cicids2018_column": "Bwd IAT Max",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.179); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1789,
+      "iqr_2017": 249733.0,
+      "iqr_2018": 953088.0,
+      "robust_std_diff": 0.0093
+    },
+    {
+      "feature": "Bwd IAT Min",
+      "cicids2017_column": "Bwd IAT Min",
+      "cicids2018_column": "Bwd IAT Min",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.254); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.254,
+      "iqr_2017": 48.0,
+      "iqr_2018": 1482.25,
+      "robust_std_diff": -0.0026
+    },
+    {
+      "feature": "Fwd PSH Flags",
+      "cicids2017_column": "Fwd PSH Flags",
+      "cicids2018_column": "Fwd PSH Flags",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0063,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Bwd PSH Flags",
+      "cicids2017_column": "Bwd PSH Flags",
+      "cicids2018_column": "Bwd PSH Flags",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Fwd URG Flags",
+      "cicids2017_column": "Fwd URG Flags",
+      "cicids2018_column": "Fwd URG Flags",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0007,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Bwd URG Flags",
+      "cicids2017_column": "Bwd URG Flags",
+      "cicids2018_column": "Bwd URG Flags",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Fwd Header Length",
+      "cicids2017_column": "Fwd Header Length",
+      "cicids2018_column": "Fwd Header Length",
+      "dtype_2017": "int64",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int64 vs int32) and/or large KS shift (0.222); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2225,
+      "iqr_2017": 132.0,
+      "iqr_2018": 128.0,
+      "robust_std_diff": 0.0615
+    },
+    {
+      "feature": "Bwd Header Length",
+      "cicids2017_column": "Bwd Header Length",
+      "cicids2018_column": "Bwd Header Length",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs int32) and/or large KS shift (0.266); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2662,
+      "iqr_2017": 104.0,
+      "iqr_2018": 128.0,
+      "robust_std_diff": -0.1034
+    },
+    {
+      "feature": "Fwd Packets/s",
+      "cicids2017_column": "Fwd Packets/s",
+      "cicids2018_column": "Fwd Packets/s",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "rate",
+      "unit_scale": "per_second",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1669,
+      "iqr_2017": 1346.9625,
+      "iqr_2018": 533.9032,
+      "robust_std_diff": -0.0111
+    },
+    {
+      "feature": "Bwd Packets/s",
+      "cicids2017_column": "Bwd Packets/s",
+      "cicids2018_column": "Bwd Packets/s",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "rate",
+      "unit_scale": "per_second",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1383,
+      "iqr_2017": 66.6706,
+      "iqr_2018": 267.3806,
+      "robust_std_diff": -0.0469
+    },
+    {
+      "feature": "Packet Length Min",
+      "cicids2017_column": "Packet Length Min",
+      "cicids2018_column": "Packet Length Min",
+      "dtype_2017": "int16",
+      "dtype_2018": "int16",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int16 vs int16) and/or large KS shift (0.304); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.3041,
+      "iqr_2017": 39.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": -0.3077
+    },
+    {
+      "feature": "Packet Length Max",
+      "cicids2017_column": "Packet Length Max",
+      "cicids2018_column": "Packet Length Max",
+      "dtype_2017": "int16",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int16 vs int32) and/or large KS shift (0.212); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2121,
+      "iqr_2017": 1402.0,
+      "iqr_2018": 914.0,
+      "robust_std_diff": 0.1675
+    },
+    {
+      "feature": "Packet Length Mean",
+      "cicids2017_column": "Packet Length Mean",
+      "cicids2018_column": "Packet Length Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1885,
+      "iqr_2017": 185.3157,
+      "iqr_2018": 116.1429,
+      "robust_std_diff": 0.0505
+    },
+    {
+      "feature": "Packet Length Std",
+      "cicids2017_column": "Packet Length Std",
+      "cicids2018_column": "Packet Length Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1983,
+      "iqr_2017": 438.0943,
+      "iqr_2018": 303.9332,
+      "robust_std_diff": 0.1875
+    },
+    {
+      "feature": "Packet Length Variance",
+      "cicids2017_column": "Packet Length Variance",
+      "cicids2018_column": "Packet Length Variance",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1983,
+      "iqr_2017": 199605.1297,
+      "iqr_2018": 101797.3438,
+      "robust_std_diff": 0.069
+    },
+    {
+      "feature": "FIN Flag Count",
+      "cicids2017_column": "FIN Flag Count",
+      "cicids2018_column": "FIN Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0203,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "SYN Flag Count",
+      "cicids2017_column": "SYN Flag Count",
+      "cicids2018_column": "SYN Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0063,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "RST Flag Count",
+      "cicids2017_column": "RST Flag Count",
+      "cicids2018_column": "RST Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int8 vs int8) and/or large KS shift (0.263); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2627,
+      "iqr_2017": 0.0,
+      "iqr_2018": 1.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "PSH Flag Count",
+      "cicids2017_column": "PSH Flag Count",
+      "cicids2018_column": "PSH Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1798,
+      "iqr_2017": 1.0,
+      "iqr_2018": 1.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "ACK Flag Count",
+      "cicids2017_column": "ACK Flag Count",
+      "cicids2018_column": "ACK Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.005,
+      "iqr_2017": 1.0,
+      "iqr_2018": 1.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "URG Flag Count",
+      "cicids2017_column": "URG Flag Count",
+      "cicids2018_column": "URG Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0549,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "CWE Flag Count",
+      "cicids2017_column": "CWE Flag Count",
+      "cicids2018_column": "CWE Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0007,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "ECE Flag Count",
+      "cicids2017_column": "ECE Flag Count",
+      "cicids2018_column": "ECE Flag Count",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "tcp_flag",
+      "unit_scale": "binary_or_count",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int8 vs int8) and/or large KS shift (0.263); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2627,
+      "iqr_2017": 0.0,
+      "iqr_2018": 1.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Down/Up Ratio",
+      "cicids2017_column": "Down/Up Ratio",
+      "cicids2018_column": "Down/Up Ratio",
+      "dtype_2017": "int16",
+      "dtype_2018": "int16",
+      "category": "ratio",
+      "unit_scale": "dimensionless",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1688,
+      "iqr_2017": 1.0,
+      "iqr_2018": 1.0,
+      "robust_std_diff": -1.0
+    },
+    {
+      "feature": "Avg Packet Size",
+      "cicids2017_column": "Avg Packet Size",
+      "cicids2018_column": "Avg Packet Size",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1942,
+      "iqr_2017": 192.7776,
+      "iqr_2018": 128.1429,
+      "robust_std_diff": 0.0514
+    },
+    {
+      "feature": "Avg Fwd Segment Size",
+      "cicids2017_column": "Avg Fwd Segment Size",
+      "cicids2018_column": "Avg Fwd Segment Size",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.2333,
+      "iqr_2017": 46.3333,
+      "iqr_2018": 95.8,
+      "robust_std_diff": 0.0985
+    },
+    {
+      "feature": "Avg Bwd Segment Size",
+      "cicids2017_column": "Avg Bwd Segment Size",
+      "cicids2018_column": "Avg Bwd Segment Size",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1807,
+      "iqr_2017": 293.2195,
+      "iqr_2018": 199.0312,
+      "robust_std_diff": 0.0542
+    },
+    {
+      "feature": "Fwd Avg Bytes/Bulk",
+      "cicids2017_column": "Fwd Avg Bytes/Bulk",
+      "cicids2018_column": "Fwd Avg Bytes/Bulk",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Fwd Avg Packets/Bulk",
+      "cicids2017_column": "Fwd Avg Packets/Bulk",
+      "cicids2018_column": "Fwd Avg Packets/Bulk",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Fwd Avg Bulk Rate",
+      "cicids2017_column": "Fwd Avg Bulk Rate",
+      "cicids2018_column": "Fwd Avg Bulk Rate",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "rate",
+      "unit_scale": "per_second",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Bwd Avg Bytes/Bulk",
+      "cicids2017_column": "Bwd Avg Bytes/Bulk",
+      "cicids2018_column": "Bwd Avg Bytes/Bulk",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Bwd Avg Packets/Bulk",
+      "cicids2017_column": "Bwd Avg Packets/Bulk",
+      "cicids2018_column": "Bwd Avg Packets/Bulk",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Bwd Avg Bulk Rate",
+      "cicids2017_column": "Bwd Avg Bulk Rate",
+      "cicids2018_column": "Bwd Avg Bulk Rate",
+      "dtype_2017": "int8",
+      "dtype_2018": "int8",
+      "category": "rate",
+      "unit_scale": "per_second",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Constant/near-constant zero in CICIDS-2017 train; cannot empirically verify semantic equivalence.",
+      "ks_all": 0.0,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Subflow Fwd Packets",
+      "cicids2017_column": "Subflow Fwd Packets",
+      "cicids2018_column": "Subflow Fwd Packets",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1544,
+      "iqr_2017": 5.0,
+      "iqr_2018": 5.0,
+      "robust_std_diff": 0.2
+    },
+    {
+      "feature": "Subflow Fwd Bytes",
+      "cicids2017_column": "Subflow Fwd Bytes",
+      "cicids2018_column": "Subflow Fwd Bytes",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1897,
+      "iqr_2017": 342.0,
+      "iqr_2018": 904.0,
+      "robust_std_diff": 0.1252
+    },
+    {
+      "feature": "Subflow Bwd Packets",
+      "cicids2017_column": "Subflow Bwd Packets",
+      "cicids2018_column": "Subflow Bwd Packets",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1101,
+      "iqr_2017": 5.0,
+      "iqr_2018": 4.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Subflow Bwd Bytes",
+      "cicids2017_column": "Subflow Bwd Bytes",
+      "cicids2018_column": "Subflow Bwd Bytes",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1713,
+      "iqr_2017": 3198.0,
+      "iqr_2018": 933.0,
+      "robust_std_diff": 0.0387
+    },
+    {
+      "feature": "Init Fwd Win Bytes",
+      "cicids2017_column": "Init Fwd Win Bytes",
+      "cicids2018_column": "Init Fwd Win Bytes",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "tcp_window",
+      "unit_scale": "bytes",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.2156,
+      "iqr_2017": 8193.0,
+      "iqr_2018": 8016.0,
+      "robust_std_diff": 0.9796
+    },
+    {
+      "feature": "Init Bwd Win Bytes",
+      "cicids2017_column": "Init Bwd Win Bytes",
+      "cicids2018_column": "Init Bwd Win Bytes",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "tcp_window",
+      "unit_scale": "bytes",
+      "depends_on_flow_timeout_or_env": false,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1791,
+      "iqr_2017": 236.0,
+      "iqr_2018": 947.0,
+      "robust_std_diff": 0.2519
+    },
+    {
+      "feature": "Fwd Act Data Packets",
+      "cicids2017_column": "Fwd Act Data Packets",
+      "cicids2018_column": "Fwd Act Data Packets",
+      "dtype_2017": "int32",
+      "dtype_2018": "int32",
+      "category": "count",
+      "unit_scale": "packets",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1276,
+      "iqr_2017": 3.0,
+      "iqr_2018": 3.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Fwd Seg Size Min",
+      "cicids2017_column": "Fwd Seg Size Min",
+      "cicids2018_column": "Fwd Seg Size Min",
+      "dtype_2017": "int32",
+      "dtype_2018": "int8",
+      "category": "byte_or_packet_length",
+      "unit_scale": "bytes_or_bytes_sq",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs int8) and/or large KS shift (0.287); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.2874,
+      "iqr_2017": 12.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Active Mean",
+      "cicids2017_column": "Active Mean",
+      "cicids2018_column": "Active Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.1434,
+      "iqr_2017": 4.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Active Std",
+      "cicids2017_column": "Active Std",
+      "cicids2018_column": "Active Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0248,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Active Max",
+      "cicids2017_column": "Active Max",
+      "cicids2018_column": "Active Max",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.143); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1434,
+      "iqr_2017": 4.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Active Min",
+      "cicids2017_column": "Active Min",
+      "cicids2018_column": "Active Min",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.143); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.1434,
+      "iqr_2017": 4.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Idle Mean",
+      "cicids2017_column": "Idle Mean",
+      "cicids2018_column": "Idle Mean",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0739,
+      "iqr_2017": 5186848.5,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Idle Std",
+      "cicids2017_column": "Idle Std",
+      "cicids2018_column": "Idle Std",
+      "dtype_2017": "float32",
+      "dtype_2018": "float32",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "PROBABLE_EQUIVALENT",
+      "evidence_gap": "Matching column name and dtype; upstream CICFlowMeter v3/v4 build provenance not bundled locally.",
+      "ks_all": 0.0323,
+      "iqr_2017": 0.0,
+      "iqr_2018": 0.0,
+      "robust_std_diff": null
+    },
+    {
+      "feature": "Idle Max",
+      "cicids2017_column": "Idle Max",
+      "cicids2018_column": "Idle Max",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.074); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.0739,
+      "iqr_2017": 5186866.25,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    },
+    {
+      "feature": "Idle Min",
+      "cicids2017_column": "Idle Min",
+      "cicids2018_column": "Idle Min",
+      "dtype_2017": "int32",
+      "dtype_2018": "float64",
+      "category": "duration_timing",
+      "unit_scale": "microseconds_assumed_cicflowmeter",
+      "depends_on_flow_timeout_or_env": true,
+      "semantic_status": "UNKNOWN",
+      "evidence_gap": "Raw parquet dtype differs (int32 vs float64) and/or large KS shift (0.074); upstream CICFlowMeter extraction source code/version not present locally.",
+      "ks_all": 0.0742,
+      "iqr_2017": 5096746.25,
+      "iqr_2018": 0.0,
+      "robust_std_diff": 0.0
+    }
+  ],
+  "model_diagnostics": {
+    "LightGBM_77_dedup": {
+      "threshold_table_2018": {
+        "0.010": {
+          "thr": 0.01,
+          "auc": 0.7116,
+          "pr": 0.4713,
+          "prec": 0.6629,
+          "rec": 0.2238,
+          "f1": 0.3346,
+          "fpr": 0.028,
+          "fnr": 0.7762,
+          "brier": 0.1913,
+          "ece": 0.1918,
+          "cm": {
+            "tn": 78039,
+            "fp": 2244,
+            "fn": 15305,
+            "tp": 4412
+          }
+        },
+        "0.025": {
+          "thr": 0.025,
+          "auc": 0.7116,
+          "pr": 0.4713,
+          "prec": 0.6363,
+          "rec": 0.0948,
+          "f1": 0.1651,
+          "fpr": 0.0133,
+          "fnr": 0.9052,
+          "brier": 0.1913,
+          "ece": 0.1918,
+          "cm": {
+            "tn": 79214,
+            "fp": 1069,
+            "fn": 17847,
+            "tp": 1870
+          }
+        },
+        "0.050": {
+          "thr": 0.05,
+          "auc": 0.7116,
+          "pr": 0.4713,
+          "prec": 0.6859,
+          "rec": 0.0698,
+          "f1": 0.1267,
+          "fpr": 0.0078,
+          "fnr": 0.9302,
+          "brier": 0.1913,
+          "ece": 0.1918,
+          "cm": {
+            "tn": 79653,
+            "fp": 630,
+            "fn": 18341,
+            "tp": 1376
+          }
+        },
+        "0.100": {
+          "thr": 0.1,
+          "auc": 0.7116,
+          "pr": 0.4713,
+          "prec": 0.7926,
+          "rec": 0.0436,
+          "f1": 0.0827,
+          "fpr": 0.0028,
+          "fnr": 0.9564,
+          "brier": 0.1913,
+          "ece": 0.1918,
+          "cm": {
+            "tn": 80058,
+            "fp": 225,
+            "fn": 18857,
+            "tp": 860
+          }
+        },
+        "0.250": {
+          "thr": 0.25,
+          "auc": 0.7116,
+          "pr": 0.4713,
+          "prec": 0.7119,
+          "rec": 0.0149,
+          "f1": 0.0292,
+          "fpr": 0.0015,
+          "fnr": 0.9851,
+          "brier": 0.1913,
+          "ece": 0.1918,
+          "cm": {
+            "tn": 80164,
+            "fp": 119,
+            "fn": 19423,
+            "tp": 294
+          }
+        },
+        "0.500": {
+          "thr": 0.5,
+          "auc": 0.7116,
+          "pr": 0.4713,
+          "prec": 0.7452,
+          "rec": 0.0117,
+          "f1": 0.0231,
+          "fpr": 0.001,
+          "fnr": 0.9883,
+          "brier": 0.1913,
+          "ece": 0.1918,
+          "cm": {
+            "tn": 80204,
+            "fp": 79,
+            "fn": 19486,
+            "tp": 231
+          }
+        }
+      },
+      "score_summary_2018_benign": {
+        "count": 80283,
+        "min": 2.7452784305340823e-06,
+        "max": 0.995457346458109,
+        "mean": 0.002348712953792497,
+        "median": 4.242599475590493e-05,
+        "p01": 6.443046555109894e-06,
+        "p05": 8.148000416565536e-06,
+        "p25": 1.60465944484864e-05,
+        "p75": 0.000318965144464756,
+        "p95": 0.00427106123570709,
+        "p99": 0.04233639036922078,
+        "positive_rates": {
+          "0.01": 0.028,
+          "0.03": 0.0133,
+          "0.05": 0.0078,
+          "0.10": 0.0028,
+          "0.25": 0.0015,
+          "0.50": 0.001
+        }
+      },
+      "score_summary_2018_attack": {
+        "count": 19717,
+        "min": 3.4584417297673156e-06,
+        "max": 0.9887820809209021,
+        "mean": 0.02065013219210113,
+        "median": 0.001373771842902842,
+        "p01": 6.983819979879402e-06,
+        "p05": 8.592978035697101e-06,
+        "p25": 2.9453157818061585e-05,
+        "p75": 0.008205957009767407,
+        "p95": 0.08847666368465042,
+        "p99": 0.567141270957195,
+        "positive_rates": {
+          "0.01": 0.2238,
+          "0.03": 0.0948,
+          "0.05": 0.0698,
+          "0.10": 0.0436,
+          "0.25": 0.0149,
+          "0.50": 0.0117
+        }
+      },
+      "importance": {
+        "top10_gain": [
+          [
+            "Bwd Packet Length Std",
+            705868.6189544853
+          ],
+          [
+            "Bwd Packet Length Min",
+            567617.0618302077
+          ],
+          [
+            "Avg Packet Size",
+            313272.1321446572
+          ],
+          [
+            "Init Bwd Win Bytes",
+            192587.34446170926
+          ],
+          [
+            "Fwd Packet Length Max",
+            178848.2141067041
+          ],
+          [
+            "Flow IAT Std",
+            119243.56952792406
+          ],
+          [
+            "Fwd Header Length",
+            115153.99971690029
+          ],
+          [
+            "Init Fwd Win Bytes",
+            63334.03118423186
+          ],
+          [
+            "Packet Length Max",
+            52330.46392014623
+          ],
+          [
+            "Fwd IAT Min",
+            48889.91547113913
+          ]
+        ],
+        "top10_gain_normalized": [
+          [
+            "Bwd Packet Length Std",
+            0.260555
+          ],
+          [
+            "Bwd Packet Length Min",
+            0.209522
+          ],
+          [
+            "Avg Packet Size",
+            0.115637
+          ],
+          [
+            "Init Bwd Win Bytes",
+            0.071089
+          ],
+          [
+            "Fwd Packet Length Max",
+            0.066018
+          ],
+          [
+            "Flow IAT Std",
+            0.044016
+          ],
+          [
+            "Fwd Header Length",
+            0.042506
+          ],
+          [
+            "Init Fwd Win Bytes",
+            0.023378
+          ],
+          [
+            "Packet Length Max",
+            0.019317
+          ],
+          [
+            "Fwd IAT Min",
+            0.018047
+          ]
+        ],
+        "gain_all_finite": true,
+        "gain_nonzero_count": 56,
+        "top10_split": [
+          [
+            "Init Fwd Win Bytes",
+            825.0
+          ],
+          [
+            "Init Bwd Win Bytes",
+            578.0
+          ],
+          [
+            "Fwd IAT Min",
+            222.0
+          ],
+          [
+            "Flow IAT Min",
+            180.0
+          ],
+          [
+            "Bwd Packets Length Total",
+            147.0
+          ],
+          [
+            "Fwd Header Length",
+            128.0
+          ],
+          [
+            "Bwd Packets/s",
+            121.0
+          ],
+          [
+            "Bwd Packet Length Mean",
+            113.0
+          ],
+          [
+            "Bwd Packet Length Std",
+            111.0
+          ],
+          [
+            "Fwd Packets Length Total",
+            101.0
+          ]
+        ],
+        "top10_split_normalized": [
+          [
+            "Init Fwd Win Bytes",
+            0.183333
+          ],
+          [
+            "Init Bwd Win Bytes",
+            0.128444
+          ],
+          [
+            "Fwd IAT Min",
+            0.049333
+          ],
+          [
+            "Flow IAT Min",
+            0.04
+          ],
+          [
+            "Bwd Packets Length Total",
+            0.032667
+          ],
+          [
+            "Fwd Header Length",
+            0.028444
+          ],
+          [
+            "Bwd Packets/s",
+            0.026889
+          ],
+          [
+            "Bwd Packet Length Mean",
+            0.025111
+          ],
+          [
+            "Bwd Packet Length Std",
+            0.024667
+          ],
+          [
+            "Fwd Packets Length Total",
+            0.022444
+          ]
+        ],
+        "split_all_finite": true,
+        "split_nonzero_count": 56
+      }
+    },
+    "XGBoost_77_dedup": {
+      "threshold_table_2018": {
+        "0.010": {
+          "thr": 0.01,
+          "auc": 0.7361,
+          "pr": 0.4899,
+          "prec": 0.7483,
+          "rec": 0.3933,
+          "f1": 0.5156,
+          "fpr": 0.0325,
+          "fnr": 0.6067,
+          "brier": 0.1894,
+          "ece": 0.1893,
+          "cm": {
+            "tn": 77675,
+            "fp": 2608,
+            "fn": 11962,
+            "tp": 7755
+          }
+        },
+        "0.025": {
+          "thr": 0.025,
+          "auc": 0.7361,
+          "pr": 0.4899,
+          "prec": 0.7116,
+          "rec": 0.2373,
+          "f1": 0.3559,
+          "fpr": 0.0236,
+          "fnr": 0.7627,
+          "brier": 0.1894,
+          "ece": 0.1893,
+          "cm": {
+            "tn": 78387,
+            "fp": 1896,
+            "fn": 15038,
+            "tp": 4679
+          }
+        },
+        "0.050": {
+          "thr": 0.05,
+          "auc": 0.7361,
+          "pr": 0.4899,
+          "prec": 0.5505,
+          "rec": 0.1084,
+          "f1": 0.1811,
+          "fpr": 0.0217,
+          "fnr": 0.8916,
+          "brier": 0.1894,
+          "ece": 0.1893,
+          "cm": {
+            "tn": 78538,
+            "fp": 1745,
+            "fn": 17580,
+            "tp": 2137
+          }
+        },
+        "0.100": {
+          "thr": 0.1,
+          "auc": 0.7361,
+          "pr": 0.4899,
+          "prec": 0.5615,
+          "rec": 0.0637,
+          "f1": 0.1143,
+          "fpr": 0.0122,
+          "fnr": 0.9363,
+          "brier": 0.1894,
+          "ece": 0.1893,
+          "cm": {
+            "tn": 79303,
+            "fp": 980,
+            "fn": 18462,
+            "tp": 1255
+          }
+        },
+        "0.250": {
+          "thr": 0.25,
+          "auc": 0.7361,
+          "pr": 0.4899,
+          "prec": 0.4834,
+          "rec": 0.0222,
+          "f1": 0.0424,
+          "fpr": 0.0058,
+          "fnr": 0.9778,
+          "brier": 0.1894,
+          "ece": 0.1893,
+          "cm": {
+            "tn": 79816,
+            "fp": 467,
+            "fn": 19280,
+            "tp": 437
+          }
+        },
+        "0.500": {
+          "thr": 0.5,
+          "auc": 0.7361,
+          "pr": 0.4899,
+          "prec": 0.626,
+          "rec": 0.0081,
+          "f1": 0.0159,
+          "fpr": 0.0012,
+          "fnr": 0.9919,
+          "brier": 0.1894,
+          "ece": 0.1893,
+          "cm": {
+            "tn": 80188,
+            "fp": 95,
+            "fn": 19558,
+            "tp": 159
+          }
+        }
+      },
+      "score_summary_2018_benign": {
+        "count": 80283,
+        "min": 8.118016921798699e-06,
+        "max": 0.9954941272735596,
+        "mean": 0.0049292047063230465,
+        "median": 0.00010237978131044656,
+        "p01": 1.2618734217539895e-05,
+        "p05": 1.3346867490326986e-05,
+        "p25": 2.8313212169450708e-05,
+        "p75": 0.00022981569054536521,
+        "p95": 0.005659999325871468,
+        "p99": 0.1797817498445511,
+        "positive_rates": {
+          "0.01": 0.0325,
+          "0.03": 0.0236,
+          "0.05": 0.0217,
+          "0.10": 0.0122,
+          "0.25": 0.0058,
+          "0.50": 0.0012
+        }
+      },
+      "score_summary_2018_attack": {
+        "count": 19717,
+        "min": 8.764021913520992e-06,
+        "max": 0.9954941272735596,
+        "mean": 0.027150608612835008,
+        "median": 0.0026778015308082104,
+        "p01": 1.2618734217539895e-05,
+        "p05": 1.6895613953238353e-05,
+        "p25": 9.338320523966104e-05,
+        "p75": 0.023282920941710472,
+        "p95": 0.10716470330953598,
+        "p99": 0.4147420823574066,
+        "positive_rates": {
+          "0.01": 0.3933,
+          "0.03": 0.2373,
+          "0.05": 0.1084,
+          "0.10": 0.0637,
+          "0.25": 0.0222,
+          "0.50": 0.0081
+        }
+      },
+      "importance": {
+        "top10_gain": [
+          [
+            "Bwd Packet Length Std",
+            6046.20556640625
+          ],
+          [
+            "Avg Packet Size",
+            4141.2158203125
+          ],
+          [
+            "Total Fwd Packets",
+            924.8626708984375
+          ],
+          [
+            "Packet Length Max",
+            922.386474609375
+          ],
+          [
+            "Fwd Header Length",
+            624.8297729492188
+          ],
+          [
+            "ACK Flag Count",
+            558.6815795898438
+          ],
+          [
+            "PSH Flag Count",
+            556.89306640625
+          ],
+          [
+            "Fwd PSH Flags",
+            368.07098388671875
+          ],
+          [
+            "Fwd Packet Length Max",
+            268.2224426269531
+          ],
+          [
+            "Protocol",
+            248.62583923339844
+          ]
+        ],
+        "top10_gain_normalized": [
+          [
+            "Bwd Packet Length Std",
+            0.354845
+          ],
+          [
+            "Avg Packet Size",
+            0.243043
+          ],
+          [
+            "Total Fwd Packets",
+            0.054279
+          ],
+          [
+            "Packet Length Max",
+            0.054134
+          ],
+          [
+            "Fwd Header Length",
+            0.036671
+          ],
+          [
+            "ACK Flag Count",
+            0.032788
+          ],
+          [
+            "PSH Flag Count",
+            0.032683
+          ],
+          [
+            "Fwd PSH Flags",
+            0.021602
+          ],
+          [
+            "Fwd Packet Length Max",
+            0.015742
+          ],
+          [
+            "Protocol",
+            0.014592
+          ]
+        ],
+        "gain_all_finite": true,
+        "gain_nonzero_count": 57,
+        "top10_split": [
+          [
+            "Init Fwd Win Bytes",
+            1078.0
+          ],
+          [
+            "Init Bwd Win Bytes",
+            1030.0
+          ],
+          [
+            "Fwd IAT Min",
+            422.0
+          ],
+          [
+            "Flow IAT Min",
+            312.0
+          ],
+          [
+            "Flow Duration",
+            309.0
+          ],
+          [
+            "Bwd Packets Length Total",
+            287.0
+          ],
+          [
+            "Bwd Packet Length Std",
+            264.0
+          ],
+          [
+            "Flow Bytes/s",
+            261.0
+          ],
+          [
+            "Fwd Packets Length Total",
+            228.0
+          ],
+          [
+            "Bwd Packets/s",
+            190.0
+          ]
+        ],
+        "top10_split_normalized": [
+          [
+            "Init Fwd Win Bytes",
+            0.129117
+          ],
+          [
+            "Init Bwd Win Bytes",
+            0.123368
+          ],
+          [
+            "Fwd IAT Min",
+            0.050545
+          ],
+          [
+            "Flow IAT Min",
+            0.03737
+          ],
+          [
+            "Flow Duration",
+            0.03701
+          ],
+          [
+            "Bwd Packets Length Total",
+            0.034375
+          ],
+          [
+            "Bwd Packet Length Std",
+            0.031621
+          ],
+          [
+            "Flow Bytes/s",
+            0.031261
+          ],
+          [
+            "Fwd Packets Length Total",
+            0.027309
+          ],
+          [
+            "Bwd Packets/s",
+            0.022757
+          ]
+        ],
+        "split_all_finite": true,
+        "split_nonzero_count": 57,
+        "top10_cover": [
+          [
+            "Avg Packet Size",
+            10195.41015625
+          ],
+          [
+            "URG Flag Count",
+            7443.728515625
+          ],
+          [
+            "Protocol",
+            7256.78857421875
+          ],
+          [
+            "Bwd Packet Length Std",
+            6626.6123046875
+          ],
+          [
+            "Bwd Packet Length Mean",
+            4668.5263671875
+          ],
+          [
+            "Bwd Header Length",
+            4197.01953125
+          ],
+          [
+            "Total Backward Packets",
+            3760.450927734375
+          ],
+          [
+            "Fwd Packet Length Mean",
+            3196.938720703125
+          ],
+          [
+            "Fwd PSH Flags",
+            2269.7197265625
+          ],
+          [
+            "Down/Up Ratio",
+            2169.689208984375
+          ]
+        ],
+        "top10_cover_normalized": [
+          [
+            "Avg Packet Size",
+            0.12792
+          ],
+          [
+            "URG Flag Count",
+            0.093395
+          ],
+          [
+            "Protocol",
+            0.091049
+          ],
+          [
+            "Bwd Packet Length Std",
+            0.083143
+          ],
+          [
+            "Bwd Packet Length Mean",
+            0.058575
+          ],
+          [
+            "Bwd Header Length",
+            0.052659
+          ],
+          [
+            "Total Backward Packets",
+            0.047182
+          ],
+          [
+            "Fwd Packet Length Mean",
+            0.040111
+          ],
+          [
+            "Fwd PSH Flags",
+            0.028478
+          ],
+          [
+            "Down/Up Ratio",
+            0.027223
+          ]
+        ],
+        "cover_all_finite": true,
+        "cover_nonzero_count": 57
+      }
+    }
+  },
+  "ablation_matrix_6_groups": {
+    "A_init_tcp_window": {
+      "removed_features": [
+        "Init Fwd Win Bytes",
+        "Init Bwd Win Bytes"
+      ],
+      "removed_count": 2,
+      "remaining_count": 75,
+      "fit_seconds": 12.5,
+      "peak_mem_mb": 61.05,
+      "val_thr": 0.09,
+      "2017_test_050": {
+        "thr": 0.5,
+        "auc": 0.996,
+        "pr": 0.9455,
+        "prec": 0.9352,
+        "rec": 0.8589,
+        "f1": 0.8954,
+        "fpr": 0.0017,
+        "fnr": 0.1411,
+        "brier": 0.0048,
+        "ece": 0.0052,
+        "cm": {
+          "tn": 77634,
+          "fp": 133,
+          "fn": 315,
+          "tp": 1918
+        }
+      },
+      "2018_050": {
+        "thr": 0.5,
+        "auc": 0.7736,
+        "pr": 0.5283,
+        "prec": 0.967,
+        "rec": 0.1799,
+        "f1": 0.3034,
+        "fpr": 0.0015,
+        "fnr": 0.8201,
+        "brier": 0.1572,
+        "ece": 0.1572,
+        "cm": {
+          "tn": 80162,
+          "fp": 121,
+          "fn": 16169,
+          "tp": 3548
+        }
+      },
+      "2018_val_thr": {
+        "thr": 0.09,
+        "auc": 0.7736,
+        "pr": 0.5283,
+        "prec": 0.8843,
+        "rec": 0.2075,
+        "f1": 0.3361,
+        "fpr": 0.0067,
+        "fnr": 0.7925,
+        "brier": 0.1572,
+        "ece": 0.1572,
+        "cm": {
+          "tn": 79748,
+          "fp": 535,
+          "fn": 15626,
+          "tp": 4091
+        }
+      }
+    },
+    "B_iat_min_max": {
+      "removed_features": [
+        "Flow IAT Max",
+        "Flow IAT Min",
+        "Fwd IAT Max",
+        "Fwd IAT Min",
+        "Bwd IAT Max",
+        "Bwd IAT Min"
+      ],
+      "removed_count": 6,
+      "remaining_count": 71,
+      "fit_seconds": 5.86,
+      "peak_mem_mb": 58.02,
+      "val_thr": 0.05,
+      "2017_test_050": {
+        "thr": 0.5,
+        "auc": 0.9969,
+        "pr": 0.958,
+        "prec": 0.928,
+        "rec": 0.8715,
+        "f1": 0.8988,
+        "fpr": 0.0019,
+        "fnr": 0.1285,
+        "brier": 0.0043,
+        "ece": 0.0031,
+        "cm": {
+          "tn": 77616,
+          "fp": 151,
+          "fn": 287,
+          "tp": 1946
+        }
+      },
+      "2018_050": {
+        "thr": 0.5,
+        "auc": 0.7758,
+        "pr": 0.5709,
+        "prec": 0.7592,
+        "rec": 0.0074,
+        "f1": 0.0146,
+        "fpr": 0.0006,
+        "fnr": 0.9926,
+        "brier": 0.1931,
+        "ece": 0.1935,
+        "cm": {
+          "tn": 80237,
+          "fp": 46,
+          "fn": 19572,
+          "tp": 145
+        }
+      },
+      "2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7758,
+        "pr": 0.5709,
+        "prec": 0.4494,
+        "rec": 0.018,
+        "f1": 0.0346,
+        "fpr": 0.0054,
+        "fnr": 0.982,
+        "brier": 0.1931,
+        "ece": 0.1935,
+        "cm": {
+          "tn": 79848,
+          "fp": 435,
+          "fn": 19362,
+          "tp": 355
+        }
+      }
+    },
+    "C_packet_length_stats": {
+      "removed_features": [
+        "Fwd Packet Length Max",
+        "Fwd Packet Length Min",
+        "Fwd Packet Length Mean",
+        "Fwd Packet Length Std",
+        "Bwd Packet Length Max",
+        "Bwd Packet Length Min",
+        "Bwd Packet Length Mean",
+        "Bwd Packet Length Std",
+        "Packet Length Min",
+        "Packet Length Max",
+        "Packet Length Mean",
+        "Packet Length Std",
+        "Packet Length Variance",
+        "Avg Packet Size"
+      ],
+      "removed_count": 14,
+      "remaining_count": 63,
+      "fit_seconds": 5.09,
+      "peak_mem_mb": 51.96,
+      "val_thr": 0.05,
+      "2017_test_050": {
+        "thr": 0.5,
+        "auc": 0.9981,
+        "pr": 0.9658,
+        "prec": 0.9566,
+        "rec": 0.8683,
+        "f1": 0.9103,
+        "fpr": 0.0011,
+        "fnr": 0.1317,
+        "brier": 0.004,
+        "ece": 0.0029,
+        "cm": {
+          "tn": 77679,
+          "fp": 88,
+          "fn": 294,
+          "tp": 1939
+        }
+      },
+      "2018_050": {
+        "thr": 0.5,
+        "auc": 0.7216,
+        "pr": 0.4574,
+        "prec": 0.7163,
+        "rec": 0.0132,
+        "f1": 0.0259,
+        "fpr": 0.0013,
+        "fnr": 0.9868,
+        "brier": 0.1914,
+        "ece": 0.1909,
+        "cm": {
+          "tn": 80180,
+          "fp": 103,
+          "fn": 19457,
+          "tp": 260
+        }
+      },
+      "2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7216,
+        "pr": 0.4574,
+        "prec": 0.5961,
+        "rec": 0.0653,
+        "f1": 0.1177,
+        "fpr": 0.0109,
+        "fnr": 0.9347,
+        "brier": 0.1914,
+        "ece": 0.1909,
+        "cm": {
+          "tn": 79411,
+          "fp": 872,
+          "fn": 18430,
+          "tp": 1287
+        }
+      }
+    },
+    "D_flow_duration_and_rates": {
+      "removed_features": [
+        "Flow Duration",
+        "Flow Bytes/s",
+        "Flow Packets/s",
+        "Fwd Packets/s",
+        "Bwd Packets/s"
+      ],
+      "removed_count": 5,
+      "remaining_count": 72,
+      "fit_seconds": 7.56,
+      "peak_mem_mb": 58.78,
+      "val_thr": 0.05,
+      "2017_test_050": {
+        "thr": 0.5,
+        "auc": 0.995,
+        "pr": 0.9529,
+        "prec": 0.9566,
+        "rec": 0.8679,
+        "f1": 0.9101,
+        "fpr": 0.0011,
+        "fnr": 0.1321,
+        "brier": 0.0041,
+        "ece": 0.0028,
+        "cm": {
+          "tn": 77679,
+          "fp": 88,
+          "fn": 295,
+          "tp": 1938
+        }
+      },
+      "2018_050": {
+        "thr": 0.5,
+        "auc": 0.7331,
+        "pr": 0.4785,
+        "prec": 0.62,
+        "rec": 0.0079,
+        "f1": 0.0155,
+        "fpr": 0.0012,
+        "fnr": 0.9921,
+        "brier": 0.1919,
+        "ece": 0.1927,
+        "cm": {
+          "tn": 80188,
+          "fp": 95,
+          "fn": 19562,
+          "tp": 155
+        }
+      },
+      "2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7331,
+        "pr": 0.4785,
+        "prec": 0.7362,
+        "rec": 0.0542,
+        "f1": 0.101,
+        "fpr": 0.0048,
+        "fnr": 0.9458,
+        "brier": 0.1919,
+        "ece": 0.1927,
+        "cm": {
+          "tn": 79900,
+          "fp": 383,
+          "fn": 18648,
+          "tp": 1069
+        }
+      }
+    },
+    "E_active_idle": {
+      "removed_features": [
+        "Active Mean",
+        "Active Std",
+        "Active Max",
+        "Active Min",
+        "Idle Mean",
+        "Idle Std",
+        "Idle Max",
+        "Idle Min"
+      ],
+      "removed_count": 8,
+      "remaining_count": 69,
+      "fit_seconds": 6.37,
+      "peak_mem_mb": 56.52,
+      "val_thr": 0.05,
+      "2017_test_050": {
+        "thr": 0.5,
+        "auc": 0.994,
+        "pr": 0.9504,
+        "prec": 0.9612,
+        "rec": 0.8657,
+        "f1": 0.9109,
+        "fpr": 0.001,
+        "fnr": 0.1343,
+        "brier": 0.004,
+        "ece": 0.0028,
+        "cm": {
+          "tn": 77689,
+          "fp": 78,
+          "fn": 300,
+          "tp": 1933
+        }
+      },
+      "2018_050": {
+        "thr": 0.5,
+        "auc": 0.7413,
+        "pr": 0.4944,
+        "prec": 0.7231,
+        "rec": 0.0072,
+        "f1": 0.0142,
+        "fpr": 0.0007,
+        "fnr": 0.9928,
+        "brier": 0.1937,
+        "ece": 0.194,
+        "cm": {
+          "tn": 80229,
+          "fp": 54,
+          "fn": 19576,
+          "tp": 141
+        }
+      },
+      "2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7413,
+        "pr": 0.4944,
+        "prec": 0.5781,
+        "rec": 0.0259,
+        "f1": 0.0496,
+        "fpr": 0.0046,
+        "fnr": 0.9741,
+        "brier": 0.1937,
+        "ece": 0.194,
+        "cm": {
+          "tn": 79910,
+          "fp": 373,
+          "fn": 19206,
+          "tp": 511
+        }
+      }
+    },
+    "F_tcp_flags_and_protocol": {
+      "removed_features": [
+        "Protocol",
+        "Fwd PSH Flags",
+        "Bwd PSH Flags",
+        "Fwd URG Flags",
+        "Bwd URG Flags",
+        "FIN Flag Count",
+        "SYN Flag Count",
+        "RST Flag Count",
+        "PSH Flag Count",
+        "ACK Flag Count",
+        "URG Flag Count",
+        "CWE Flag Count",
+        "ECE Flag Count"
+      ],
+      "removed_count": 13,
+      "remaining_count": 64,
+      "fit_seconds": 7.97,
+      "peak_mem_mb": 52.72,
+      "val_thr": 0.05,
+      "2017_test_050": {
+        "thr": 0.5,
+        "auc": 0.9964,
+        "pr": 0.9584,
+        "prec": 0.9595,
+        "rec": 0.871,
+        "f1": 0.9131,
+        "fpr": 0.0011,
+        "fnr": 0.129,
+        "brier": 0.004,
+        "ece": 0.0029,
+        "cm": {
+          "tn": 77685,
+          "fp": 82,
+          "fn": 288,
+          "tp": 1945
+        }
+      },
+      "2018_050": {
+        "thr": 0.5,
+        "auc": 0.7448,
+        "pr": 0.5248,
+        "prec": 0.8556,
+        "rec": 0.0123,
+        "f1": 0.0243,
+        "fpr": 0.0005,
+        "fnr": 0.9877,
+        "brier": 0.189,
+        "ece": 0.1908,
+        "cm": {
+          "tn": 80242,
+          "fp": 41,
+          "fn": 19474,
+          "tp": 243
+        }
+      },
+      "2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7448,
+        "pr": 0.5248,
+        "prec": 0.7985,
+        "rec": 0.0693,
+        "f1": 0.1276,
+        "fpr": 0.0043,
+        "fnr": 0.9307,
+        "brier": 0.189,
+        "ece": 0.1908,
+        "cm": {
+          "tn": 79938,
+          "fp": 345,
+          "fn": 18350,
+          "tp": 1367
+        }
+      }
+    }
+  },
+  "promotion_decision": "REJECTED"
+}

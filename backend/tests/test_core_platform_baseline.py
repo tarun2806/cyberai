@@ -43,10 +43,19 @@ class TestAnalyticsEndpointSecurity:
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_analytics_performance_authorized_analyst_allowed(self, client, auth_headers):
+    def test_analytics_performance_authorized_analyst_allowed(self, client, auth_headers, db_session):
+        from datetime import datetime, timezone
+        from app.db.models import Tenant, UserTenantMembership
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if not db_session.query(Tenant).filter(Tenant.id == "t-baseline").first():
+            db_session.add(Tenant(id="t-baseline", name="Baseline", slug="baseline", tenant_type="organization", is_active=True, created_at=now))
+            db_session.add(UserTenantMembership(user_id="uid-analyst", tenant_id="t-baseline", role="analyst", status="active", created_at=now))
+            db_session.commit()
+        headers = dict(auth_headers("analyst-token"))
+        headers["X-Tenant-ID"] = "t-baseline"
         response = client.get(
             "/api/analytics/performance",
-            headers=auth_headers("analyst-token"),
+            headers=headers,
         )
         assert response.status_code == status.HTTP_200_OK
 

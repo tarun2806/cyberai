@@ -1,17 +1,93 @@
 "use client"
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTheme, themes } from '@/contexts/ThemeContext'
-import { apiPost } from '@/lib/api'
-import { Activity } from 'lucide-react'
+import { apiGet, apiPost } from '@/lib/api'
+import { Activity, ShieldAlert, Wifi, Play, Square, AlertTriangle } from 'lucide-react'
 
-interface NetworkPacket {
+interface InterfaceInfo {
+    name: string
+    kind: string
+    is_up: boolean
+    addresses: string[]
+}
+
+interface CaptureCapabilities {
+    os: string
+    backend: string
+    scapy_available: boolean
+    has_capture_permission: boolean
+    can_capture: boolean
+    permission_hint: string | null
+    payload_capture: boolean
+    ml_from_metadata_only: boolean
+    behavioral_detection: boolean
+}
+
+interface LivePacket {
+    event_id: string
+    timestamp: number
+    interface: string
+    src_ip: string
+    dst_ip: string
+    src_port: number | null
+    dst_port: number | null
+    protocol: string
+    length: number
+    tcp_flags: string
+    direction: string
+    flow_id: string
+}
+
+interface FlowSummary {
+    flow_id: string
+    src_ip: string
+    dst_ip: string
+    src_port: number | null
+    dst_port: number | null
+    protocol: string
+    duration_s: number
+    fwd_packets: number
+    bwd_packets: number
+    fwd_bytes: number
+    bwd_bytes: number
+    detection_status: string
+    detection_source: string
+    explanation: string | null
+}
+
+interface BehavioralAnomaly {
+    event_id: string
+    timestamp: number
+    rule: string
+    severity: string
+    src_ip: string
+    dst_ip: string | null
+    protocol: string
+    threat_score: number
+    explanation: string
+}
+
+interface CaptureStats {
+    captured_packets: number
+    observed_flows: number
+    normal_flows: number
+    anomalies_detected: number
+    capture_drops: number
+    bytes_observed: number
+    packets_per_second: number
+    active_duration_s: number
+    interface: string | null
+    state: string
+}
+
+interface SimPacket {
     id: number
     timestamp: string
     source: string
     destination: string
     protocol: string
     size: number
-    status: 'normal' | 'anomaly' | 'blocked'
+    status: 'normal' | 'anomaly'
 }
 
 export const dynamic = 'force-dynamic'
@@ -20,459 +96,425 @@ export default function NetworkPage() {
     const { theme } = useTheme()
     const t = themes[theme]
 
-    const [mode, setMode] = useState<'live' | 'manual' | 'simulation'>('simulation')
-    const [isMonitoring, setIsMonitoring] = useState(false)
-    const [packets, setPackets] = useState<NetworkPacket[]>([])
-    const [stats, setStats] = useState({ total: 0, normal: 0, anomalies: 0, blocked: 0 })
+    const [mode, setMode] = useState<'live' | 'manual' | 'simulation'>('live')
+
+    // Live capture state
+    const [interfaces, setInterfaces] = useState<InterfaceInfo[]>([])
+    const [selectedIface, setSelectedIface] = useState<string>('')
+    const [bpfFilter, setBpfFilter] = useState<string>('')
+    const [capabilities, setCapabilities] = useState<CaptureCapabilities | null>(null)
+    const [captureState, setCaptureState] = useState<string>('STOPPED')
+    const [captureError, setCaptureError] = useState<string | null>(null)
+    const [liveStats, setLiveStats] = useState<CaptureStats | null>(null)
+    const [livePackets, setLivePackets] = useState<LivePacket[]>([])
+    const [liveFlows, setLiveFlows] = useState<FlowSummary[]>([])
+    const [liveAnomalies, setLiveAnomalies] = useState<BehavioralAnomaly[]>([])
+    const [busy, setBusy] = useState(false)
+
+    // Simulation state (explicitly isolated from Live)
+    const [isSimulating, setIsSimulating] = useState(false)
+    const [simPackets, setSimPackets] = useState<SimPacket[]>([])
+    const [simStats, setSimStats] = useState({ total: 0, normal: 0, anomalies: 0 })
+
+    // Manual analysis state
     const [manualInput, setManualInput] = useState('')
-    const packetsEndRef = useRef<HTMLDivElement>(null)
+    const [manualResult, setManualResult] = useState<Record<string, any> | null>(null)
+    const [manualError, setManualError] = useState<string | null>(null)
+    const [manualLoading, setManualLoading] = useState(false)
+
+    const endRef = useRef<HTMLDivElement>(null)
+
+    const refreshLiveMeta = useCallback(async () => {
+        try {
+            const [ifResp, capResp, stResp] = await Promise.all([
+                apiGet<{ interfaces: InterfaceInfo[] }>('/api/network/capture/interfaces'),
+                apiGet<CaptureCapabilities>('/api/network/capture/capabilities'),
+                apiGet<{ state: string; error: string | null; interface: string | null }>('/api/network/capture/status'),
+            ])
+            const list = ifResp?.interfaces || []
+            setInterfaces(list)
+            setSelectedIface(prev => prev || list[0]?.name || '')
+            setCapabilities(capResp)
+            setCaptureState(stResp?.state || 'STOPPED')
+            setCaptureError(stResp?.error || null)
+        } catch (err: any) {
+            setCaptureError(err?.message || 'Unable to reach capture API')
+        }
+    }, [])
+
+    const refreshLiveTelemetry = useCallback(async () => {
+        try {
+            const [st, pk, fl, an] = await Promise.all([
+                apiGet<CaptureStats>('/api/network/capture/stats'),
+                apiGet<{ packets: LivePacket[] }>('/api/network/capture/packets?limit=50'),
+                apiGet<{ flows: FlowSummary[] }>('/api/network/capture/flows?limit=25'),
+                apiGet<{ anomalies: BehavioralAnomaly[] }>('/api/network/capture/anomalies?limit=25'),
+            ])
+            setLiveStats(st)
+            setCaptureState(st.state)
+            setLivePackets(pk.packets || [])
+            setLiveFlows(fl.flows || [])
+            setLiveAnomalies(an.anomalies || [])
+        } catch (err: any) {
+            setCaptureError(err?.message || 'Live telemetry poll failed')
+        }
+    }, [])
 
     useEffect(() => {
-        if (!isMonitoring || mode !== 'simulation') return
+        if (mode !== 'live') return
+        refreshLiveMeta()
+        refreshLiveTelemetry()
+        const timer = setInterval(refreshLiveTelemetry, 2000)
+        return () => clearInterval(timer)
+    }, [mode, refreshLiveMeta, refreshLiveTelemetry])
 
-        const protocols = ['TCP', 'UDP', 'HTTP', 'HTTPS', 'DNS', 'FTP']
-        const statuses: ('normal' | 'anomaly' | 'blocked')[] = ['normal', 'normal', 'normal', 'normal', 'anomaly', 'blocked']
-
+    // Explicit synthetic simulation (never touches live counters)
+    useEffect(() => {
+        if (mode !== 'simulation' || !isSimulating) return
+        const protocols = ['TCP', 'UDP', 'HTTP', 'HTTPS', 'DNS']
         const interval = setInterval(() => {
-            const newPacket: NetworkPacket = {
-                id: Date.now(),
+            const isAnomaly = Math.random() > 0.8
+            const pkt: SimPacket = {
+                id: Date.now() + Math.floor(Math.random() * 1000),
                 timestamp: new Date().toLocaleTimeString(),
-                source: `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-                destination: `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
+                source: `192.168.1.${Math.floor(Math.random() * 250) + 1}`,
+                destination: `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
                 protocol: protocols[Math.floor(Math.random() * protocols.length)],
-                size: Math.floor(Math.random() * 5000) + 100,
-                status: statuses[Math.floor(Math.random() * statuses.length)]
+                size: Math.floor(Math.random() * 1400) + 64,
+                status: isAnomaly ? 'anomaly' : 'normal',
             }
-
-            setPackets(prev => [...prev.slice(-50), newPacket])
-            setStats(prev => ({
+            setSimPackets(prev => [pkt, ...prev.slice(0, 49)])
+            setSimStats(prev => ({
                 total: prev.total + 1,
-                normal: prev.normal + (newPacket.status === 'normal' ? 1 : 0),
-                anomalies: prev.anomalies + (newPacket.status === 'anomaly' ? 1 : 0),
-                blocked: prev.blocked + (newPacket.status === 'blocked' ? 1 : 0)
+                normal: prev.normal + (isAnomaly ? 0 : 1),
+                anomalies: prev.anomalies + (isAnomaly ? 1 : 0),
             }))
-        }, 500)
-
+        }, 700)
         return () => clearInterval(interval)
-    }, [isMonitoring])
+    }, [mode, isSimulating])
 
-    useEffect(() => {
-        packetsEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }, [packets])
+    const handleStartCapture = async () => {
+        if (!selectedIface) return
+        setBusy(true)
+        setCaptureError(null)
+        try {
+            const res = await apiPost<{ state: string; error: string | null }>('/api/network/capture/start', {
+                interface: selectedIface,
+                bpf_filter: bpfFilter,
+            })
+            setCaptureState(res.state)
+            setCaptureError(res.error || null)
+            await refreshLiveTelemetry()
+        } catch (err: any) {
+            setCaptureError(err?.message || 'Failed to start packet capture')
+        } finally {
+            setBusy(false)
+        }
+    }
 
-    const [loading, setLoading] = useState(false)
+    const handleStopCapture = async () => {
+        setBusy(true)
+        try {
+            const res = await apiPost<{ state: string; error: string | null }>('/api/network/capture/stop', {})
+            setCaptureState(res.state)
+            setCaptureError(res.error || null)
+            await refreshLiveTelemetry()
+        } catch (err: any) {
+            setCaptureError(err?.message || 'Failed to stop packet capture')
+        } finally {
+            setBusy(false)
+        }
+    }
 
     const handleManualAnalysis = async () => {
         if (!manualInput.trim()) return
-
+        setManualError(null)
+        setManualResult(null)
         try {
-            const parsedPayload = JSON.parse(manualInput)
-            setLoading(true)
-            const result = await apiPost<any>('/api/network/analyze', {
+            const parsed = JSON.parse(manualInput)
+            setManualLoading(true)
+            const result = await apiPost<Record<string, any>>('/api/network/analyze', {
                 source: 'manual',
-                payload: parsedPayload
+                payload: parsed,
             })
-            
-            const isAnomaly = result.threat_score > 70
-            const isBlocked = result.action === 'BLOCK' || result.action === 'ISOLATE'
-            const status: 'normal' | 'anomaly' | 'blocked' = isBlocked ? 'blocked' : isAnomaly ? 'anomaly' : 'normal'
-
-            const newPacket: NetworkPacket = {
-                id: Date.now(),
-                timestamp: new Date().toLocaleTimeString(),
-                source: parsedPayload.source_ip || parsedPayload.source || 'Manual Input',
-                destination: parsedPayload.destination_ip || parsedPayload.destination || 'Analysis Engine',
-                protocol: parsedPayload.protocol || 'CUSTOM',
-                size: manualInput.length,
-                status: status
-            }
-
-            setPackets([newPacket])
-            setStats({
-                total: 1,
-                normal: status === 'normal' ? 1 : 0,
-                anomalies: status === 'anomaly' ? 1 : 0,
-                blocked: status === 'blocked' ? 1 : 0
-            })
+            setManualResult(result)
         } catch (e: any) {
-            alert(e.message || 'Invalid JSON format or analysis failed')
+            setManualError(e?.message || 'Invalid JSON or feature contract violation')
         } finally {
-            setLoading(false)
+            setManualLoading(false)
         }
     }
 
-    const cardStyle = {
+    const card: React.CSSProperties = {
         background: t.bgCard,
-        borderRadius: '20px',
         border: `1px solid ${t.border}`,
-        padding: '24px'
-    }
-
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'anomaly': return t.danger
-            case 'blocked': return t.warning
-            default: return t.success
-        }
+        borderRadius: '12px',
+        padding: '18px',
     }
 
     return (
-        <div style={{ minHeight: '100%' }}>
-            {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
-                    <h1 style={{
-                        fontSize: '32px',
-                        fontWeight: 800,
-                        margin: 0,
-                        backgroundImage: `linear-gradient(135deg, ${t.textPrimary}, ${t.accent})`,
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        backgroundClip: 'text',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px'
-                    }}>
-                        🌐 Network Monitor
+                    <h1 style={{ fontSize: '24px', fontWeight: 700, color: t.textPrimary, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <Activity size={24} color={t.primary} />
+                        Network Monitor
                     </h1>
-                    <p style={{ color: t.textMuted, marginTop: '8px', fontSize: '15px' }}>
-                        Real-time traffic analysis and anomaly detection
+                    <p style={{ color: t.textMuted, fontSize: '13px', marginTop: '4px' }}>
+                        Metadata-only live packet capture, flow aggregation, and behavioral anomaly detection.
                     </p>
                 </div>
 
-                {/* Mode Toggle */}
-                <div style={{
-                    display: 'flex',
-                    background: t.bgInput,
-                    borderRadius: '12px',
-                    padding: '4px'
-                }}>
-                    {['live', 'simulation', 'manual'].map(m => (
+                <div style={{ display: 'flex', gap: '8px' }}>
+                    {(['live', 'manual', 'simulation'] as const).map(m => (
                         <button
                             key={m}
-                            onClick={() => { setMode(m as 'live' | 'simulation' | 'manual'); setPackets([]); setStats({ total: 0, normal: 0, anomalies: 0, blocked: 0 }) }}
+                            onClick={() => setMode(m)}
                             style={{
-                                padding: '10px 20px',
-                                borderRadius: '10px',
-                                border: 'none',
-                                background: mode === m ? `linear-gradient(135deg, ${t.primary}30, ${t.secondary}20)` : 'transparent',
-                                color: mode === m ? t.primary : t.textMuted,
-                                fontSize: '14px',
+                                padding: '8px 16px',
+                                borderRadius: '8px',
+                                border: `1px solid ${mode === m ? t.primary : t.border}`,
+                                background: mode === m ? `${t.primary}20` : t.bgCard,
+                                color: mode === m ? t.primary : t.textSecondary,
                                 fontWeight: 600,
-                                cursor: 'pointer'
+                                fontSize: '13px',
+                                cursor: 'pointer',
+                                textTransform: 'capitalize',
                             }}
                         >
-                            {m === 'live' ? '📡 Live' : m === 'simulation' ? '🧪 Simulation' : '📝 Manual'}
+                            {m === 'live' ? 'Live Monitoring' : m === 'manual' ? 'Manual Analysis' : 'Simulation (Synthetic)'}
                         </button>
                     ))}
                 </div>
             </div>
 
-            {/* Stats Row */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '16px',
-                marginBottom: '24px'
-            }}>
-                {[
-                    { label: 'Total Packets', value: stats.total, icon: '📦', color: t.primary },
-                    { label: 'Normal Traffic', value: stats.normal, icon: '✅', color: t.success },
-                    { label: 'Anomalies', value: stats.anomalies, icon: '⚠️', color: t.danger },
-                    { label: 'Blocked', value: stats.blocked, icon: '🛡️', color: t.warning }
-                ].map((stat, i) => (
-                    <div key={i} style={{
-                        ...cardStyle,
-                        padding: '20px',
-                        borderLeft: `4px solid ${stat.color}`
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div>
-                                <div style={{ fontSize: '28px', fontWeight: 800, color: t.textPrimary }}>{stat.value}</div>
-                                <div style={{ fontSize: '13px', color: t.textMuted }}>{stat.label}</div>
-                            </div>
-                            <div style={{ fontSize: '28px' }}>{stat.icon}</div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-
             {mode === 'live' && (
-                <div className="bg-slate-900/50 backdrop-blur-md rounded-2xl border border-slate-800 p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
-                    <div className="w-16 h-16 rounded-full bg-slate-800/50 flex items-center justify-center mb-6">
-                        <Activity className="w-8 h-8 text-slate-500" />
-                    </div>
-                    <h3 className="text-xl font-bold text-white mb-2">Live monitoring unavailable</h3>
-                    <p className="text-slate-400 max-w-md">
-                        No live network source configured. To view network analysis, use the Manual Analysis tool or switch to Simulation mode.
-                    </p>
-                </div>
-            )}
+                <>
+                    {/* Capture Controls & Capability Status */}
+                    <div style={card}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                                <Wifi size={18} color={captureState === 'RUNNING' ? '#10b981' : t.textMuted} />
+                                <select
+                                    value={selectedIface}
+                                    onChange={e => setSelectedIface(e.target.value)}
+                                    disabled={captureState === 'RUNNING'}
+                                    style={{
+                                        padding: '8px 12px',
+                                        borderRadius: '8px',
+                                        border: `1px solid ${t.border}`,
+                                        background: t.bgInput,
+                                        color: t.textPrimary,
+                                        fontSize: '13px',
+                                    }}
+                                >
+                                    {interfaces.length === 0 && <option value="">No interfaces found</option>}
+                                    {interfaces.map(i => (
+                                        <option key={i.name} value={i.name}>
+                                            {i.name} ({i.kind}){i.addresses[0] ? ` — ${i.addresses[0]}` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                                <input
+                                    type="text"
+                                    value={bpfFilter}
+                                    onChange={e => setBpfFilter(e.target.value)}
+                                    disabled={captureState === 'RUNNING'}
+                                    placeholder="Optional BPF filter (e.g. tcp or udp)"
+                                    style={{
+                                        padding: '8px 12px',
+                                        borderRadius: '8px',
+                                        border: `1px solid ${t.border}`,
+                                        background: t.bgInput,
+                                        color: t.textPrimary,
+                                        fontSize: '13px',
+                                        width: '240px',
+                                    }}
+                                />
+                                {captureState === 'RUNNING' ? (
+                                    <button
+                                        onClick={handleStopCapture}
+                                        disabled={busy}
+                                        style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#ef4444', color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                    >
+                                        <Square size={14} /> Stop Capture
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={handleStartCapture}
+                                        disabled={busy || !selectedIface}
+                                        style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: t.primary, color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                    >
+                                        <Play size={14} /> Start Capture
+                                    </button>
+                                )}
+                            </div>
 
-            {(mode === 'simulation') && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '24px' }}>
-                    <div style={cardStyle}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                            <h3 style={{ color: t.textPrimary, fontSize: '18px', fontWeight: 700, margin: 0 }}>
-                                📊 {mode === 'simulation' ? 'Simulation' : 'Live'} Packet Stream
-                            </h3>
-                            <button
-                                onClick={() => setIsMonitoring(!isMonitoring)}
-                                style={{
-                                    padding: '10px 20px',
-                                    borderRadius: '10px',
-                                    border: 'none',
-                                    background: isMonitoring
-                                        ? `${t.danger}20`
-                                        : `linear-gradient(135deg, ${t.success}, ${t.primary})`,
-                                    color: isMonitoring ? t.danger : 'white',
-                                    fontSize: '14px',
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px'
-                                }}
-                            >
-                                {isMonitoring ? (
-                                    <>
-                                        <span style={{
-                                            width: '8px',
-                                            height: '8px',
-                                            borderRadius: '50%',
-                                            background: t.danger,
-                                            animation: 'pulse 1s infinite'
-                                        }} />
-                                        Stop {mode === 'simulation' ? 'Simulation' : 'Monitoring'}
-                                    </>
-                                ) : `▶ Start ${mode === 'simulation' ? 'Simulation' : 'Monitoring'}`}
-                            </button>
-                        </div>
-
-                        <div style={{
-                            background: '#0d1117',
-                            borderRadius: '12px',
-                            overflow: 'hidden'
-                        }}>
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: '80px 140px 140px 80px 80px 90px',
-                                gap: '8px',
-                                padding: '12px 16px',
-                                background: 'rgba(255,255,255,0.05)',
-                                borderBottom: '1px solid rgba(255,255,255,0.1)',
+                            <span style={{
+                                padding: '5px 12px',
+                                borderRadius: '999px',
                                 fontSize: '11px',
                                 fontWeight: 700,
-                                color: 'rgba(255,255,255,0.5)',
-                                textTransform: 'uppercase'
+                                letterSpacing: '0.05em',
+                                background: captureState === 'RUNNING' ? '#10b98120' : captureState === 'PERMISSION_DENIED' || captureState === 'ERROR' ? '#ef444420' : `${t.border}80`,
+                                color: captureState === 'RUNNING' ? '#10b981' : captureState === 'PERMISSION_DENIED' || captureState === 'ERROR' ? '#ef4444' : t.textSecondary,
                             }}>
-                                <span>Time</span>
-                                <span>Source</span>
-                                <span>Destination</span>
-                                <span>Protocol</span>
-                                <span>Size</span>
-                                <span>Status</span>
-                            </div>
-
-                            <div style={{ height: '400px', overflowY: 'auto' }}>
-                                {packets.length === 0 ? (
-                                    <div style={{
-                                        padding: '60px 20px',
-                                        textAlign: 'center',
-                                        color: 'rgba(255,255,255,0.3)',
-                                        fontSize: '14px'
-                                    }}>
-                                        {isMonitoring ? 'Waiting for packets...' : 'Click "Start Monitoring" to begin'}
-                                    </div>
-                                ) : (
-                                    packets.map((packet) => (
-                                        <div
-                                            key={packet.id}
-                                            style={{
-                                                display: 'grid',
-                                                gridTemplateColumns: '80px 140px 140px 80px 80px 90px',
-                                                gap: '8px',
-                                                padding: '10px 16px',
-                                                borderBottom: '1px solid rgba(255,255,255,0.05)',
-                                                fontSize: '12px',
-                                                color: 'rgba(255,255,255,0.8)',
-                                                background: packet.status === 'anomaly'
-                                                    ? 'rgba(255, 0, 80, 0.1)'
-                                                    : packet.status === 'blocked'
-                                                        ? 'rgba(255, 200, 0, 0.1)'
-                                                        : 'transparent',
-                                                transition: 'background 0.2s'
-                                            }}
-                                        >
-                                            <span style={{ fontFamily: 'monospace' }}>{packet.timestamp}</span>
-                                            <span style={{ fontFamily: 'monospace' }}>{packet.source}</span>
-                                            <span style={{ fontFamily: 'monospace' }}>{packet.destination}</span>
-                                            <span style={{
-                                                padding: '2px 8px',
-                                                background: 'rgba(0,242,255,0.2)',
-                                                borderRadius: '4px',
-                                                color: '#00f2ff',
-                                                fontSize: '11px',
-                                                fontWeight: 600,
-                                                textAlign: 'center'
-                                            }}>
-                                                {packet.protocol}
-                                            </span>
-                                            <span>{packet.size} B</span>
-                                            <span style={{
-                                                padding: '2px 8px',
-                                                borderRadius: '4px',
-                                                background: `${getStatusColor(packet.status)}20`,
-                                                color: getStatusColor(packet.status),
-                                                fontSize: '11px',
-                                                fontWeight: 700,
-                                                textTransform: 'uppercase',
-                                                textAlign: 'center'
-                                            }}>
-                                                {packet.status}
-                                            </span>
-                                        </div>
-                                    ))
-                                )}
-                                <div ref={packetsEndRef} />
-                            </div>
+                                {captureState}
+                            </span>
                         </div>
+
+                        {(captureError || (capabilities && !capabilities.can_capture && capabilities.permission_hint)) && (
+                            <div style={{ marginTop: '12px', padding: '10px 14px', borderRadius: '8px', background: '#f59e0b15', border: '1px solid #f59e0b40', color: '#fbbf24', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <AlertTriangle size={16} />
+                                <span>{captureError || capabilities?.permission_hint}</span>
+                            </div>
+                        )}
                     </div>
 
-                    {/* Sidebar */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                        {/* Network Visualization */}
-                        <div style={cardStyle}>
-                            <h4 style={{ color: t.textPrimary, fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>
-                                🕸️ Traffic Flow
-                            </h4>
-                            <div style={{
-                                height: '200px',
-                                background: t.bgInput,
-                                borderRadius: '12px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                position: 'relative',
-                                overflow: 'hidden'
-                            }}>
-                                <div style={{
-                                    width: '60px',
-                                    height: '60px',
-                                    borderRadius: '50%',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '24px',
-                                    boxShadow: isMonitoring ? `0 0 30px ${t.primary}` : 'none',
-                                    animation: isMonitoring ? 'pulse 2s infinite' : 'none'
-                                }}>
-                                    🛡️
-                                </div>
-
-                                {isMonitoring && [...Array(6)].map((_, i) => (
-                                    <div key={i} style={{
-                                        position: 'absolute',
-                                        width: '8px',
-                                        height: '8px',
-                                        borderRadius: '50%',
-                                        background: i % 3 === 0 ? t.danger : t.success,
-                                        animation: `orbit ${2 + i * 0.5}s linear infinite`,
-                                        transformOrigin: 'center',
-                                        left: '50%',
-                                        top: '50%'
-                                    }} />
-                                ))}
+                    {/* Live Metrics (truthful: Detected/Flagged, never fake Blocked) */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+                        {[
+                            { label: 'Captured Packets', value: liveStats?.captured_packets ?? 0 },
+                            { label: 'Observed Flows', value: liveStats?.observed_flows ?? 0 },
+                            { label: 'Normal Flows', value: liveStats?.normal_flows ?? 0 },
+                            { label: 'Flagged Anomalies', value: liveStats?.anomalies_detected ?? 0 },
+                            { label: 'Capture Drops', value: liveStats?.capture_drops ?? 0 },
+                            { label: 'Bytes Observed', value: (liveStats?.bytes_observed ?? 0).toLocaleString() },
+                            { label: 'Packets / Sec', value: (liveStats?.packets_per_second ?? 0).toFixed(2) },
+                            { label: 'Active Duration', value: `${(liveStats?.active_duration_s ?? 0).toFixed(1)}s` },
+                        ].map(item => (
+                            <div key={item.label} style={card}>
+                                <div style={{ fontSize: '11px', color: t.textMuted, textTransform: 'uppercase' }}>{item.label}</div>
+                                <div style={{ fontSize: '22px', fontWeight: 700, color: t.textPrimary, marginTop: '6px' }}>{item.value}</div>
                             </div>
-                        </div>
+                        ))}
+                    </div>
 
-                        {/* Legend */}
-                        <div style={cardStyle}>
-                            <h4 style={{ color: t.textPrimary, fontSize: '16px', fontWeight: 700, marginBottom: '12px' }}>
-                                📋 Status Legend
-                            </h4>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                {[
-                                    { status: 'Normal', color: t.success, desc: 'Safe traffic' },
-                                    { status: 'Anomaly', color: t.danger, desc: 'Suspicious pattern detected' },
-                                    { status: 'Blocked', color: t.warning, desc: 'Firewall blocked' }
-                                ].map((item, i) => (
-                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <div style={{
-                                            width: '12px',
-                                            height: '12px',
-                                            borderRadius: '3px',
-                                            background: item.color
-                                        }} />
-                                        <div>
-                                            <div style={{ fontSize: '13px', fontWeight: 600, color: t.textPrimary }}>{item.status}</div>
-                                            <div style={{ fontSize: '11px', color: t.textMuted }}>{item.desc}</div>
-                                        </div>
+                    {/* Behavioral Anomalies */}
+                    {liveAnomalies.length > 0 && (
+                        <div style={card}>
+                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <ShieldAlert size={16} /> Flagged Behavioral Anomalies
+                            </h3>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                {liveAnomalies.map(a => (
+                                    <div key={a.event_id} style={{ padding: '10px 12px', borderRadius: '8px', background: '#ef444410', border: '1px solid #ef444430', fontSize: '12px', color: t.textPrimary }}>
+                                        <strong>[{a.severity}] {a.rule}</strong> — {a.explanation}
                                     </div>
                                 ))}
                             </div>
                         </div>
+                    )}
+
+                    {/* Real Flows & Packet Metadata */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                        <div style={{ ...card, overflowX: 'auto' }}>
+                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: t.textPrimary, marginBottom: '10px' }}>Observed Flows ({liveFlows.length})</h3>
+                            <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse', color: t.textSecondary }}>
+                                <thead>
+                                    <tr style={{ textAlign: 'left', borderBottom: `1px solid ${t.border}` }}>
+                                        <th style={{ padding: '6px' }}>Flow</th>
+                                        <th style={{ padding: '6px' }}>Proto</th>
+                                        <th style={{ padding: '6px' }}>Pkts (F/B)</th>
+                                        <th style={{ padding: '6px' }}>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {liveFlows.length === 0 ? (
+                                        <tr><td colSpan={4} style={{ padding: '14px', color: t.textMuted }}>No flows captured yet.</td></tr>
+                                    ) : liveFlows.map(f => (
+                                        <tr key={f.flow_id} style={{ borderBottom: `1px solid ${t.border}40` }}>
+                                            <td style={{ padding: '6px', fontFamily: 'monospace' }}>{f.src_ip}:{f.src_port ?? '-'} → {f.dst_ip}:{f.dst_port ?? '-'}</td>
+                                            <td style={{ padding: '6px' }}>{f.protocol}</td>
+                                            <td style={{ padding: '6px' }}>{f.fwd_packets}/{f.bwd_packets}</td>
+                                            <td style={{ padding: '6px', color: f.detection_status === 'anomaly' ? '#ef4444' : '#10b981' }}>{f.detection_status}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style={{ ...card, overflowX: 'auto' }}>
+                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: t.textPrimary, marginBottom: '10px' }}>Recent Packet Metadata ({livePackets.length})</h3>
+                            <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse', color: t.textSecondary }}>
+                                <thead>
+                                    <tr style={{ textAlign: 'left', borderBottom: `1px solid ${t.border}` }}>
+                                        <th style={{ padding: '6px' }}>Source</th>
+                                        <th style={{ padding: '6px' }}>Dest</th>
+                                        <th style={{ padding: '6px' }}>Proto</th>
+                                        <th style={{ padding: '6px' }}>Len</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {livePackets.length === 0 ? (
+                                        <tr><td colSpan={4} style={{ padding: '14px', color: t.textMuted }}>No packets captured yet.</td></tr>
+                                    ) : livePackets.map(p => (
+                                        <tr key={p.event_id} style={{ borderBottom: `1px solid ${t.border}40` }}>
+                                            <td style={{ padding: '6px', fontFamily: 'monospace' }}>{p.src_ip}:{p.src_port ?? '-'}</td>
+                                            <td style={{ padding: '6px', fontFamily: 'monospace' }}>{p.dst_ip}:{p.dst_port ?? '-'}</td>
+                                            <td style={{ padding: '6px' }}>{p.protocol} {p.tcp_flags}</td>
+                                            <td style={{ padding: '6px' }}>{p.length}B</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            <div ref={endRef} />
+                        </div>
+                    </div>
+                </>
+            )}
+
+            {mode === 'simulation' && (
+                <div style={card}>
+                    <div style={{ marginBottom: '12px', padding: '10px 14px', borderRadius: '8px', background: '#6366f115', border: '1px solid #6366f140', color: '#818cf8', fontSize: '12px' }}>
+                        <strong>Synthetic Testing Mode:</strong> Simulated traffic is isolated and never affects Live Monitoring counters or incidents.
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '14px' }}>
+                        <button
+                            onClick={() => setIsSimulating(s => !s)}
+                            style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: isSimulating ? '#ef4444' : t.primary, color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+                        >
+                            {isSimulating ? 'Stop Simulation' : 'Start Simulation'}
+                        </button>
+                        <span style={{ fontSize: '13px', color: t.textSecondary }}>
+                            Total: {simStats.total} | Normal: {simStats.normal} | Flagged: {simStats.anomalies}
+                        </span>
+                    </div>
+                    <div style={{ maxHeight: '300px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '12px', color: t.textSecondary }}>
+                        {simPackets.map(p => (
+                            <div key={p.id} style={{ padding: '4px 0', borderBottom: `1px solid ${t.border}30` }}>
+                                [{p.timestamp}] {p.source} → {p.destination} ({p.protocol}, {p.size}B) — {p.status}
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}
 
             {mode === 'manual' && (
-                // Manual Mode
-                <div style={cardStyle}>
-                    <h3 style={{ color: t.textPrimary, fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>
-                        📝 Manual Packet Analysis
-                    </h3>
-                    <p style={{ color: t.textMuted, fontSize: '14px', marginBottom: '16px' }}>
-                        Enter a JSON payload to analyze for anomalies
-                    </p>
+                <div style={card}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 700, color: t.textPrimary, marginBottom: '10px' }}>Manual Flow Analysis (78-Feature CICIDS Contract)</h3>
                     <textarea
                         value={manualInput}
-                        onChange={(e) => setManualInput(e.target.value)}
-                        placeholder='{"source_ip": "192.168.1.100", "dest_ip": "10.0.0.1", "port": 443, "protocol": "TCP", "payload": "..."}'
-                        style={{
-                            width: '100%',
-                            height: '200px',
-                            padding: '16px',
-                            background: t.bgInput,
-                            border: `1px solid ${t.border}`,
-                            borderRadius: '12px',
-                            color: t.textPrimary,
-                            fontSize: '14px',
-                            fontFamily: 'monospace',
-                            resize: 'none',
-                            outline: 'none'
-                        }}
+                        onChange={e => setManualInput(e.target.value)}
+                        rows={8}
+                        placeholder='{"source_ip": "10.0.0.1", ...all 78 required CICIDS features...}'
+                        style={{ width: '100%', padding: '12px', borderRadius: '8px', border: `1px solid ${t.border}`, background: t.bgInput, color: t.textPrimary, fontFamily: 'monospace', fontSize: '12px' }}
                     />
                     <button
                         onClick={handleManualAnalysis}
-                        style={{
-                            marginTop: '16px',
-                            padding: '14px 28px',
-                            borderRadius: '12px',
-                            border: 'none',
-                            background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                            color: 'white',
-                            fontSize: '15px',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                        }}
+                        disabled={manualLoading}
+                        style={{ marginTop: '12px', padding: '10px 20px', borderRadius: '8px', border: 'none', background: t.primary, color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
                     >
-                        🔍 Analyze Packet
+                        {manualLoading ? 'Analyzing...' : 'Analyze Flow'}
                     </button>
+                    {manualError && <div style={{ marginTop: '10px', color: '#ef4444', fontSize: '13px' }}>{manualError}</div>}
+                    {manualResult && (
+                        <pre style={{ marginTop: '12px', padding: '12px', borderRadius: '8px', background: t.bgInput, color: t.textPrimary, fontSize: '12px', overflowX: 'auto' }}>
+                            {JSON.stringify(manualResult, null, 2)}
+                        </pre>
+                    )}
                 </div>
             )}
-
-            <style jsx global>{`
-                @keyframes pulse {
-                    0%, 100% { opacity: 1; transform: scale(1); }
-                    50% { opacity: 0.7; transform: scale(1.05); }
-                }
-                @keyframes orbit {
-                    from { transform: rotate(0deg) translateX(60px) rotate(0deg); }
-                    to { transform: rotate(360deg) translateX(60px) rotate(-360deg); }
-                }
-            `}</style>
         </div>
     )
 }

@@ -63,6 +63,7 @@ def test_phishing_missing_or_empty_never_clean(raw):
 
 def test_phishing_url_only_valid_leaves_email_none():
     agent = PhishingAgent()
+    agent._url_model_pref = "legacy_v2"
     mock_model = MagicMock()
     mock_model.predict_proba.return_value = [[0.8, 0.2]]
     mock_scaler = MagicMock()

@@ -38,6 +38,11 @@ Configure backend settings via environment variables or `backend/.env` (see `bac
   - `EMAIL_SHADOW_MAX_INFLIGHT=8`
   - `EMAIL_SHADOW_MAX_RECORDS_PER_TENANT=1000`
 
+### Optional Live Network Packet Capture Permissions
+Live capture (`backend/app/services/network_capture/`) is metadata-only, disabled until explicitly started by an analyst, and uses **Scapy** (`pip install scapy`). It never silently falls back to simulation.
+- **macOS (non-root):** grant read access to `/dev/bpf*` (e.g., Wireshark ChmodBPF or `sudo chmod o+r /dev/bpf*`).
+- **Linux (non-root):** `sudo setcap cap_net_raw,cap_net_admin=eip $(which python3)`.
+
 Configure frontend via `frontend/.env.local`:
 - `NEXT_PUBLIC_API_URL` (e.g., `http://localhost:8000`)
 - `NEXT_PUBLIC_FIREBASE_API_KEY`

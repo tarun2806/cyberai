@@ -1,0 +1,2396 @@
+{
+  "phase": "30",
+  "evaluation_integrity_notice": "DEVELOPMENT_EVIDENCE_ONLY: Both CICIDS-2017 and CSE-CIC-IDS2018 were inspected in Phases 27-29; no untouched external holdout exists locally.",
+  "package_versions": {
+    "python": "3.14.0",
+    "numpy": "2.4.0",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.8.0",
+    "lightgbm": "4.6.0",
+    "xgboost": "3.1.2"
+  },
+  "contract_sha256": "e91511e9bd640fa7ce0727a26f8c7817ee8af7c2b20dfcfab3da6df5af4c6314",
+  "split_groups": {
+    "train_all": [
+      "2017_Mon",
+      "2017_Thu",
+      "2017_Tue",
+      "2018_02_14",
+      "2018_02_16",
+      "2018_02_22",
+      "2018_02_23"
+    ],
+    "train_2017_only": [
+      "2017_Mon",
+      "2017_Thu",
+      "2017_Tue"
+    ],
+    "val_calibration": [
+      "2017_Wed",
+      "2018_02_21",
+      "2018_03_01"
+    ],
+    "eval_dev_holdout": [
+      "2017_Fri",
+      "2018_02_15",
+      "2018_02_20",
+      "2018_02_28",
+      "2018_03_02"
+    ],
+    "exact_overlap_removed_from_train_all": 1696
+  },
+  "inventory": [
+    {
+      "dataset": "CICIDS2017",
+      "file": "Benign-Monday-no-metadata.parquet",
+      "capture_group": "2017_Mon",
+      "full_row_count": 458831,
+      "benign_count": 458831,
+      "attack_count": 0,
+      "attack_families": {
+        "Benign": 458831
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "Botnet-Friday-no-metadata.parquet",
+      "capture_group": "2017_Fri",
+      "full_row_count": 176038,
+      "benign_count": 174601,
+      "attack_count": 1437,
+      "attack_families": {
+        "Benign": 174601,
+        "Botnet": 1437
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "Bruteforce-Tuesday-no-metadata.parquet",
+      "capture_group": "2017_Tue",
+      "full_row_count": 389714,
+      "benign_count": 380564,
+      "attack_count": 9150,
+      "attack_families": {
+        "Benign": 380564,
+        "BruteForce": 9150
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "DDoS-Friday-no-metadata.parquet",
+      "capture_group": "2017_Fri",
+      "full_row_count": 221264,
+      "benign_count": 93250,
+      "attack_count": 128014,
+      "attack_families": {
+        "Benign": 93250,
+        "DDoS": 128014
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "DoS-Wednesday-no-metadata.parquet",
+      "capture_group": "2017_Wed",
+      "full_row_count": 584991,
+      "benign_count": 391235,
+      "attack_count": 193756,
+      "attack_families": {
+        "Benign": 391235,
+        "DoS": 193756
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "Infiltration-Thursday-no-metadata.parquet",
+      "capture_group": "2017_Thu",
+      "full_row_count": 207630,
+      "benign_count": 207594,
+      "attack_count": 36,
+      "attack_families": {
+        "Benign": 207594,
+        "Infiltration": 36
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "Portscan-Friday-no-metadata.parquet",
+      "capture_group": "2017_Fri",
+      "full_row_count": 119522,
+      "benign_count": 117566,
+      "attack_count": 1956,
+      "attack_families": {
+        "Benign": 117566,
+        "PortScan": 1956
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CICIDS2017",
+      "file": "WebAttacks-Thursday-no-metadata.parquet",
+      "capture_group": "2017_Thu",
+      "full_row_count": 155820,
+      "benign_count": 153677,
+      "attack_count": 2143,
+      "attack_families": {
+        "Benign": 153677,
+        "WebAttack": 2143
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_03_02",
+      "full_row_count": 771587,
+      "benign_count": 627052,
+      "attack_count": 144535,
+      "attack_families": {
+        "Benign": 627052,
+        "Botnet": 144535
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "Bruteforce-Wednesday-14-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_14",
+      "full_row_count": 619346,
+      "benign_count": 525245,
+      "attack_count": 94101,
+      "attack_families": {
+        "Benign": 525245,
+        "BruteForce": 94101
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "DDoS1-Tuesday-20-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_20",
+      "full_row_count": 954846,
+      "benign_count": 379482,
+      "attack_count": 575364,
+      "attack_families": {
+        "Benign": 379482,
+        "DDoS": 575364
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "DDoS2-Wednesday-21-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_21",
+      "full_row_count": 561396,
+      "benign_count": 360805,
+      "attack_count": 200591,
+      "attack_families": {
+        "Benign": 360805,
+        "DDoS": 200591
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "DoS1-Thursday-15-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_15",
+      "full_row_count": 794812,
+      "benign_count": 743498,
+      "attack_count": 51314,
+      "attack_families": {
+        "Benign": 743498,
+        "DoS": 51314
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "DoS2-Friday-16-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_16",
+      "full_row_count": 591873,
+      "benign_count": 446619,
+      "attack_count": 145254,
+      "attack_families": {
+        "Benign": 446619,
+        "DoS": 145254
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "Infil1-Wednesday-28-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_28",
+      "full_row_count": 456873,
+      "benign_count": 400424,
+      "attack_count": 56449,
+      "attack_families": {
+        "Benign": 400424,
+        "Infiltration": 56449
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "Infil2-Thursday-01-03-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_03_01",
+      "full_row_count": 249170,
+      "benign_count": 187136,
+      "attack_count": 62034,
+      "attack_families": {
+        "Benign": 187136,
+        "Infiltration": 62034
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "Web1-Thursday-22-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_22",
+      "full_row_count": 830224,
+      "benign_count": 829883,
+      "attack_count": 341,
+      "attack_families": {
+        "Benign": 829883,
+        "WebAttack": 341
+      },
+      "feature_count": 77
+    },
+    {
+      "dataset": "CSE_CIC_IDS2018",
+      "file": "Web2-Friday-23-02-2018_TrafficForML_CICFlowMeter.parquet",
+      "capture_group": "2018_02_23",
+      "full_row_count": 829405,
+      "benign_count": 828864,
+      "attack_count": 541,
+      "attack_families": {
+        "Benign": 828864,
+        "WebAttack": 541
+      },
+      "feature_count": 77
+    }
+  ],
+  "experiments": [
+    {
+      "train_mode": "2017_only",
+      "feature_config": "D_robust_no_const",
+      "feature_count": 64,
+      "algo": "lgbm",
+      "balanced_weights": false,
+      "fit_seconds": 2.27,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.4508,
+        "pr": 0.2197,
+        "prec": 0.1639,
+        "rec": 0.002,
+        "f1": 0.0039,
+        "fpr": 0.0029,
+        "fnr": 0.998,
+        "brier": 0.2272,
+        "ece": 0.2271,
+        "cm": {
+          "tn": 135010,
+          "fp": 398,
+          "fn": 39514,
+          "tp": 78
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.4508,
+        "pr": 0.2197,
+        "prec": 0.0663,
+        "rec": 0.0035,
+        "f1": 0.0066,
+        "fpr": 0.0144,
+        "fnr": 0.9965,
+        "brier": 0.2272,
+        "ece": 0.2271,
+        "cm": {
+          "tn": 133463,
+          "fp": 1945,
+          "fn": 39454,
+          "tp": 138
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.46,
+        "auc": 0.4561,
+        "pr": 0.2235,
+        "prec": 0.1655,
+        "rec": 0.0193,
+        "f1": 0.0345,
+        "fpr": 0.0284,
+        "fnr": 0.9807,
+        "brier": 0.1873,
+        "ece": 0.086,
+        "cm": {
+          "tn": 131562,
+          "fp": 3846,
+          "fn": 38829,
+          "tp": 763
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.4264,
+        "pr": 0.2048,
+        "prec": 0.1887,
+        "rec": 0.0836,
+        "f1": 0.1158,
+        "fpr": 0.105,
+        "fnr": 0.9164,
+        "brier": 0.1945,
+        "ece": 0.0744,
+        "cm": {
+          "tn": 121188,
+          "fp": 14220,
+          "fn": 36284,
+          "tp": 3308
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.5988,
+        "pr": 0.2482,
+        "prec": 0.0664,
+        "rec": 0.0087,
+        "f1": 0.0154,
+        "fpr": 0.0307,
+        "fnr": 0.9913,
+        "brier": 0.2024,
+        "ece": 0.2022,
+        "cm": {
+          "tn": 58136,
+          "fp": 1843,
+          "fn": 14890,
+          "tp": 131
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.3724,
+        "pr": 0.2279,
+        "prec": 0.0642,
+        "rec": 0.0003,
+        "f1": 0.0006,
+        "fpr": 0.0014,
+        "fnr": 0.9997,
+        "brier": 0.2458,
+        "ece": 0.2459,
+        "cm": {
+          "tn": 75327,
+          "fp": 102,
+          "fn": 24564,
+          "tp": 7
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.5988,
+          "rec_val_thr": 0.0087,
+          "fpr_val_thr": 0.0307
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.4245,
+          "rec_val_thr": 0.0024,
+          "fpr_val_thr": 0.0006
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.3931,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0002
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.5175,
+          "rec_val_thr": 0.001,
+          "fpr_val_thr": 0.0038
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.2021,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0001
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.0006,
+          "rec_val_thr": 0.0024
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.001
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.1833,
+          "rec_val_thr": 0.3048
+        }
+      }
+    },
+    {
+      "train_mode": "multi_unweighted",
+      "feature_config": "A_full_77",
+      "feature_count": 77,
+      "algo": "lgbm",
+      "balanced_weights": false,
+      "fit_seconds": 4.84,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.9062,
+        "pr": 0.7165,
+        "prec": 0.9633,
+        "rec": 0.0166,
+        "f1": 0.0326,
+        "fpr": 0.0002,
+        "fnr": 0.9834,
+        "brier": 0.2216,
+        "ece": 0.222,
+        "cm": {
+          "tn": 135383,
+          "fp": 25,
+          "fn": 38935,
+          "tp": 657
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.9062,
+        "pr": 0.7165,
+        "prec": 0.8515,
+        "rec": 0.024,
+        "f1": 0.0468,
+        "fpr": 0.0012,
+        "fnr": 0.976,
+        "brier": 0.2216,
+        "ece": 0.222,
+        "cm": {
+          "tn": 135242,
+          "fp": 166,
+          "fn": 38640,
+          "tp": 952
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.47,
+        "auc": 0.9067,
+        "pr": 0.7162,
+        "prec": 0.8208,
+        "rec": 0.2185,
+        "f1": 0.3451,
+        "fpr": 0.0139,
+        "fnr": 0.7815,
+        "brier": 0.1301,
+        "ece": 0.1605,
+        "cm": {
+          "tn": 133520,
+          "fp": 1888,
+          "fn": 30943,
+          "tp": 8649
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.8979,
+        "pr": 0.6604,
+        "prec": 0.8204,
+        "rec": 0.2185,
+        "f1": 0.345,
+        "fpr": 0.014,
+        "fnr": 0.7815,
+        "brier": 0.1332,
+        "ece": 0.1545,
+        "cm": {
+          "tn": 133514,
+          "fp": 1894,
+          "fn": 30943,
+          "tp": 8649
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.9039,
+        "pr": 0.5271,
+        "prec": 0.4634,
+        "rec": 0.0051,
+        "f1": 0.01,
+        "fpr": 0.0015,
+        "fnr": 0.9949,
+        "brier": 0.1996,
+        "ece": 0.1995,
+        "cm": {
+          "tn": 59891,
+          "fp": 88,
+          "fn": 14945,
+          "tp": 76
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.9068,
+        "pr": 0.8128,
+        "prec": 0.9182,
+        "rec": 0.0357,
+        "f1": 0.0686,
+        "fpr": 0.001,
+        "fnr": 0.9643,
+        "brier": 0.2381,
+        "ece": 0.2389,
+        "cm": {
+          "tn": 75351,
+          "fp": 78,
+          "fn": 23695,
+          "tp": 876
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.9039,
+          "rec_val_thr": 0.0051,
+          "fpr_val_thr": 0.0015
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.99,
+          "rec_val_thr": 0.5193,
+          "fpr_val_thr": 0.0003
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.976,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0002
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.4939,
+          "rec_val_thr": 0.0006,
+          "fpr_val_thr": 0.0027
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.9416,
+          "rec_val_thr": 0.0053,
+          "fpr_val_thr": 0.0005
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0038,
+          "rec_val_thr": 0.0051
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.3743,
+          "rec_val_thr": 0.5193
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0006
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0619,
+          "rec_val_thr": 0.181
+        }
+      }
+    },
+    {
+      "train_mode": "multi_unweighted",
+      "feature_config": "B_no_init_win",
+      "feature_count": 75,
+      "algo": "lgbm",
+      "balanced_weights": false,
+      "fit_seconds": 5.37,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.8435,
+        "pr": 0.5095,
+        "prec": 0.4149,
+        "rec": 0.0091,
+        "f1": 0.0178,
+        "fpr": 0.0038,
+        "fnr": 0.9909,
+        "brier": 0.2259,
+        "ece": 0.2257,
+        "cm": {
+          "tn": 134899,
+          "fp": 509,
+          "fn": 39231,
+          "tp": 361
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8435,
+        "pr": 0.5095,
+        "prec": 0.2162,
+        "rec": 0.014,
+        "f1": 0.0263,
+        "fpr": 0.0148,
+        "fnr": 0.986,
+        "brier": 0.2259,
+        "ece": 0.2257,
+        "cm": {
+          "tn": 133399,
+          "fp": 2009,
+          "fn": 39038,
+          "tp": 554
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.65,
+        "auc": 0.8435,
+        "pr": 0.5095,
+        "prec": 0.1846,
+        "rec": 0.0186,
+        "f1": 0.0339,
+        "fpr": 0.0241,
+        "fnr": 0.9814,
+        "brier": 0.1472,
+        "ece": 0.1035,
+        "cm": {
+          "tn": 132149,
+          "fp": 3259,
+          "fn": 38854,
+          "tp": 738
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.6241,
+        "pr": 0.3095,
+        "prec": 0.552,
+        "rec": 0.2358,
+        "f1": 0.3304,
+        "fpr": 0.056,
+        "fnr": 0.7642,
+        "brier": 0.1709,
+        "ece": 0.073,
+        "cm": {
+          "tn": 127830,
+          "fp": 7578,
+          "fn": 30256,
+          "tp": 9336
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.841,
+        "pr": 0.4071,
+        "prec": 0.0466,
+        "rec": 0.0058,
+        "f1": 0.0103,
+        "fpr": 0.0297,
+        "fnr": 0.9942,
+        "brier": 0.2053,
+        "ece": 0.2059,
+        "cm": {
+          "tn": 58198,
+          "fp": 1781,
+          "fn": 14934,
+          "tp": 87
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8491,
+        "pr": 0.6201,
+        "prec": 0.6719,
+        "rec": 0.019,
+        "f1": 0.037,
+        "fpr": 0.003,
+        "fnr": 0.981,
+        "brier": 0.2414,
+        "ece": 0.2413,
+        "cm": {
+          "tn": 75201,
+          "fp": 228,
+          "fn": 24104,
+          "tp": 467
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.841,
+          "rec_val_thr": 0.0058,
+          "fpr_val_thr": 0.0297
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.9311,
+          "rec_val_thr": 0.2734,
+          "fpr_val_thr": 0.0018
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.9454,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0015
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.5125,
+          "rec_val_thr": 0.0039,
+          "fpr_val_thr": 0.0065
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.7267,
+          "rec_val_thr": 0.0017,
+          "fpr_val_thr": 0.0014
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0016
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.2122,
+          "rec_val_thr": 0.2734
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0039
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0333,
+          "rec_val_thr": 0.2071
+        }
+      }
+    },
+    {
+      "train_mode": "multi_unweighted",
+      "feature_config": "C_no_init_win_iat_min",
+      "feature_count": 72,
+      "algo": "lgbm",
+      "balanced_weights": false,
+      "fit_seconds": 4.48,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.7741,
+        "pr": 0.3814,
+        "prec": 0.2311,
+        "rec": 0.0056,
+        "f1": 0.0109,
+        "fpr": 0.0054,
+        "fnr": 0.9944,
+        "brier": 0.2277,
+        "ece": 0.2267,
+        "cm": {
+          "tn": 134676,
+          "fp": 732,
+          "fn": 39372,
+          "tp": 220
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7741,
+        "pr": 0.3814,
+        "prec": 0.2063,
+        "rec": 0.0183,
+        "f1": 0.0336,
+        "fpr": 0.0206,
+        "fnr": 0.9817,
+        "brier": 0.2277,
+        "ece": 0.2267,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 38868,
+          "tp": 724
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.68,
+        "auc": 0.7741,
+        "pr": 0.3814,
+        "prec": 0.1898,
+        "rec": 0.0199,
+        "f1": 0.0361,
+        "fpr": 0.0249,
+        "fnr": 0.9801,
+        "brier": 0.1843,
+        "ece": 0.16,
+        "cm": {
+          "tn": 132040,
+          "fp": 3368,
+          "fn": 38803,
+          "tp": 789
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.5347,
+        "pr": 0.2347,
+        "prec": 0.2241,
+        "rec": 0.0662,
+        "f1": 0.1022,
+        "fpr": 0.067,
+        "fnr": 0.9338,
+        "brier": 0.201,
+        "ece": 0.125,
+        "cm": {
+          "tn": 126332,
+          "fp": 9076,
+          "fn": 36970,
+          "tp": 2622
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8151,
+        "pr": 0.3815,
+        "prec": 0.0501,
+        "rec": 0.0087,
+        "f1": 0.0148,
+        "fpr": 0.0411,
+        "fnr": 0.9913,
+        "brier": 0.2076,
+        "ece": 0.2102,
+        "cm": {
+          "tn": 57515,
+          "fp": 2464,
+          "fn": 14891,
+          "tp": 130
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7612,
+        "pr": 0.4218,
+        "prec": 0.6492,
+        "rec": 0.0242,
+        "f1": 0.0466,
+        "fpr": 0.0043,
+        "fnr": 0.9758,
+        "brier": 0.2427,
+        "ece": 0.2424,
+        "cm": {
+          "tn": 75108,
+          "fp": 321,
+          "fn": 23977,
+          "tp": 594
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.8151,
+          "rec_val_thr": 0.0087,
+          "fpr_val_thr": 0.0411
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.946,
+          "rec_val_thr": 0.3303,
+          "fpr_val_thr": 0.0024
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.8152,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0013
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.506,
+          "rec_val_thr": 0.0122,
+          "fpr_val_thr": 0.0101
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.7534,
+          "rec_val_thr": 0.0034,
+          "fpr_val_thr": 0.0015
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0032
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.1333,
+          "rec_val_thr": 0.3303
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0003,
+          "rec_val_thr": 0.0122
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0024,
+          "rec_val_thr": 0.3095
+        }
+      }
+    },
+    {
+      "train_mode": "multi_unweighted",
+      "feature_config": "D_robust_no_const",
+      "feature_count": 64,
+      "algo": "lgbm",
+      "balanced_weights": false,
+      "fit_seconds": 4.89,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.7741,
+        "pr": 0.3814,
+        "prec": 0.2311,
+        "rec": 0.0056,
+        "f1": 0.0109,
+        "fpr": 0.0054,
+        "fnr": 0.9944,
+        "brier": 0.2277,
+        "ece": 0.2267,
+        "cm": {
+          "tn": 134676,
+          "fp": 732,
+          "fn": 39372,
+          "tp": 220
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7741,
+        "pr": 0.3814,
+        "prec": 0.2063,
+        "rec": 0.0183,
+        "f1": 0.0336,
+        "fpr": 0.0206,
+        "fnr": 0.9817,
+        "brier": 0.2277,
+        "ece": 0.2267,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 38868,
+          "tp": 724
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.68,
+        "auc": 0.7741,
+        "pr": 0.3814,
+        "prec": 0.1898,
+        "rec": 0.0199,
+        "f1": 0.0361,
+        "fpr": 0.0249,
+        "fnr": 0.9801,
+        "brier": 0.1843,
+        "ece": 0.16,
+        "cm": {
+          "tn": 132040,
+          "fp": 3368,
+          "fn": 38803,
+          "tp": 789
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.5347,
+        "pr": 0.2347,
+        "prec": 0.2241,
+        "rec": 0.0662,
+        "f1": 0.1022,
+        "fpr": 0.067,
+        "fnr": 0.9338,
+        "brier": 0.201,
+        "ece": 0.125,
+        "cm": {
+          "tn": 126332,
+          "fp": 9076,
+          "fn": 36970,
+          "tp": 2622
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8151,
+        "pr": 0.3815,
+        "prec": 0.0501,
+        "rec": 0.0087,
+        "f1": 0.0148,
+        "fpr": 0.0411,
+        "fnr": 0.9913,
+        "brier": 0.2076,
+        "ece": 0.2102,
+        "cm": {
+          "tn": 57515,
+          "fp": 2464,
+          "fn": 14891,
+          "tp": 130
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7612,
+        "pr": 0.4218,
+        "prec": 0.6492,
+        "rec": 0.0242,
+        "f1": 0.0466,
+        "fpr": 0.0043,
+        "fnr": 0.9758,
+        "brier": 0.2427,
+        "ece": 0.2424,
+        "cm": {
+          "tn": 75108,
+          "fp": 321,
+          "fn": 23977,
+          "tp": 594
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.8151,
+          "rec_val_thr": 0.0087,
+          "fpr_val_thr": 0.0411
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.946,
+          "rec_val_thr": 0.3303,
+          "fpr_val_thr": 0.0024
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.8152,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0013
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.506,
+          "rec_val_thr": 0.0122,
+          "fpr_val_thr": 0.0101
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.7534,
+          "rec_val_thr": 0.0034,
+          "fpr_val_thr": 0.0015
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0032
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.1333,
+          "rec_val_thr": 0.3303
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0003,
+          "rec_val_thr": 0.0122
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0024,
+          "rec_val_thr": 0.3095
+        }
+      }
+    },
+    {
+      "train_mode": "multi_balanced",
+      "feature_config": "A_full_77",
+      "feature_count": 77,
+      "algo": "lgbm",
+      "balanced_weights": true,
+      "fit_seconds": 4.78,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.9561,
+        "rec": 0.017,
+        "f1": 0.0335,
+        "fpr": 0.0002,
+        "fnr": 0.983,
+        "brier": 0.2199,
+        "ece": 0.2209,
+        "cm": {
+          "tn": 135377,
+          "fp": 31,
+          "fn": 38917,
+          "tp": 675
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.8979,
+        "rec": 0.0573,
+        "f1": 0.1077,
+        "fpr": 0.0019,
+        "fnr": 0.9427,
+        "brier": 0.2199,
+        "ece": 0.2209,
+        "cm": {
+          "tn": 135150,
+          "fp": 258,
+          "fn": 37323,
+          "tp": 2269
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.48,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.6947,
+        "rec": 0.2224,
+        "f1": 0.337,
+        "fpr": 0.0286,
+        "fnr": 0.7776,
+        "brier": 0.1347,
+        "ece": 0.143,
+        "cm": {
+          "tn": 131538,
+          "fp": 3870,
+          "fn": 30786,
+          "tp": 8806
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.8564,
+        "pr": 0.5976,
+        "prec": 0.6171,
+        "rec": 0.2435,
+        "f1": 0.3492,
+        "fpr": 0.0442,
+        "fnr": 0.7565,
+        "brier": 0.1436,
+        "ece": 0.1648,
+        "cm": {
+          "tn": 129426,
+          "fp": 5982,
+          "fn": 29951,
+          "tp": 9641
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8685,
+        "pr": 0.4656,
+        "prec": 0.4792,
+        "rec": 0.01,
+        "f1": 0.0196,
+        "fpr": 0.0027,
+        "fnr": 0.99,
+        "brier": 0.1993,
+        "ece": 0.199,
+        "cm": {
+          "tn": 59816,
+          "fp": 163,
+          "fn": 14871,
+          "tp": 150
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8557,
+        "pr": 0.7037,
+        "prec": 0.9571,
+        "rec": 0.0862,
+        "f1": 0.1582,
+        "fpr": 0.0013,
+        "fnr": 0.9138,
+        "brier": 0.2353,
+        "ece": 0.2373,
+        "cm": {
+          "tn": 75334,
+          "fp": 95,
+          "fn": 22452,
+          "tp": 2119
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.8685,
+          "rec_val_thr": 0.01,
+          "fpr_val_thr": 0.0027
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.9775,
+          "rec_val_thr": 0.7498,
+          "fpr_val_thr": 0.0003
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.9191,
+          "rec_val_thr": 0.0572,
+          "fpr_val_thr": 0.0002
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.4984,
+          "rec_val_thr": 0.001,
+          "fpr_val_thr": 0.0035
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.8921,
+          "rec_val_thr": 0.0055,
+          "fpr_val_thr": 0.0005
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0047,
+          "rec_val_thr": 0.0053
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0293
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.3737,
+          "rec_val_thr": 0.7498
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.001
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0976,
+          "rec_val_thr": 0.3571
+        }
+      }
+    },
+    {
+      "train_mode": "multi_balanced",
+      "feature_config": "C_no_init_win_iat_min",
+      "feature_count": 72,
+      "algo": "lgbm",
+      "balanced_weights": true,
+      "fit_seconds": 5.3,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.7348,
+        "pr": 0.3477,
+        "prec": 0.077,
+        "rec": 0.002,
+        "f1": 0.004,
+        "fpr": 0.0072,
+        "fnr": 0.998,
+        "brier": 0.229,
+        "ece": 0.2285,
+        "cm": {
+          "tn": 134437,
+          "fp": 971,
+          "fn": 39511,
+          "tp": 81
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7348,
+        "pr": 0.3477,
+        "prec": 0.1619,
+        "rec": 0.0136,
+        "f1": 0.0251,
+        "fpr": 0.0206,
+        "fnr": 0.9864,
+        "brier": 0.229,
+        "ece": 0.2285,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 39054,
+          "tp": 538
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.79,
+        "auc": 0.7348,
+        "pr": 0.3477,
+        "prec": 0.1614,
+        "rec": 0.0135,
+        "f1": 0.025,
+        "fpr": 0.0206,
+        "fnr": 0.9865,
+        "brier": 0.1817,
+        "ece": 0.1044,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 39056,
+          "tp": 536
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.5642,
+        "pr": 0.2488,
+        "prec": 0.3068,
+        "rec": 0.1058,
+        "f1": 0.1574,
+        "fpr": 0.0699,
+        "fnr": 0.8942,
+        "brier": 0.2004,
+        "ece": 0.1186,
+        "cm": {
+          "tn": 125939,
+          "fp": 9469,
+          "fn": 35402,
+          "tp": 4190
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7636,
+        "pr": 0.3338,
+        "prec": 0.0523,
+        "rec": 0.0091,
+        "f1": 0.0154,
+        "fpr": 0.0411,
+        "fnr": 0.9909,
+        "brier": 0.2085,
+        "ece": 0.2101,
+        "cm": {
+          "tn": 57514,
+          "fp": 2465,
+          "fn": 14885,
+          "tp": 136
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7141,
+        "pr": 0.3842,
+        "prec": 0.5568,
+        "rec": 0.0164,
+        "f1": 0.0318,
+        "fpr": 0.0042,
+        "fnr": 0.9836,
+        "brier": 0.2443,
+        "ece": 0.2442,
+        "cm": {
+          "tn": 75109,
+          "fp": 320,
+          "fn": 24169,
+          "tp": 402
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.7636,
+          "rec_val_thr": 0.0091,
+          "fpr_val_thr": 0.0411
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.9005,
+          "rec_val_thr": 0.2349,
+          "fpr_val_thr": 0.0051
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.7609,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0005
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.4945,
+          "rec_val_thr": 0.0039,
+          "fpr_val_thr": 0.0075
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.707,
+          "rec_val_thr": 0.0013,
+          "fpr_val_thr": 0.0016
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0012
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.008,
+          "rec_val_thr": 0.2349
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0039
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.1619,
+          "rec_val_thr": 0.3238
+        }
+      }
+    },
+    {
+      "train_mode": "multi_balanced",
+      "feature_config": "D_robust_no_const",
+      "feature_count": 64,
+      "algo": "lgbm",
+      "balanced_weights": true,
+      "fit_seconds": 3.81,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.7348,
+        "pr": 0.3477,
+        "prec": 0.077,
+        "rec": 0.002,
+        "f1": 0.004,
+        "fpr": 0.0072,
+        "fnr": 0.998,
+        "brier": 0.229,
+        "ece": 0.2285,
+        "cm": {
+          "tn": 134437,
+          "fp": 971,
+          "fn": 39511,
+          "tp": 81
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7348,
+        "pr": 0.3477,
+        "prec": 0.1619,
+        "rec": 0.0136,
+        "f1": 0.0251,
+        "fpr": 0.0206,
+        "fnr": 0.9864,
+        "brier": 0.229,
+        "ece": 0.2285,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 39054,
+          "tp": 538
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.79,
+        "auc": 0.7348,
+        "pr": 0.3477,
+        "prec": 0.1614,
+        "rec": 0.0135,
+        "f1": 0.025,
+        "fpr": 0.0206,
+        "fnr": 0.9865,
+        "brier": 0.1817,
+        "ece": 0.1044,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 39056,
+          "tp": 536
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.5642,
+        "pr": 0.2488,
+        "prec": 0.3068,
+        "rec": 0.1058,
+        "f1": 0.1574,
+        "fpr": 0.0699,
+        "fnr": 0.8942,
+        "brier": 0.2004,
+        "ece": 0.1186,
+        "cm": {
+          "tn": 125939,
+          "fp": 9469,
+          "fn": 35402,
+          "tp": 4190
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7636,
+        "pr": 0.3338,
+        "prec": 0.0523,
+        "rec": 0.0091,
+        "f1": 0.0154,
+        "fpr": 0.0411,
+        "fnr": 0.9909,
+        "brier": 0.2085,
+        "ece": 0.2101,
+        "cm": {
+          "tn": 57514,
+          "fp": 2465,
+          "fn": 14885,
+          "tp": 136
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.7141,
+        "pr": 0.3842,
+        "prec": 0.5568,
+        "rec": 0.0164,
+        "f1": 0.0318,
+        "fpr": 0.0042,
+        "fnr": 0.9836,
+        "brier": 0.2443,
+        "ece": 0.2442,
+        "cm": {
+          "tn": 75109,
+          "fp": 320,
+          "fn": 24169,
+          "tp": 402
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.7636,
+          "rec_val_thr": 0.0091,
+          "fpr_val_thr": 0.0411
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.9005,
+          "rec_val_thr": 0.2349,
+          "fpr_val_thr": 0.0051
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.7609,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0005
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.4945,
+          "rec_val_thr": 0.0039,
+          "fpr_val_thr": 0.0075
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.707,
+          "rec_val_thr": 0.0013,
+          "fpr_val_thr": 0.0016
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0012
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.008,
+          "rec_val_thr": 0.2349
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0039
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.1619,
+          "rec_val_thr": 0.3238
+        }
+      }
+    },
+    {
+      "train_mode": "multi_balanced",
+      "feature_config": "D_robust_no_const",
+      "feature_count": 64,
+      "algo": "xgb",
+      "balanced_weights": true,
+      "fit_seconds": 3.87,
+      "val_thr_raw": 0.13,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.6658,
+        "pr": 0.3083,
+        "prec": 0.171,
+        "rec": 0.0059,
+        "f1": 0.0115,
+        "fpr": 0.0084,
+        "fnr": 0.9941,
+        "brier": 0.2281,
+        "ece": 0.2273,
+        "cm": {
+          "tn": 134269,
+          "fp": 1139,
+          "fn": 39357,
+          "tp": 235
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.13,
+        "auc": 0.6658,
+        "pr": 0.3083,
+        "prec": 0.2276,
+        "rec": 0.015,
+        "f1": 0.0282,
+        "fpr": 0.0149,
+        "fnr": 0.985,
+        "brier": 0.2281,
+        "ece": 0.2273,
+        "cm": {
+          "tn": 133389,
+          "fp": 2019,
+          "fn": 38997,
+          "tp": 595
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.39,
+        "auc": 0.6658,
+        "pr": 0.3083,
+        "prec": 0.2124,
+        "rec": 0.0133,
+        "f1": 0.025,
+        "fpr": 0.0144,
+        "fnr": 0.9867,
+        "brier": 0.1762,
+        "ece": 0.0626,
+        "cm": {
+          "tn": 133461,
+          "fp": 1947,
+          "fn": 39067,
+          "tp": 525
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.6164,
+        "pr": 0.2788,
+        "prec": 0.1941,
+        "rec": 0.0109,
+        "f1": 0.0207,
+        "fpr": 0.0132,
+        "fnr": 0.9891,
+        "brier": 0.1731,
+        "ece": 0.0683,
+        "cm": {
+          "tn": 133614,
+          "fp": 1794,
+          "fn": 39160,
+          "tp": 432
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.13,
+        "auc": 0.7484,
+        "pr": 0.3278,
+        "prec": 0.0604,
+        "rec": 0.0081,
+        "f1": 0.0143,
+        "fpr": 0.0317,
+        "fnr": 0.9919,
+        "brier": 0.2089,
+        "ece": 0.2115,
+        "cm": {
+          "tn": 58080,
+          "fp": 1899,
+          "fn": 14899,
+          "tp": 122
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.13,
+        "auc": 0.587,
+        "pr": 0.311,
+        "prec": 0.7976,
+        "rec": 0.0193,
+        "f1": 0.0376,
+        "fpr": 0.0016,
+        "fnr": 0.9807,
+        "brier": 0.2426,
+        "ece": 0.243,
+        "cm": {
+          "tn": 75309,
+          "fp": 120,
+          "fn": 24098,
+          "tp": 473
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.7484,
+          "rec_val_thr": 0.0081,
+          "fpr_val_thr": 0.0317
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.887,
+          "rec_val_thr": 0.2869,
+          "fpr_val_thr": 0.0007
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.5278,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0004
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.5016,
+          "rec_val_thr": 0.0003,
+          "fpr_val_thr": 0.0042
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.7997,
+          "rec_val_thr": 0.0006,
+          "fpr_val_thr": 0.0004
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0006
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.1101,
+          "rec_val_thr": 0.2869
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0003,
+          "rec_val_thr": 0.0003
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.1286,
+          "rec_val_thr": 0.2905
+        }
+      }
+    },
+    {
+      "train_mode": "multi_balanced",
+      "feature_config": "A_full_77",
+      "feature_count": 77,
+      "algo": "xgb",
+      "balanced_weights": true,
+      "fit_seconds": 4.1,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.8583,
+        "pr": 0.5838,
+        "prec": 0.9311,
+        "rec": 0.0215,
+        "f1": 0.0421,
+        "fpr": 0.0005,
+        "fnr": 0.9785,
+        "brier": 0.2207,
+        "ece": 0.2206,
+        "cm": {
+          "tn": 135345,
+          "fp": 63,
+          "fn": 38740,
+          "tp": 852
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8583,
+        "pr": 0.5838,
+        "prec": 0.8407,
+        "rec": 0.0327,
+        "f1": 0.0629,
+        "fpr": 0.0018,
+        "fnr": 0.9673,
+        "brier": 0.2207,
+        "ece": 0.2206,
+        "cm": {
+          "tn": 135163,
+          "fp": 245,
+          "fn": 38299,
+          "tp": 1293
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.43,
+        "auc": 0.8583,
+        "pr": 0.5838,
+        "prec": 0.799,
+        "rec": 0.0335,
+        "f1": 0.0644,
+        "fpr": 0.0025,
+        "fnr": 0.9665,
+        "brier": 0.1601,
+        "ece": 0.1004,
+        "cm": {
+          "tn": 135074,
+          "fp": 334,
+          "fn": 38264,
+          "tp": 1328
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.8475,
+        "pr": 0.5535,
+        "prec": 0.7866,
+        "rec": 0.0336,
+        "f1": 0.0645,
+        "fpr": 0.0027,
+        "fnr": 0.9664,
+        "brier": 0.1336,
+        "ece": 0.1192,
+        "cm": {
+          "tn": 135047,
+          "fp": 361,
+          "fn": 38261,
+          "tp": 1331
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8929,
+        "pr": 0.5155,
+        "prec": 0.6743,
+        "rec": 0.0117,
+        "f1": 0.023,
+        "fpr": 0.0014,
+        "fnr": 0.9883,
+        "brier": 0.1994,
+        "ece": 0.1993,
+        "cm": {
+          "tn": 59894,
+          "fp": 85,
+          "fn": 14845,
+          "tp": 176
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8385,
+        "pr": 0.6468,
+        "prec": 0.8747,
+        "rec": 0.0455,
+        "f1": 0.0864,
+        "fpr": 0.0021,
+        "fnr": 0.9545,
+        "brier": 0.2366,
+        "ece": 0.2368,
+        "cm": {
+          "tn": 75269,
+          "fp": 160,
+          "fn": 23454,
+          "tp": 1117
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.8929,
+          "rec_val_thr": 0.0117,
+          "fpr_val_thr": 0.0014
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.9838,
+          "rec_val_thr": 0.6648,
+          "fpr_val_thr": 0.0009
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.9102,
+          "rec_val_thr": 0.0,
+          "fpr_val_thr": 0.0004
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.5106,
+          "rec_val_thr": 0.0039,
+          "fpr_val_thr": 0.0061
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.819,
+          "rec_val_thr": 0.0038,
+          "fpr_val_thr": 0.0
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0036,
+          "rec_val_thr": 0.0036
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.4826,
+          "rec_val_thr": 0.6648
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0019,
+          "rec_val_thr": 0.0039
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0929,
+          "rec_val_thr": 0.419
+        }
+      }
+    }
+  ],
+  "best_experimental_candidate": {
+    "artifact_file": "best_capture_aware_candidate.joblib",
+    "artifact_sha256": "8658b2d90eefda597ceba2f10c153e3792d0fcd53626be4ae661b381930c25e4",
+    "config": {
+      "train_mode": "multi_balanced",
+      "feature_config": "A_full_77",
+      "feature_count": 77,
+      "algo": "lgbm",
+      "balanced_weights": true,
+      "fit_seconds": 4.78,
+      "val_thr_raw": 0.05,
+      "eval_raw_050": {
+        "thr": 0.5,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.9561,
+        "rec": 0.017,
+        "f1": 0.0335,
+        "fpr": 0.0002,
+        "fnr": 0.983,
+        "brier": 0.2199,
+        "ece": 0.2209,
+        "cm": {
+          "tn": 135377,
+          "fp": 31,
+          "fn": 38917,
+          "tp": 675
+        }
+      },
+      "eval_raw_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.8979,
+        "rec": 0.0573,
+        "f1": 0.1077,
+        "fpr": 0.0019,
+        "fnr": 0.9427,
+        "brier": 0.2199,
+        "ece": 0.2209,
+        "cm": {
+          "tn": 135150,
+          "fp": 258,
+          "fn": 37323,
+          "tp": 2269
+        }
+      },
+      "eval_platt_val_thr": {
+        "thr": 0.48,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.6947,
+        "rec": 0.2224,
+        "f1": 0.337,
+        "fpr": 0.0286,
+        "fnr": 0.7776,
+        "brier": 0.1347,
+        "ece": 0.143,
+        "cm": {
+          "tn": 131538,
+          "fp": 3870,
+          "fn": 30786,
+          "tp": 8806
+        }
+      },
+      "eval_iso_050": {
+        "thr": 0.5,
+        "auc": 0.8564,
+        "pr": 0.5976,
+        "prec": 0.6171,
+        "rec": 0.2435,
+        "f1": 0.3492,
+        "fpr": 0.0442,
+        "fnr": 0.7565,
+        "brier": 0.1436,
+        "ece": 0.1648,
+        "cm": {
+          "tn": 129426,
+          "fp": 5982,
+          "fn": 29951,
+          "tp": 9641
+        }
+      },
+      "eval_2017_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8685,
+        "pr": 0.4656,
+        "prec": 0.4792,
+        "rec": 0.01,
+        "f1": 0.0196,
+        "fpr": 0.0027,
+        "fnr": 0.99,
+        "brier": 0.1993,
+        "ece": 0.199,
+        "cm": {
+          "tn": 59816,
+          "fp": 163,
+          "fn": 14871,
+          "tp": 150
+        }
+      },
+      "eval_2018_val_thr": {
+        "thr": 0.05,
+        "auc": 0.8557,
+        "pr": 0.7037,
+        "prec": 0.9571,
+        "rec": 0.0862,
+        "f1": 0.1582,
+        "fpr": 0.0013,
+        "fnr": 0.9138,
+        "brier": 0.2353,
+        "ece": 0.2373,
+        "cm": {
+          "tn": 75334,
+          "fp": 95,
+          "fn": 22452,
+          "tp": 2119
+        }
+      },
+      "per_group_eval": {
+        "2017_Fri": {
+          "n": 75000,
+          "pos": 15021,
+          "auc": 0.8685,
+          "rec_val_thr": 0.01,
+          "fpr_val_thr": 0.0027
+        },
+        "2018_02_15": {
+          "n": 25000,
+          "pos": 1635,
+          "auc": 0.9775,
+          "rec_val_thr": 0.7498,
+          "fpr_val_thr": 0.0003
+        },
+        "2018_02_20": {
+          "n": 25000,
+          "pos": 15098,
+          "auc": 0.9191,
+          "rec_val_thr": 0.0572,
+          "fpr_val_thr": 0.0002
+        },
+        "2018_02_28": {
+          "n": 25000,
+          "pos": 3111,
+          "auc": 0.4984,
+          "rec_val_thr": 0.001,
+          "fpr_val_thr": 0.0035
+        },
+        "2018_03_02": {
+          "n": 25000,
+          "pos": 4727,
+          "auc": 0.8921,
+          "rec_val_thr": 0.0055,
+          "fpr_val_thr": 0.0005
+        }
+      },
+      "per_family_eval": {
+        "Botnet": {
+          "n": 4941,
+          "rec_050": 0.0047,
+          "rec_val_thr": 0.0053
+        },
+        "DDoS": {
+          "n": 29485,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.0293
+        },
+        "DoS": {
+          "n": 1635,
+          "rec_050": 0.3737,
+          "rec_val_thr": 0.7498
+        },
+        "Infiltration": {
+          "n": 3111,
+          "rec_050": 0.0,
+          "rec_val_thr": 0.001
+        },
+        "PortScan": {
+          "n": 420,
+          "rec_050": 0.0976,
+          "rec_val_thr": 0.3571
+        }
+      }
+    },
+    "features": [
+      "Protocol",
+      "Flow Duration",
+      "Total Fwd Packets",
+      "Total Backward Packets",
+      "Fwd Packets Length Total",
+      "Bwd Packets Length Total",
+      "Fwd Packet Length Max",
+      "Fwd Packet Length Min",
+      "Fwd Packet Length Mean",
+      "Fwd Packet Length Std",
+      "Bwd Packet Length Max",
+      "Bwd Packet Length Min",
+      "Bwd Packet Length Mean",
+      "Bwd Packet Length Std",
+      "Flow Bytes/s",
+      "Flow Packets/s",
+      "Flow IAT Mean",
+      "Flow IAT Std",
+      "Flow IAT Max",
+      "Flow IAT Min",
+      "Fwd IAT Total",
+      "Fwd IAT Mean",
+      "Fwd IAT Std",
+      "Fwd IAT Max",
+      "Fwd IAT Min",
+      "Bwd IAT Total",
+      "Bwd IAT Mean",
+      "Bwd IAT Std",
+      "Bwd IAT Max",
+      "Bwd IAT Min",
+      "Fwd PSH Flags",
+      "Bwd PSH Flags",
+      "Fwd URG Flags",
+      "Bwd URG Flags",
+      "Fwd Header Length",
+      "Bwd Header Length",
+      "Fwd Packets/s",
+      "Bwd Packets/s",
+      "Packet Length Min",
+      "Packet Length Max",
+      "Packet Length Mean",
+      "Packet Length Std",
+      "Packet Length Variance",
+      "FIN Flag Count",
+      "SYN Flag Count",
+      "RST Flag Count",
+      "PSH Flag Count",
+      "ACK Flag Count",
+      "URG Flag Count",
+      "CWE Flag Count",
+      "ECE Flag Count",
+      "Down/Up Ratio",
+      "Avg Packet Size",
+      "Avg Fwd Segment Size",
+      "Avg Bwd Segment Size",
+      "Fwd Avg Bytes/Bulk",
+      "Fwd Avg Packets/Bulk",
+      "Fwd Avg Bulk Rate",
+      "Bwd Avg Bytes/Bulk",
+      "Bwd Avg Packets/Bulk",
+      "Bwd Avg Bulk Rate",
+      "Subflow Fwd Packets",
+      "Subflow Fwd Bytes",
+      "Subflow Bwd Packets",
+      "Subflow Bwd Bytes",
+      "Init Fwd Win Bytes",
+      "Init Bwd Win Bytes",
+      "Fwd Act Data Packets",
+      "Fwd Seg Size Min",
+      "Active Mean",
+      "Active Std",
+      "Active Max",
+      "Active Min",
+      "Idle Mean",
+      "Idle Std",
+      "Idle Max",
+      "Idle Min"
+    ],
+    "top10_gain": [
+      [
+        "Fwd Seg Size Min",
+        834329.6195358038
+      ],
+      [
+        "Init Fwd Win Bytes",
+        448502.2204027445
+      ],
+      [
+        "Fwd Packet Length Max",
+        137371.31523836777
+      ],
+      [
+        "Fwd IAT Min",
+        81875.6723060255
+      ],
+      [
+        "Bwd Packet Length Std",
+        51860.09946401417
+      ],
+      [
+        "Fwd IAT Mean",
+        44388.15193515975
+      ],
+      [
+        "Init Bwd Win Bytes",
+        30518.61588656623
+      ],
+      [
+        "Fwd Act Data Packets",
+        29042.139168033376
+      ],
+      [
+        "Packet Length Max",
+        16849.927801731974
+      ],
+      [
+        "Bwd IAT Min",
+        16172.30619728766
+      ]
+    ]
+  },
+  "promotion_decision": "REJECTED_FOR_PRODUCTION_UNTIL_UNTOUCHED_EXTERNAL_VALIDATION"
+}

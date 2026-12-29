@@ -1,0 +1,113 @@
+{
+  "contract_id": "cyberai_network_external_validation_v1",
+  "version": "1.0.0",
+  "description": "Strict machine-readable acceptance specification for independently sourced external network intrusion detection validation datasets.",
+  "feature_contract_ref": "data/dataset_registry/feature_contracts/network_cicids_77feat_contract.json",
+  "eligibility_states": [
+    "PENDING",
+    "REJECTED",
+    "PARTIALLY_VERIFIED",
+    "ACCEPTED_FOR_EXTERNAL_VALIDATION"
+  ],
+  "required_provenance_fields": [
+    "dataset_id",
+    "dataset_version",
+    "source_url_or_citation",
+    "publisher",
+    "collection_period",
+    "license_id",
+    "license_evidence_ref",
+    "redistribution_allowed",
+    "raw_input_format",
+    "feature_extractor_name",
+    "feature_extractor_version",
+    "label_methodology",
+    "prior_exposure_status"
+  ],
+  "allowed_raw_input_formats": [
+    "pcap",
+    "flow_records_with_extractor_source",
+    "cicflowmeter_csv_with_version"
+  ],
+  "supported_feature_extractors": [
+    "CICFlowMeter-v3",
+    "CICFlowMeter-v4"
+  ],
+  "disallowed_prior_exposure_statuses": [
+    "used_in_training",
+    "used_in_feature_selection",
+    "used_in_calibration",
+    "used_in_threshold_selection",
+    "inspected_in_prior_phases"
+  ],
+  "schema_and_value_rules": {
+    "require_exact_feature_names": true,
+    "require_exact_feature_order": true,
+    "reject_non_finite_values": true,
+    "require_numeric_dtypes": true,
+    "require_zero_cross_partition_exact_overlap": true,
+    "require_verified_semantics_for_acceptance": true
+  },
+  "label_rules": {
+    "canonical_binary_mapping": {
+      "0": "benign",
+      "1": "malicious"
+    },
+    "reject_unknown_labels": true,
+    "required_benign_labels": [
+      "benign"
+    ],
+    "major_attack_families": [
+      "DoS",
+      "DDoS",
+      "Botnet",
+      "PortScan",
+      "Infiltration",
+      "BruteForce",
+      "WebAttack"
+    ]
+  },
+  "capture_group_requirements": {
+    "require_capture_group_column": true,
+    "min_independent_capture_days_with_both_classes": 5,
+    "min_independent_groups_per_major_family": 2,
+    "require_disjoint_train_cal_thr_eval_groups": true,
+    "note": "Multiple files from the same capture day/session must share a single capture_group identifier and must never be counted as independent groups."
+  },
+  "evaluation_protocol": {
+    "required_partitions": [
+      "model_training_groups",
+      "calibration_groups",
+      "threshold_selection_groups",
+      "untouched_external_evaluation_groups"
+    ],
+    "fpr_operating_point_targets": [
+      0.001,
+      0.005,
+      0.01,
+      0.02
+    ],
+    "required_metrics": [
+      "roc_auc",
+      "pr_auc",
+      "precision",
+      "recall",
+      "f1",
+      "fpr",
+      "fnr",
+      "brier_score",
+      "ece",
+      "per_capture_group_metrics",
+      "per_attack_family_metrics",
+      "group_level_bootstrap_ci"
+    ],
+    "prohibited_uses_of_external_eval": [
+      "feature_selection",
+      "hyperparameter_tuning",
+      "calibration_fitting",
+      "calibration_method_selection",
+      "threshold_selection",
+      "model_selection"
+    ]
+  }
+}

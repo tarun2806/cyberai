@@ -1,0 +1,546 @@
+{
+  "phase": "31",
+  "evaluation_integrity_notice": "DEVELOPMENT_EVIDENCE_ONLY: Both CICIDS-2017 and CSE-CIC-IDS2018 were examined in Phases 27-30; no untouched external holdout exists locally.",
+  "phase30_calibration_leakage_finding": "CONFIRMED: Phase 30 fit Platt scaling AND selected thr_platt on the SAME 3 validation/calibration capture days (2017_Wed, 2018_02_21, 2018_03_01). Raw threshold search hit floor 0.05 (2.40% recall), while Platt rescaled probabilities so thr=0.47 sat inside the attack score range (21.85% recall).",
+  "artifact_audit": {
+    "file": "best_capture_aware_candidate.joblib",
+    "sha256": "8658b2d90eefda597ceba2f10c153e3792d0fcd53626be4ae661b381930c25e4",
+    "sha256_matches_phase30_manifest": true,
+    "model_class": "lightgbm.sklearn.LGBMClassifier",
+    "n_features_in": 77,
+    "classes": [
+      0,
+      1
+    ],
+    "preprocessing_embedded": false,
+    "calibration_embedded": false,
+    "threshold_embedded": false,
+    "params": {
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "importance_type": "split",
+      "learning_rate": 0.08,
+      "max_depth": 8,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 150,
+      "n_jobs": -1,
+      "num_leaves": 31,
+      "objective": null,
+      "random_state": 42,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "scale_pos_weight": 1.0,
+      "verbose": -1
+    },
+    "training_config": "multi_balanced",
+    "feature_config": "A_full_77"
+  },
+  "reproduction_raw_eval": {
+    "thr": 0.5,
+    "auc": 0.8606,
+    "pr": 0.6265,
+    "prec": 0.9561,
+    "rec": 0.017,
+    "f1": 0.0335,
+    "fpr": 0.0002,
+    "fnr": 0.983,
+    "brier": 0.2199,
+    "ece": 0.2209,
+    "cm": {
+      "tn": 135377,
+      "fp": 31,
+      "fn": 38917,
+      "tp": 675
+    }
+  },
+  "nested_group_calibration": [
+    {
+      "method": "platt",
+      "cal_days": [
+        "2018_02_21",
+        "2018_03_01"
+      ],
+      "thr_val_day": "2017_Wed",
+      "selected_thr": 0.36,
+      "eval_metrics": {
+        "thr": 0.36,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.7815,
+        "rec": 0.2209,
+        "f1": 0.3444,
+        "fpr": 0.0181,
+        "fnr": 0.7791,
+        "brier": 0.1659,
+        "ece": 0.2143,
+        "cm": {
+          "tn": 132963,
+          "fp": 2445,
+          "fn": 30848,
+          "tp": 8744
+        }
+      }
+    },
+    {
+      "method": "isotonic",
+      "cal_days": [
+        "2018_02_21",
+        "2018_03_01"
+      ],
+      "thr_val_day": "2017_Wed",
+      "selected_thr": 0.62,
+      "eval_metrics": {
+        "thr": 0.62,
+        "auc": 0.8162,
+        "pr": 0.4823,
+        "prec": 0.0,
+        "rec": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "fnr": 1.0,
+        "brier": 0.1594,
+        "ece": 0.0731,
+        "cm": {
+          "tn": 135408,
+          "fp": 0,
+          "fn": 39592,
+          "tp": 0
+        }
+      }
+    },
+    {
+      "method": "platt",
+      "cal_days": [
+        "2017_Wed",
+        "2018_03_01"
+      ],
+      "thr_val_day": "2018_02_21",
+      "selected_thr": 0.47,
+      "eval_metrics": {
+        "thr": 0.47,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.638,
+        "rec": 0.238,
+        "f1": 0.3467,
+        "fpr": 0.0395,
+        "fnr": 0.762,
+        "brier": 0.1328,
+        "ece": 0.1321,
+        "cm": {
+          "tn": 130063,
+          "fp": 5345,
+          "fn": 30170,
+          "tp": 9422
+        }
+      }
+    },
+    {
+      "method": "isotonic",
+      "cal_days": [
+        "2017_Wed",
+        "2018_03_01"
+      ],
+      "thr_val_day": "2018_02_21",
+      "selected_thr": 0.49,
+      "eval_metrics": {
+        "thr": 0.49,
+        "auc": 0.8104,
+        "pr": 0.5629,
+        "prec": 0.733,
+        "rec": 0.2214,
+        "f1": 0.3401,
+        "fpr": 0.0236,
+        "fnr": 0.7786,
+        "brier": 0.1395,
+        "ece": 0.0789,
+        "cm": {
+          "tn": 132214,
+          "fp": 3194,
+          "fn": 30825,
+          "tp": 8767
+        }
+      }
+    },
+    {
+      "method": "platt",
+      "cal_days": [
+        "2017_Wed",
+        "2018_02_21"
+      ],
+      "thr_val_day": "2018_03_01",
+      "selected_thr": 0.6,
+      "eval_metrics": {
+        "thr": 0.6,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.7588,
+        "rec": 0.2213,
+        "f1": 0.3427,
+        "fpr": 0.0206,
+        "fnr": 0.7787,
+        "brier": 0.1413,
+        "ece": 0.1074,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 30830,
+          "tp": 8762
+        }
+      }
+    },
+    {
+      "method": "isotonic",
+      "cal_days": [
+        "2017_Wed",
+        "2018_02_21"
+      ],
+      "thr_val_day": "2018_03_01",
+      "selected_thr": 0.82,
+      "eval_metrics": {
+        "thr": 0.82,
+        "auc": 0.8555,
+        "pr": 0.6019,
+        "prec": 0.8341,
+        "rec": 0.2202,
+        "f1": 0.3485,
+        "fpr": 0.0128,
+        "fnr": 0.7798,
+        "brier": 0.1415,
+        "ece": 0.1161,
+        "cm": {
+          "tn": 133674,
+          "fp": 1734,
+          "fn": 30872,
+          "tp": 8720
+        }
+      }
+    }
+  ],
+  "fpr_sweep_nested_platt": {
+    "fpr_le_0.001": {
+      "selected_thr": 0.98,
+      "eval": {
+        "thr": 0.98,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.915,
+        "rec": 0.0199,
+        "f1": 0.0389,
+        "fpr": 0.0005,
+        "fnr": 0.9801,
+        "brier": 0.1413,
+        "ece": 0.1074,
+        "cm": {
+          "tn": 135335,
+          "fp": 73,
+          "fn": 38806,
+          "tp": 786
+        }
+      }
+    },
+    "fpr_le_0.005": {
+      "selected_thr": 0.97,
+      "eval": {
+        "thr": 0.97,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.9197,
+        "rec": 0.0301,
+        "f1": 0.0583,
+        "fpr": 0.0008,
+        "fnr": 0.9699,
+        "brier": 0.1413,
+        "ece": 0.1074,
+        "cm": {
+          "tn": 135304,
+          "fp": 104,
+          "fn": 38401,
+          "tp": 1191
+        }
+      }
+    },
+    "fpr_le_0.01": {
+      "selected_thr": 0.88,
+      "eval": {
+        "thr": 0.88,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.7525,
+        "rec": 0.0597,
+        "f1": 0.1106,
+        "fpr": 0.0057,
+        "fnr": 0.9403,
+        "brier": 0.1413,
+        "ece": 0.1074,
+        "cm": {
+          "tn": 134631,
+          "fp": 777,
+          "fn": 37229,
+          "tp": 2363
+        }
+      }
+    },
+    "fpr_le_0.02": {
+      "selected_thr": 0.6,
+      "eval": {
+        "thr": 0.6,
+        "auc": 0.8606,
+        "pr": 0.6265,
+        "prec": 0.7588,
+        "rec": 0.2213,
+        "f1": 0.3427,
+        "fpr": 0.0206,
+        "fnr": 0.7787,
+        "brier": 0.1413,
+        "ece": 0.1074,
+        "cm": {
+          "tn": 132623,
+          "fp": 2785,
+          "fn": 30830,
+          "tp": 8762
+        }
+      }
+    }
+  },
+  "rare_family_audit": {
+    "Botnet": {
+      "train_rows": 0,
+      "train_capture_days": 0,
+      "val_rows": 0,
+      "val_capture_days": 0,
+      "eval_rows": 4941,
+      "eval_capture_days": 2,
+      "sufficiency": "INSUFFICIENT_GROUPS",
+      "eval_raw_score": {
+        "count": 4941,
+        "min": 5.911241750397173e-06,
+        "max": 0.9833154550612374,
+        "mean": 0.0043820951652792425,
+        "median": 9.561854787613765e-05,
+        "p01": 1.3687711777122283e-05,
+        "p05": 2.338485226865849e-05,
+        "p25": 3.556091173589442e-05,
+        "p75": 0.0001222291697749077,
+        "p95": 0.00013763118744296836,
+        "p99": 0.0002381169771661655,
+        "positive_rates": {
+          "0.05": 0.0053,
+          "0.50": 0.0047
+        }
+      },
+      "eval_platt_median": 0.2084,
+      "eval_platt_rec_050": 0.0075
+    },
+    "BruteForce": {
+      "train_rows": 4497,
+      "train_capture_days": 2,
+      "val_rows": 0,
+      "val_capture_days": 0,
+      "eval_rows": 0,
+      "eval_capture_days": 0,
+      "sufficiency": "ABSENT_FROM_EVAL",
+      "eval_raw_score": null,
+      "eval_platt_median": null,
+      "eval_platt_rec_050": null
+    },
+    "DDoS": {
+      "train_rows": 0,
+      "train_capture_days": 0,
+      "val_rows": 9046,
+      "val_capture_days": 1,
+      "eval_rows": 29485,
+      "eval_capture_days": 2,
+      "sufficiency": "INSUFFICIENT_GROUPS",
+      "eval_raw_score": {
+        "count": 29485,
+        "min": 6.675522818861629e-06,
+        "max": 0.1399855931356313,
+        "mean": 0.004668460310487021,
+        "median": 8.354911137227278e-05,
+        "p01": 2.154727878829967e-05,
+        "p05": 2.7212386060369928e-05,
+        "p25": 5.257344532970978e-05,
+        "p75": 0.0005838106793727376,
+        "p95": 0.009675350863578036,
+        "p99": 0.08629346242551492,
+        "positive_rates": {
+          "0.05": 0.0293,
+          "0.50": 0.0
+        }
+      },
+      "eval_platt_median": 0.1941,
+      "eval_platt_rec_050": 0.2451
+    },
+    "DoS": {
+      "train_rows": 6205,
+      "train_capture_days": 1,
+      "val_rows": 8332,
+      "val_capture_days": 1,
+      "eval_rows": 1635,
+      "eval_capture_days": 1,
+      "sufficiency": "INSUFFICIENT_GROUPS",
+      "eval_raw_score": {
+        "count": 1635,
+        "min": 7.544331747011942e-06,
+        "max": 0.9991981350153374,
+        "mean": 0.3956007855741913,
+        "median": 0.13338074036918202,
+        "p01": 1.5143393348459116e-05,
+        "p05": 4.1565677386516324e-05,
+        "p25": 0.049300649226397354,
+        "p75": 0.9143406697833488,
+        "p95": 0.9990588203795028,
+        "p99": 0.9991981350153374,
+        "positive_rates": {
+          "0.05": 0.7498,
+          "0.50": 0.3737
+        }
+      },
+      "eval_platt_median": 0.9713,
+      "eval_platt_rec_050": 0.8324
+    },
+    "Infiltration": {
+      "train_rows": 3,
+      "train_capture_days": 1,
+      "val_rows": 6257,
+      "val_capture_days": 1,
+      "eval_rows": 3111,
+      "eval_capture_days": 1,
+      "sufficiency": "INSUFFICIENT_GROUPS",
+      "eval_raw_score": {
+        "count": 3111,
+        "min": 3.5864168646442336e-06,
+        "max": 0.0779698984290939,
+        "mean": 0.00017867629417208836,
+        "median": 1.0050587947588204e-05,
+        "p01": 3.6203141973981695e-06,
+        "p05": 3.6203141973981695e-06,
+        "p25": 3.900889851886582e-06,
+        "p75": 4.30280953690411e-05,
+        "p95": 0.00033131587646803226,
+        "p99": 0.0009758494768105155,
+        "positive_rates": {
+          "0.05": 0.001,
+          "0.50": 0.0
+        }
+      },
+      "eval_platt_median": 0.0564,
+      "eval_platt_rec_050": 0.0174
+    },
+    "PortScan": {
+      "train_rows": 0,
+      "train_capture_days": 0,
+      "val_rows": 0,
+      "val_capture_days": 0,
+      "eval_rows": 420,
+      "eval_capture_days": 1,
+      "sufficiency": "INSUFFICIENT_GROUPS",
+      "eval_raw_score": {
+        "count": 420,
+        "min": 6.671068891009105e-06,
+        "max": 0.9999510308753385,
+        "mean": 0.12788990044878518,
+        "median": 0.004368396577992012,
+        "p01": 8.936197359666504e-06,
+        "p05": 8.951969305718755e-06,
+        "p25": 1.141391617087587e-05,
+        "p75": 0.09711784739250423,
+        "p95": 0.8352361570845277,
+        "p99": 0.9564258262175875,
+        "positive_rates": {
+          "0.05": 0.3571,
+          "0.50": 0.0976
+        }
+      },
+      "eval_platt_median": 0.7653,
+      "eval_platt_rec_050": 0.5405
+    },
+    "WebAttack": {
+      "train_rows": 334,
+      "train_capture_days": 3,
+      "val_rows": 0,
+      "val_capture_days": 0,
+      "eval_rows": 0,
+      "eval_capture_days": 0,
+      "sufficiency": "ABSENT_FROM_EVAL",
+      "eval_raw_score": null,
+      "eval_platt_median": null,
+      "eval_platt_rec_050": null
+    }
+  },
+  "group_bootstrap_90ci": {
+    "raw_050": {
+      "n_groups": 5,
+      "n_boot_valid": 200,
+      "roc_auc": {
+        "mean": 0.852,
+        "p05": 0.7424,
+        "p95": 0.91
+      },
+      "pr_auc": {
+        "mean": 0.6104,
+        "p05": 0.3706,
+        "p95": 0.8349
+      },
+      "recall": {
+        "mean": 0.0176,
+        "p05": 0.0006,
+        "p95": 0.0535
+      },
+      "fpr": {
+        "mean": 0.0002,
+        "p05": 0.0001,
+        "p95": 0.0004
+      },
+      "brier": {
+        "mean": 0.2323,
+        "p05": 0.1308,
+        "p95": 0.388
+      }
+    },
+    "nested_platt_fpr_le_002": {
+      "n_groups": 5,
+      "n_boot_valid": 200,
+      "roc_auc": {
+        "mean": 0.852,
+        "p05": 0.7424,
+        "p95": 0.91
+      },
+      "pr_auc": {
+        "mean": 0.6104,
+        "p05": 0.3706,
+        "p95": 0.8349
+      },
+      "recall": {
+        "mean": 0.2152,
+        "p05": 0.0128,
+        "p95": 0.4425
+      },
+      "fpr": {
+        "mean": 0.0191,
+        "p05": 0.0031,
+        "p95": 0.0314
+      },
+      "brier": {
+        "mean": 0.1449,
+        "p05": 0.1088,
+        "p95": 0.1778
+      }
+    }
+  },
+  "external_validation_requirements": [
+    "Independently sourced dataset with documented provenance and permitted license",
+    "Verified feature-extraction pipeline and semantic equivalence to 77-feature contract",
+    "True capture-group identifiers (>=5 independent benign+attack capture days)",
+    "All major attack families represented with >=2 independent capture groups each",
+    "Zero prior exposure during model training, feature selection, calibration, or thresholding"
+  ],
+  "promotion_decision": "REJECTED_RETAIN_PRODUCTION_ISOLATION_FOREST"
+}

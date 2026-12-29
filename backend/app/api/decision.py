@@ -33,6 +33,15 @@ async def attest_decision(
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
+    if event.tenant_id is not None:
+        from ..security.tenant_context import TenantAccessError, TenantAuthorizationService
+        try:
+            TenantAuthorizationService.resolve_from_request(
+                request, db, explicit_tenant_id=event.tenant_id
+            )
+        except TenantAccessError as err:
+            raise HTTPException(status_code=err.status_code, detail=err.message)
+
     original_action = event.action
     timestamp = datetime.utcnow()
 

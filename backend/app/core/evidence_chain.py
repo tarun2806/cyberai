@@ -16,20 +16,34 @@ class EvidenceChain:
     """
     
     @staticmethod
+    def canonical_timestamp(value: Any) -> Optional[str]:
+        """Serialize event timestamps deterministically with millisecond precision.
+
+        Matches the historical precision used by calculate_event_hash() so creation
+        and verification agree identically on timestamps with sub-millisecond parts.
+        """
+        if value is None:
+            return None
+        if isinstance(value, datetime):
+            return value.isoformat(timespec="milliseconds")
+        if isinstance(value, str):
+            return value
+        raise ValueError("Invalid event timestamp")
+
+    @staticmethod
     def calculate_event_hash(event_data: Dict[str, Any], prev_hash: str) -> str:
         """Calculates a deterministic SHA-256 hash for a threat event."""
-        timestamp = event_data.get("timestamp")
-        if isinstance(timestamp, datetime):
-            timestamp = timestamp.isoformat(timespec="milliseconds")
+        timestamp = EvidenceChain.canonical_timestamp(event_data.get("timestamp"))
 
         # Standardize for hashing
+        scores = event_data.get("individual_scores")
         hashable_data = {
             "timestamp": timestamp,
             "threat_score": event_data.get("threat_score"),
             "severity": event_data.get("severity"),
             "source_ip": event_data.get("source_ip"),
             "request_id": event_data.get("request_id"),
-            "individual_scores": event_data.get("individual_scores", {})
+            "individual_scores": scores if scores is not None else {},
         }
         
         canonical_json = json.dumps(hashable_data, sort_keys=True, separators=(',', ':'))
@@ -66,17 +80,16 @@ class EvidenceChain:
                     "actual": event.previous_hash
                 })
             
-            # 2. Recalculate
+            # 2. Recalculate using the exact same canonical serializer as hash creation
             actual_data = {
-                "timestamp": event.timestamp.isoformat() if isinstance(event.timestamp, datetime) else event.timestamp,
+                "timestamp": event.timestamp,
                 "threat_score": event.threat_score,
                 "severity": event.severity,
                 "source_ip": event.source_ip,
                 "request_id": event.request_id,
-                "individual_scores": event.individual_scores
+                "individual_scores": event.individual_scores if event.individual_scores is not None else {},
             }
-            canonical_json = json.dumps(actual_data, sort_keys=True, separators=(',', ':'))
-            recalc_hash = hashlib.sha256(f"{event.previous_hash}{canonical_json}".encode()).hexdigest()
+            recalc_hash = EvidenceChain.calculate_event_hash(actual_data, event.previous_hash)
             
             if event.event_hash != recalc_hash:
                 issues.append({

@@ -1,7 +1,55 @@
+import hashlib
+import json
+import os
+from pathlib import Path
 import pandas as pd
 from .base_agent import BaseAgent
 from ..model_loader import ModelLoader
 from ..config.loader import get_config
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_CORE8_DIR = _REPO_ROOT / "artifacts" / "models" / "phishing_url"
+_CORE8_MANIFEST = _CORE8_DIR / "model_manifest.json"
+_CORE8_COLS = [
+    "url_length",
+    "digit_count",
+    "special_count",
+    "has_at",
+    "has_dash",
+    "has_dot",
+    "has_double_slash",
+    "entropy",
+]
+
+
+def _load_core8_lgbm():
+    """Verify SHA-256 and load native Core-8 LightGBM booster + scaler (fail-closed)."""
+    import joblib
+    import lightgbm as lgb
+
+    if not _CORE8_MANIFEST.exists():
+        return None, None, None
+    manifest = json.loads(_CORE8_MANIFEST.read_text())
+    hashes = {a["name"]: a["sha256"] for a in manifest.get("artifacts", [])}
+    model_name = "phishing_url_core8_lgbm_v1.txt"
+    scaler_name = "phishing_url_core8_scaler_v1.joblib"
+    model_path = _CORE8_DIR / model_name
+    scaler_path = _CORE8_DIR / scaler_name
+    if not model_path.exists() or not scaler_path.exists():
+        return None, None, None
+    if hashlib.sha256(model_path.read_bytes()).hexdigest() != hashes.get(model_name):
+        return None, None, None
+    if hashlib.sha256(scaler_path.read_bytes()).hexdigest() != hashes.get(scaler_name):
+        return None, None, None
+    booster = lgb.Booster(model_file=str(model_path))
+    scaler = joblib.load(scaler_path)
+    threshold = float(
+        manifest.get("evaluation", {})
+        .get("core8_lightgbm", {})
+        .get("val_selected_threshold_fpr_le_2pct", 0.69)
+    )
+    return booster, scaler, threshold
+
 
 class PhishingAgent(BaseAgent):
     def __init__(self):
@@ -10,6 +58,11 @@ class PhishingAgent(BaseAgent):
         self.config = get_config()
         self.priority = self.config.get('models', 'model_priority', {}).get('phishing_url', {})
         self.email_priority = self.config.get('models', 'model_priority', {}).get('phishing_email', {})
+        self._url_model_pref = os.getenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1").strip()
+        self._core8_booster = None
+        self._core8_scaler = None
+        self._core8_threshold = 0.69
+        self._core8_checked = False
 
     def _extract_url_features(self, url: str):
         """Canonical binary-flag lexical feature extraction matching phishing_url_scaler_v2."""
@@ -73,41 +126,93 @@ class PhishingAgent(BaseAgent):
         valid_scores = []
         any_degraded = False
 
-        # 1. URL Analysis
+        # 1. URL Analysis (canonical 0=legitimate, 1=phishing)
+        url_threshold = 0.5
         if has_url:
-            model = self.loader.get_model(self.priority.get('primary', "phishing_url_v2"))
-            scaler = self.loader.get_model("phishing_url_scaler_v2")
-            if model and scaler:
-                expected_cols = list(scaler.feature_names_in_) if hasattr(scaler, 'feature_names_in_') else list(features['url_features'].keys())
-                missing_cols = [k for k in expected_cols if k not in features['url_features']]
+            raw_url = features.get("raw_url") or ""
+            scheme_present = raw_url.lower().startswith(("http://", "https://"))
+            use_core8 = self._url_model_pref == "core8_lgbm_v1"
+            if use_core8 and not self._core8_checked:
+                self._core8_checked = True
+                try:
+                    self._core8_booster, self._core8_scaler, thr = _load_core8_lgbm()
+                    if thr is not None:
+                        self._core8_threshold = thr
+                except Exception as exc:
+                    self.logger.error("[Fail-Closed] Core-8 LightGBM load error: %s", type(exc).__name__)
+                    self._core8_booster, self._core8_scaler = None, None
+
+            if use_core8 and self._core8_booster is not None and self._core8_scaler is not None:
+                missing_cols = [k for k in _CORE8_COLS if k not in features['url_features']]
                 if missing_cols:
                     self.logger.warning("[Fail-Closed] Missing required URL features: %s", missing_cols)
                     results["status"] = "INSUFFICIENT_EVIDENCE"
                     results["explanation_reason"] = f"MISSING_REQUIRED_FEATURE:{','.join(missing_cols)}"
                     return results
-                ordered_feats = {k: features['url_features'][k] for k in expected_cols}
-                feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
-                scaled = scaler.transform(feat_df)
-                p_score = float(model.predict_proba(scaled)[0][1])
+                if not scheme_present:
+                    # 100% of PhiUSIIL training URLs have an explicit http(s):// scheme
+                    # (has_double_slash == 1). Scoring scheme-less strings is out-of-distribution
+                    # and can emit false 0.999+ phishing scores; fail explicitly instead.
+                    results["url_scheme_warning"] = "SCHEME_LESS_URL_INPUT"
+                    results["model_version"] = "core8_lgbm_v1"
+                    results["version"] = "core8_lgbm_v1"
+                    results["status"] = "INSUFFICIENT_EVIDENCE"
+                    results["explanation_reason"] = "SCHEME_LESS_URL_INPUT:explicit_http_scheme_required"
+                    return results
+                ordered_feats = {k: features['url_features'][k] for k in _CORE8_COLS}
+                feat_df = pd.DataFrame([ordered_feats], columns=_CORE8_COLS)
+                scaled = self._core8_scaler.transform(feat_df)
+                p_score = float(self._core8_booster.predict(scaled)[0])
                 results["url_threat"] = p_score
                 results["confidence"] = abs(p_score - 0.5) * 2
+                results["version"] = "core8_lgbm_v1"
+                results["model_version"] = "core8_lgbm_v1"
+                results["url_threshold"] = self._core8_threshold
+                url_threshold = self._core8_threshold
                 valid_scores.append(p_score)
             else:
-                self.logger.error("[Fail-Suspicious] URL Phishing model or scaler missing.")
-                any_degraded = True
-                results["explanation_reason"] = "MODEL_FAILURE_FALLBACK"
+                # Rollback / legacy path (PHISHING_URL_MODEL_VERSION=legacy_v2)
+                model = self.loader.get_model(self.priority.get('primary', "phishing_url_v2"))
+                scaler = self.loader.get_model("phishing_url_scaler_v2")
+                if model and scaler:
+                    expected_cols = list(scaler.feature_names_in_) if hasattr(scaler, 'feature_names_in_') else list(features['url_features'].keys())
+                    missing_cols = [k for k in expected_cols if k not in features['url_features']]
+                    if missing_cols:
+                        self.logger.warning("[Fail-Closed] Missing required URL features: %s", missing_cols)
+                        results["status"] = "INSUFFICIENT_EVIDENCE"
+                        results["explanation_reason"] = f"MISSING_REQUIRED_FEATURE:{','.join(missing_cols)}"
+                        return results
+                    ordered_feats = {k: features['url_features'][k] for k in expected_cols}
+                    feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
+                    scaled = scaler.transform(feat_df)
+                    p_score = float(model.predict_proba(scaled)[0][1])
+                    results["url_threat"] = p_score
+                    results["confidence"] = abs(p_score - 0.5) * 2
+                    results["model_version"] = "legacy_v2"
+                    valid_scores.append(p_score)
+                else:
+                    self.logger.error("[Fail-Suspicious] URL Phishing model or scaler missing.")
+                    any_degraded = True
+                    results["explanation_reason"] = "MODEL_FAILURE_FALLBACK"
 
         # 2. Email Analysis
+        email_insufficient = False
         if has_email:
             tfidf = self.loader.get_model("phishing_email_tfidf_v2")
             model = self.loader.get_model(self.email_priority.get('primary', "phishing_email_v2"))
             if model and tfidf:
                 vect = tfidf.transform([features['email_text'].lower()])
-                p_score = float(model.predict_proba(vect)[0][1])
-                results["email_threat"] = p_score
-                email_conf = abs(p_score - 0.5) * 2
-                results["confidence"] = max(results["confidence"] or 0.0, email_conf)
-                valid_scores.append(p_score)
+                if getattr(vect, "nnz", 1) == 0:
+                    # Fail closed: never classify an all-zero TF-IDF vector from constant intercept.
+                    email_insufficient = True
+                    results["explanation_reason"] = "INSUFFICIENT_EMAIL_FEATURES:zero_tfidf_vector"
+                    results["email_zero_vector"] = True
+                else:
+                    p_score = float(model.predict_proba(vect)[0][1])
+                    results["email_threat"] = p_score
+                    email_conf = abs(p_score - 0.5) * 2
+                    results["confidence"] = max(results["confidence"] or 0.0, email_conf)
+                    valid_scores.append(p_score)
             else:
                 self.logger.error("[Fail-Suspicious] Email Phishing artifacts missing.")
                 any_degraded = True
@@ -115,9 +220,13 @@ class PhishingAgent(BaseAgent):
 
         if any_degraded and not valid_scores:
             results["status"] = "FAIL_SUSPICIOUS"
-        elif any_degraded:
+        elif email_insufficient and not valid_scores:
+            results["status"] = "INSUFFICIENT_EVIDENCE"
+        elif any_degraded or email_insufficient:
             results["status"] = "PARTIAL_ANALYSIS"
-        elif max(valid_scores) >= 0.5:
+        elif (results.get("url_threat") is not None and results["url_threat"] >= url_threshold) or (
+            results.get("email_threat") is not None and results["email_threat"] >= 0.5
+        ):
             results["status"] = "MALICIOUS"
         else:
             results["status"] = "CLEAN"
@@ -127,7 +236,7 @@ class PhishingAgent(BaseAgent):
     def act(self, decision: dict) -> dict:
         """Autonomous Mitigation: Quarantine or Block (never act on missing/invalid evidence)."""
         valid = [v for v in (decision.get("url_threat"), decision.get("email_threat")) if isinstance(v, (int, float)) and not isinstance(v, bool)]
-        if decision.get("status") in ("invalid_input", "FAIL_SUSPICIOUS") or not valid:
+        if decision.get("status") in ("invalid_input", "FAIL_SUSPICIOUS", "INSUFFICIENT_EVIDENCE") or not valid:
             return {"action": "NO_ACTION_INVALID_INPUT", "threat_level": None}
         max_threat = max(valid)
         action = "MONITOR"

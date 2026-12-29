@@ -77,6 +77,11 @@ async def startup_event():
 @app.on_event("shutdown")
 async def shutdown_event():
     """System shutdown hook: Graceful cleanup."""
+    try:
+        from .services.network_capture import get_network_capture_service
+        get_network_capture_service().stop()
+    except Exception:
+        logger.debug("Network capture shutdown skipped")
     # Phase 4B.2: Stop Redis Pub/Sub listener before closing Redis client
     await manager.stop_pubsub_listener()
     redis_client = RedisClient.get_instance()
@@ -152,9 +157,15 @@ app.include_router(evidence_api.router, prefix="/api/tenants", tags=["Canonical 
 # --- Core REST Routes ---
 
 @app.get("/api/history", dependencies=[Depends(require_viewer)])
-async def get_history(limit: int = 50, db: Session = Depends(get_db)):
-    """Retrieves previous threat detections from the database."""
-    history = get_threat_history(db, limit=limit)
+async def get_history(request: Request, limit: int = 50, db: Session = Depends(get_db)):
+    """Retrieves previous threat detections scoped to the authenticated tenant workspace."""
+    from fastapi import HTTPException
+    from app.security.tenant_context import TenantAccessError, TenantAuthorizationService
+    try:
+        ctx = TenantAuthorizationService.resolve_from_request(request, db)
+    except TenantAccessError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message)
+    history = get_threat_history(db, limit=limit, tenant_id=ctx.tenant_id)
     return [
         {
             "id": h.id,

@@ -135,3 +135,74 @@ def test_network_agent_accepts_valid_78_feature_payload(canonical_78):
         assert isinstance(res["threat_score"], float)
         assert math.isfinite(res["threat_score"])
         mock_model.decision_function.assert_called_once()
+
+
+@pytest.mark.parametrize("bad_score", ["MISSING", None, float("nan"), float("inf"), -0.1, 1.5, True])
+def test_network_analyze_api_never_defaults_missing_or_invalid_score_to_zero(bad_score):
+    from unittest.mock import AsyncMock
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api.network import router
+    from app.db.session import get_db
+    from app.security.rbac import require_analyst, require_viewer
+
+    eng = MagicMock()
+    scores = {} if bad_score == "MISSING" else {"network_score": bad_score}
+    eng.analyze_event = AsyncMock(return_value={
+        "individual_scores": scores,
+        "confidence": float("nan") if isinstance(bad_score, float) else 0.5,
+        "explanation": {},
+        "timestamp": "2026-12-29T00:00:00Z",
+    })
+    app = FastAPI()
+    app.dependency_overrides[require_analyst] = lambda: None
+    app.dependency_overrides[require_viewer] = lambda: None
+    app.dependency_overrides[get_db] = lambda: MagicMock()
+    app.include_router(router, prefix="/api/network")
+
+    with patch("app.api.network.get_engine", return_value=eng):
+        client = TestClient(app)
+        resp = client.post("/api/network/analyze", json={"payload": {"destination_port": 443}})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["threat_score"] is None
+    assert body["network_score"] is None
+    assert body["confidence"] is None
+    assert body["state"] == "UNAVAILABLE"
+    assert body["evidence_availability"] == "UNAVAILABLE"
+    assert body["decision_class"] == "INSUFFICIENT_EVIDENCE"
+    assert body["automated_action_eligible"] is False
+
+
+def test_network_analyze_api_preserves_genuine_zero_score():
+    from unittest.mock import AsyncMock
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api.network import router
+    from app.db.session import get_db
+    from app.security.rbac import require_analyst, require_viewer
+
+    eng = MagicMock()
+    eng.analyze_event = AsyncMock(return_value={
+        "individual_scores": {"network_score": 0.0, "zeroday_score": 0.0},
+        "confidence": 1.0,
+        "severity": "NORMAL",
+        "action": "Monitor",
+        "explanation": {},
+        "timestamp": "2026-12-29T00:00:00Z",
+    })
+    app = FastAPI()
+    app.dependency_overrides[require_analyst] = lambda: None
+    app.dependency_overrides[require_viewer] = lambda: None
+    app.dependency_overrides[get_db] = lambda: MagicMock()
+    app.include_router(router, prefix="/api/network")
+
+    with patch("app.api.network.get_engine", return_value=eng):
+        client = TestClient(app)
+        resp = client.post("/api/network/analyze", json={"payload": {"destination_port": 443}})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["threat_score"] == 0
+    assert body["network_score"] == 0
+    assert body["evidence_availability"] == "AVAILABLE"
+    assert body["automated_action_eligible"] is False

@@ -17,7 +17,13 @@ class ScenarioEngine:
     def __init__(self, inference_engine: InferenceEngine):
         self.inference_engine = inference_engine
 
-    async def simulate_scenario(self, db: Session, event_id: int, user_email: str) -> Dict[str, Any]:
+    async def simulate_scenario(
+        self,
+        db: Session,
+        event_id: int,
+        user_email: str,
+        tenant_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         Re-evaluates a past event using current models/policies.
         Returns a comparison analysis.
@@ -26,6 +32,11 @@ class ScenarioEngine:
         event = db.query(ThreatEvent).filter(ThreatEvent.id == event_id).first()
         if not event:
             raise ValueError("Event not found")
+
+        if event.tenant_id is not None and (
+            not tenant_id or str(event.tenant_id) != str(tenant_id)
+        ):
+            raise PermissionError("Access denied for the requested workspace")
         
         # 2. Reconstruct AnalysisRequest from Raw Features
         request = self._reconstruct_request(event)
@@ -37,13 +48,13 @@ class ScenarioEngine:
         try:
             shadow_result = await self.inference_engine.analyze_event(
                 request, 
-                audit_metadata={"user_email": user_email, "request_id": f"sim_{event_id}"},
+                audit_metadata={"user_email": user_email, "tenant_id": tenant_id, "request_id": f"sim_{event_id}"},
                 db=db, # Passed for context, but writes disabled by shadow_mode
                 shadow_mode=True 
             )
         except Exception as e:
-            logger.error(f"Simulation failed: {e}")
-            return {"status": "INDETERMINATE", "error": str(e)}
+            logger.error("Simulation failed: error_type=%s", type(e).__name__)
+            return {"status": "INDETERMINATE", "error": "Simulation execution failed"}
 
         # 4. Generate Delta Analysis
         return self._compare_outcomes(event, shadow_result)
