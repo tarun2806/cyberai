@@ -56,10 +56,10 @@ class OrchestrationAgent:
                 pass
 
         # 2. Confidence Based Analysis Escalation
-        if confidence < self.escalation_confidence:
+        if confidence is not None and confidence < self.escalation_confidence:
             reason_codes.append("CONFIDENCE_LOW")
             threat_score_threshold = int(self.shap_trigger_threshold * 100)
-            if threat_score > threat_score_threshold:
+            if threat_score is not None and threat_score > threat_score_threshold:
                  explain_mode = "SHAP"
                  reason_codes.append("LLM_REASONING_REQUIRED")
 
@@ -77,14 +77,14 @@ class OrchestrationAgent:
             explain_mode = "FAST_XAI"
         
         # 4. Score-based SHAP Trigger (Only if not already decided and severity is high)
-        threat_score_normalized = threat_score / 100.0
-        if threat_score_normalized >= self.shap_trigger_threshold and final_severity in ["HIGH RISK", "CRITICAL"]:
+        threat_score_normalized = None if threat_score is None else (threat_score / 100.0)
+        if threat_score_normalized is not None and threat_score_normalized >= self.shap_trigger_threshold and final_severity in ["HIGH RISK", "CRITICAL"]:
              if explain_mode_requested == "forensic":
                 explain_mode = "FORENSIC"
                 reason_codes.append("SHAP_THRESHOLD_MET")
 
         # 5. Critical Response Trigger
-        if final_severity == "CRITICAL" or threat_score_normalized >= self.auto_block_threshold:
+        if final_severity == "CRITICAL" or (threat_score_normalized is not None and threat_score_normalized >= self.auto_block_threshold):
             response_action = "BLOCK_SOURCE_IP"
             reason_codes.append("CRITICAL_THRESHOLD")
         

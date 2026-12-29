@@ -16,7 +16,7 @@ from training.network.external_dataset_validator import validate_external_networ
 
 REPO_ROOT = BACKEND_ROOT.parent
 EXT_CONTRACT = REPO_ROOT / "data/dataset_registry/network_external_validation_contract.json"
-FEAT_CONTRACT = REPO_ROOT / "data/dataset_registry/feature_contracts/network_cicids_77feat_contract.json"
+FEAT_CONTRACT = BACKEND_ROOT / "tests/fixtures/feature_contracts/network_cicids_77feat_contract.json"
 FEATURES = json.loads(FEAT_CONTRACT.read_text())["features_ordered"]
 
 
@@ -137,6 +137,13 @@ def test_detects_missing_capture_group_and_insufficient_coverage(tmp_path: Path)
     assert "INSUFFICIENT_CAPTURE_DAYS" in res2["reason_codes"]
     assert "INSUFFICIENT_FAMILY_COVERAGE" in res2["reason_codes"]
     assert "UNVERIFIED_FEATURE_SEMANTICS" in res2["reason_codes"]
+
+
+def test_tracked_feature_contract_available_for_clean_checkout():
+    assert FEAT_CONTRACT.is_file()
+    data = json.loads(FEAT_CONTRACT.read_text(encoding="utf-8"))
+    assert data["feature_count"] == 77
+    assert len(data["features_ordered"]) == 77
 
 
 def test_detects_duplicates_and_partition_overlap(tmp_path: Path):

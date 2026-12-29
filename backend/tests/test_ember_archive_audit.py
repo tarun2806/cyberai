@@ -14,7 +14,7 @@ if str(BACKEND_ROOT) not in sys.path:
 from training.malware.ember_archive_audit import audit_ember_archives
 
 REPO_ROOT = BACKEND_ROOT.parent
-FEAT_CONTRACT = REPO_ROOT / "data/dataset_registry/feature_contracts/malware_ember_v2_contract.json"
+FEAT_CONTRACT = BACKEND_ROOT / "tests/fixtures/feature_contracts/malware_ember_v2_contract.json"
 CLASS_MAP = REPO_ROOT / "artifacts/malware/malware_lightgbm_2026_08_class_map.json"
 MODEL_META = REPO_ROOT / "artifacts/malware/malware_lightgbm_2026_08_metadata.json"
 

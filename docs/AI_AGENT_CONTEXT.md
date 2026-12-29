@@ -10,12 +10,13 @@ This is the single canonical handoff document for any AI coding agent continuing
 - **Database:** PostgreSQL 16 (prod, CI verified) / SQLite (dev & unit tests).
 
 ## 2. Current Verified State
-- **Branch / HEAD:** `main` at `9de760c` (plus uncommitted research/shadow-scoring/doc changes in working tree).
+- **Branch / HEAD:** `main` at `38b922f` (plus uncommitted fixes in working tree).
 - **Alembic migration head:** `009_phase72_canonical_evidence`.
 - **Production artifacts:** `27/27` verified SHA-256 checksums in `artifacts/artifacts_manifest.json`.
-- **Backend test baseline:** `38` responsibility-named `backend/tests/test_*.py` files (zero `test_phase*.py` files); `405 passed, 4 skipped, 0 failed` (`pytest backend/tests -q --no-cov`).
-- **Frontend baseline:** Vitest `6/6` passed, `npx tsc --noEmit` exit `0`, `next build` `17/17` static pages.
-- **Email shadow scoring:** Implemented in `backend/app/services/email_shadow_service.py` with status `SHADOW_READY_WITH_LIMITATIONS` (`EMAIL_SHADOW_SCORING_ENABLED=false` by default).
+- **Backend test baseline:** `548 passed, 4 skipped, 0 failed` prior to BODMAS preparation edits (updated count recorded after final regression run).
+- **Malware live PE inference:** Main Python `3.14.0` runtime stays fail-closed (`EXTRACTOR_UNAVAILABLE`); `GET /api/malware/status` reports honest `unavailable` capability and `POST /api/malware/scan` enforces bounded 100 MiB chunked reads. Isolated Python `3.11.18` `.venv-ember` has pinned official `elastic/ember` `0.1.0` (`d97a0b523de02f3fe5ea6089d080abacab6ee931`) + `lief 0.15.1` with verified EMBER v2 parity and real benign PE E2E (`t64.exe`). Evidence remains **`LIMITED_VALIDATION`**; `BODMAS` licensing inquiry draft (`data/dataset_registry/bodmas_licensing_inquiry_draft.md`), hardened validator `v1.1.0` (`external_malware_validator.py`), offline parity harness (`bodmas_feature_parity_harness.py`), and gated evaluation protocol (`bodmas_evaluation_protocol.md`) are staged with **zero downloads performed**.
+- **Network anomaly model:** Production `network_isolation_forest_2026_08_12` (78-feature scaler) retained; 77-feature supervised candidates remain rejected pending an untouched external dataset passing `network_external_validation_contract.json`.
+- **Phishing models:** Email `BLK-8-001` remains **OPEN** (`phishing_email_logistic_v2.pkl` retained, `EMAIL_SHADOW_SCORING_ENABLED=false`). Core-8 URL LightGBM integrated with `PHISHING_URL_MODEL_VERSION=legacy_v2` rollback.
 
 ## 3. Core Architecture Map
 - `backend/app/main.py` — App setup, middleware stack, 14 API routers, `/ws/threat-stream`.

@@ -266,7 +266,7 @@ class InferenceEngine:
         }
         
         # 3. Temporal Context Update (State Engine)
-        if not shadow_mode:
+        if not shadow_mode and threat_score is not None:
             await self.temporal_engine.add_event(source_ip, threat_score / 100.0, features=request_data.network.features if request_data.network else None)
         
         # Read-only temporal analysis is allowed in shadow mode (using PAST state)
@@ -281,8 +281,12 @@ class InferenceEngine:
         confidence_data = self.confidence_agent.calculate_confidence(scores)
         agent_decision = await self.orchestration_agent.orchestrate(
             threat_score=threat_score,
-            severity="HIGH" if threat_score > 70 else "MEDIUM" if threat_score > 40 else "LOW",
-            confidence=max(0.0, min(1.0, confidence_data['agreement'] + confidence_data['confidence_adjustment'])),
+            severity=("UNKNOWN" if threat_score is None else ("HIGH" if threat_score > 70 else "MEDIUM" if threat_score > 40 else "LOW")),
+            confidence=(
+                max(0.0, min(1.0, confidence_data['agreement'] + confidence_data['confidence_adjustment']))
+                if confidence_data.get('agreement') is not None and confidence_data.get('confidence_adjustment') is not None
+                else None
+            ),
             temporal_risk=temporal_analysis['temporal_risk'],
             model_agreement=confidence_data['agreement'],
             explain_mode_requested=getattr(request_data, 'explain_mode', 'fast')
@@ -297,7 +301,7 @@ class InferenceEngine:
 
         if fallback_active:
             severity = "SUSPICIOUS"
-            threat_score = max(threat_score, 50)
+            threat_score = 50 if threat_score is None else max(threat_score, 50)
             logger.warning(f"[Fail-Suspicious] Pipeline integrity compromised or state unavailable. Level set to SUSPICIOUS.")
 
         action = agent_decision['response_action']
@@ -350,7 +354,11 @@ class InferenceEngine:
                 deep_explanation = self.explain_engine.deep_explain(model, feat_names, feat_vals)
 
         # 7. Final Response Construction
-        confidence_value = max(0.0, min(1.0, float(confidence_data['agreement'] + confidence_data['confidence_adjustment'])))
+        confidence_value = (
+            max(0.0, min(1.0, float(confidence_data['agreement'] + confidence_data['confidence_adjustment'])))
+            if confidence_data.get('agreement') is not None and confidence_data.get('confidence_adjustment') is not None
+            else None
+        )
         result = {
             "threat_score": threat_score,
             "severity": severity,
@@ -393,7 +401,7 @@ class InferenceEngine:
 
         # 8. Global State Update (Shared across instances via Redis)
         if not shadow_mode:
-            system_status = await self.state_engine.update_state(threat_score / 100.0)
+            system_status = await self.state_engine.update_state(threat_score / 100.0) if threat_score is not None else {"state": "DEGRADED"}
             result["system_defcon"] = await self.state_engine.get_system_status()
         else:
             result["system_defcon"] = {"state": "SHADOW_SIMULATION", "level": 1}
@@ -529,7 +537,7 @@ class InferenceEngine:
             norm_severity = severity.upper() if severity in ["LOW", "MEDIUM", "HIGH", "CRITICAL"] else "HIGH"
             DETECTION_EVENTS_TOTAL.labels(vector=vector, severity=norm_severity).inc()
 
-            if threat_score >= 50:
+            if threat_score is not None and threat_score >= 50:
                 DETECTION_ALERTS_TOTAL.labels(vector=vector).inc()
         except Exception as metric_err:
             logger.debug(f"[Metrics] Inference metrics record error: {metric_err}")
