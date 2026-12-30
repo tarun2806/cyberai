@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, DateTime, Text, Float, JSON, Boolean, ForeignKey, Index, UniqueConstraint
-from datetime import datetime
+from datetime import datetime, timezone
 from .session import Base
 
 
@@ -12,7 +12,7 @@ class Tenant(Base):
     slug = Column(String, unique=True, index=True, nullable=False)
     tenant_type = Column(String, nullable=False, default="personal")  # personal | organization
     is_active = Column(Boolean, nullable=False, default=True, index=True)
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
 
 
 class UserTenantMembership(Base):
@@ -24,7 +24,7 @@ class UserTenantMembership(Base):
     tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False, index=True)
     role = Column(String, nullable=False, default="viewer")  # owner | admin | analyst | viewer
     status = Column(String, nullable=False, default="active", index=True)  # active | inactive | revoked
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
 
     __table_args__ = (
         UniqueConstraint("user_id", "tenant_id", name="uq_user_tenant_membership"),
@@ -38,7 +38,7 @@ class ThreatEvent(Base):
     id = Column(Integer, primary_key=True, index=True)
     # Phase 4.3: nullable until legacy records have verified owner; NO fake default tenant.
     tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=True, index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     threat_score = Column(Integer, index=True)
     severity = Column(String, index=True)
     action = Column(String)
@@ -103,7 +103,7 @@ class DecisionOutcome(Base):
     notes = Column(Text)
     
     # Timing Metrics
-    resolved_at = Column(DateTime, default=datetime.utcnow)
+    resolved_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     time_to_resolution = Column(Integer) # Seconds from detection to resolution
     
     user_id = Column(String) # Analyst who resolved it
@@ -123,7 +123,7 @@ class UserPreference(Base):
     two_factor_enabled = Column(Boolean, default=False)
     session_timeout = Column(Integer, default=3600)
     login_alerts = Column(Boolean, default=True)
-    updated_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
@@ -140,7 +140,7 @@ class AuditLog(Base):
     user_agent = Column(String)
     success = Column(Boolean)
     metadata_ = Column("metadata", JSON) # Renamed to avoid reserved keyword conflict
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     
     # Forensic Integrity Fields
     previous_hash = Column(String, index=True)
@@ -160,7 +160,7 @@ class UserSession(Base):
     user_id = Column(String, index=True)
     ip_address = Column(String)
     user_agent = Column(String)
-    last_activity = Column(DateTime, default=datetime.utcnow)
+    last_activity = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     expires_at = Column(DateTime)
     is_active = Column(Boolean, default=True)
 
@@ -173,7 +173,7 @@ class AttackChain(Base):
     narrative = Column(Text)
     chain_data = Column(JSON) # List of event stages
     confidence = Column(Float)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     status = Column(String) # FINALIZED, PARTIAL
     
     # Forensic Seal
@@ -195,8 +195,8 @@ class Incident(Base):
     tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=True, index=True)
     
     # Timestamps
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     first_seen = Column(DateTime, index=True)  # First event timestamp
     last_seen = Column(DateTime, index=True)   # Last event timestamp
     
@@ -254,7 +254,7 @@ class IncidentNote(Base):
     incident_id = Column(String, index=True)  # Links to Incident.incident_id
     author = Column(String, index=True)  # Email of note author
     content = Column(Text)  # Note content
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     
     # Index for efficient note retrieval
     __table_args__ = (
@@ -280,7 +280,7 @@ class SOARAction(Base):
     target_type = Column(String)
     target_reference = Column(String)
     requested_by = Column(String, index=True)
-    requested_at = Column(DateTime, default=datetime.utcnow, index=True)
+    requested_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     status = Column(String, index=True)  # REQUESTED, CONFIRMED, RUNNING, SUCCEEDED, FAILED, CANCELLED, DRY_RUN, SIMULATED, NOT_CONNECTED
     dry_run = Column(Boolean, default=False)
     requires_confirmation = Column(Boolean, default=True)
@@ -333,7 +333,7 @@ class CanonicalEvidenceRecord(Base):
 
     observed_at = Column(DateTime(timezone=True), nullable=False, index=True)
     ingested_at = Column(DateTime(timezone=True), nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False, index=True)
 
     __table_args__ = (
         Index("ix_canonical_evidence_tenant_observed", "tenant_id", "observed_at"),

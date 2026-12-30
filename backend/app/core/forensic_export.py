@@ -21,7 +21,7 @@ import json
 import re
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Tuple
 
 from sqlalchemy import or_, cast, String
@@ -264,7 +264,7 @@ def _build_manifest(
 ) -> Tuple[Dict[str, Any], bytes, str]:
     """Build manifest dict, serialize to bytes, and compute its SHA-256."""
     export_id = f"EXPORT-{uuid.uuid4().hex[:8].upper()}"
-    generated_at = datetime.utcnow().isoformat() + "Z"
+    generated_at = datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
 
     file_entries = []
     for path, raw, category, count in files:
@@ -311,7 +311,7 @@ def generate_forensic_export(
     start = time.perf_counter()
     safe_id = _sanitize_component(incident_id)
     prefix = f"incident_{safe_id}"
-    timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%S")
+    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%dT%H%M%S")
 
     try:
         files = _build_package_files(db, incident)

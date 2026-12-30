@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 from ..db.session import get_db
 from ..db.models import ThreatEvent
 from ..security.rbac import require_analyst
@@ -48,7 +48,7 @@ def attest_decision(
             raise HTTPException(status_code=err.status_code, detail=err.message)
 
     original_action = event.action
-    timestamp = datetime.utcnow()
+    timestamp = datetime.now(timezone.utc).replace(tzinfo=None)
 
     sign_payload = {
         "event_id": event_id,

@@ -91,11 +91,12 @@ def test_retrained_core8_phishing_url_native_artifacts_and_determinism():
     assert p_rf.shape == (1,) and np.isfinite(p_rf[0]) and 0.0 <= p_rf[0] <= 1.0
 
 
-def test_phishing_agent_core8_canonical_label_orientation():
+def test_phishing_agent_core8_canonical_label_orientation(monkeypatch):
     """Regression test proving 0=legitimate, 1=phishing and explicit scheme-less policy."""
     import asyncio
     from app.agents.phishing_agent import PhishingAgent
 
+    monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1")
     agent = PhishingAgent()
     legit = asyncio.run(agent.decide(agent.observe({"url": "https://www.google.com"})))
     wiki = asyncio.run(agent.decide(agent.observe({"url": "https://www.wikipedia.org"})))

@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import Optional, Dict, Any, List
-from datetime import datetime
+from datetime import datetime, timezone
 from .models import ThreatEvent, UserPreference, AuditLog, UserSession, AttackChain, Incident
 from .transaction import atomic_transaction
 
@@ -45,9 +45,9 @@ def save_threat_event(db: Session, event_data: Dict[str, Any]) -> ThreatEvent:
         try:
             mapped_data["timestamp"] = datetime.fromisoformat(event_data["timestamp"])
         except (TypeError, ValueError):
-            mapped_data["timestamp"] = datetime.utcnow()
+            mapped_data["timestamp"] = datetime.now(timezone.utc).replace(tzinfo=None)
     else:
-        mapped_data["timestamp"] = datetime.utcnow()
+        mapped_data["timestamp"] = datetime.now(timezone.utc).replace(tzinfo=None)
     
     # Phase 4A: Atomic transaction for threat event + hash chaining
     with atomic_transaction(db):
@@ -145,7 +145,7 @@ def update_user_preferences(db: Session, user_id: str, preferences_data: Dict[st
         if hasattr(preferences, key) and key != "user_id":
             setattr(preferences, key, value)
     
-    preferences.updated_at = datetime.utcnow()
+    preferences.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     db.refresh(preferences)
     return preferences
@@ -169,7 +169,7 @@ def create_audit_log(db: Session, log_data: Dict[str, Any], commit: bool = True)
         previous_hash = last_entry.entry_hash if last_entry else "GENESIS"
         
         # 2. Set explicit timestamp if not provided to ensure it's hashed correctly
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         log_data["timestamp"] = log_data.get("timestamp", now)
         
         # 3. Prepare data for hashing (Canonical JSON: sorted keys, no whitespace)
@@ -230,7 +230,7 @@ def update_session_activity(db: Session, session_id: str):
     """Update session last activity timestamp."""
     user_session = get_user_session(db, session_id)
     if user_session:
-        user_session.last_activity = datetime.utcnow()
+        user_session.last_activity = datetime.now(timezone.utc).replace(tzinfo=None)
         db.commit()
         db.refresh(user_session)
 
@@ -243,7 +243,7 @@ def deactivate_session(db: Session, session_id: str):
 
 def cleanup_expired_sessions(db: Session):
     """Remove expired sessions."""
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     db.query(UserSession).filter(UserSession.expires_at < now).update({"is_active": False})
     db.commit()
 
@@ -274,7 +274,7 @@ def get_system_stats(db: Session, tenant_id: Optional[str] = None, unscoped_only
     quarantined = _base().filter(ThreatEvent.action.in_(['BLOCK_SOURCE_IP', 'QUARANTINE_HOST'])).count()
 
     # Today's stats
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     scans_today = _base().filter(ThreatEvent.timestamp >= today_start).count()
 

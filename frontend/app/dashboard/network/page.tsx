@@ -80,6 +80,18 @@ interface CaptureStats {
     state: string
 }
 
+interface NetworkModelV2Meta {
+    model_version: string
+    feature_count: number
+    ensemble_auc: number
+    ensemble_pr_auc: number
+    operating_points?: {
+        fpr_2pct?: { thr: number; prec: number; rec: number; f1: number; fpr: number }
+    }
+    train_samples?: number
+    test_samples?: number
+}
+
 interface SimPacket {
     id: number
     timestamp: string
@@ -115,6 +127,7 @@ export default function NetworkPage() {
     const [liveFlows, setLiveFlows] = useState<FlowSummary[]>([])
     const [liveAnomalies, setLiveAnomalies] = useState<BehavioralAnomaly[]>([])
     const [busy, setBusy] = useState(false)
+    const [modelV2, setModelV2] = useState<NetworkModelV2Meta | null>(null)
 
     // Simulation state (explicitly isolated from Live)
     const [isSimulating, setIsSimulating] = useState(false)
@@ -140,6 +153,9 @@ export default function NetworkPage() {
             setCapabilities(capResp)
             setCaptureState(stResp?.state || 'STOPPED')
             setCaptureError(stResp?.error || null)
+            apiGet<NetworkModelV2Meta>('/api/network/model-v2/metadata')
+                .then(setModelV2)
+                .catch(() => setModelV2(null))
         } catch (err: any) {
             setCaptureError(err?.message || 'Unable to reach capture API')
         }
@@ -292,6 +308,31 @@ export default function NetworkPage() {
 
             {mode === 'live' && (
                 <>
+                    {modelV2 && (
+                        <div className="panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-emerald-400/15 bg-emerald-400/[0.03]">
+                            <div className="flex flex-wrap items-center gap-3 text-[12px]">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/25">
+                                    v2 LCO Ensemble
+                                </span>
+                                <span className="font-mono text-ink-200">{modelV2.model_version}</span>
+                                <span className="text-ink-500">· {modelV2.feature_count}-feature schema</span>
+                                <span className="text-ink-400">
+                                    Holdout AUC <strong className="text-white">{modelV2.ensemble_auc.toFixed(4)}</strong>
+                                </span>
+                                <span className="text-ink-400">
+                                    PR-AUC <strong className="text-white">{modelV2.ensemble_pr_auc.toFixed(4)}</strong>
+                                </span>
+                                {modelV2.operating_points?.fpr_2pct && (
+                                    <span className="text-ink-500">
+                                        @FPR≤2% (thr {modelV2.operating_points.fpr_2pct.thr.toFixed(2)}): Prec {(modelV2.operating_points.fpr_2pct.prec * 100).toFixed(1)}% · Rec {(modelV2.operating_points.fpr_2pct.rec * 100).toFixed(1)}%
+                                    </span>
+                                )}
+                            </div>
+                            <span className="text-[11px] text-ink-500">
+                                Offline-verified candidate on /api/network/analyze-v2 (separate from legacy 78-feature /analyze)
+                            </span>
+                        </div>
+                    )}
                     {/* Capture controls */}
                     <div className="panel p-5">
                         <div className="flex flex-wrap gap-3 items-center justify-between">

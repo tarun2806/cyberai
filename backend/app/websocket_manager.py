@@ -18,7 +18,7 @@ import logging
 import uuid
 import time
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 
 from .core.redis_client import RedisClient
 
@@ -212,7 +212,7 @@ class ConnectionManager:
             "event_type": event_type,
             "event_id": eid,
             "tenant_id": resolved_tenant,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
             "payload": payload
         }
 
@@ -254,7 +254,7 @@ class ConnectionManager:
             "incident_id": incident_id,
             "source_module": source_module,
             "analysis_status": analysis_status,
-            "created_at": created_at or datetime.utcnow().isoformat(),
+            "created_at": created_at or datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
         }
         return await self.publish_event(
             "canonical_evidence.created",

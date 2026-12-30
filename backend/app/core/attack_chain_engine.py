@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
@@ -31,7 +31,7 @@ class AttackChainEngine:
         Builds an attack chain for a specific host or user by querying historical alerts.
         """
         # 1. Fetch historical events for this pivot
-        cutoff = datetime.utcnow() - timedelta(hours=self.lookback_hours)
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=self.lookback_hours)
         
         query = db.query(ThreatEvent).filter(
             ThreatEvent.timestamp >= cutoff

@@ -111,7 +111,7 @@ class EvidenceService:
             provenance=dict(validated.provenance),
             observed_at=validated.observed_at.astimezone(timezone.utc),
             ingested_at=validated.ingested_at.astimezone(timezone.utc),
-            created_at=datetime.utcnow(),
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         self.db.add(record)
         self.db.flush()

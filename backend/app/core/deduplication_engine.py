@@ -11,7 +11,7 @@ This is NOT incident grouping. It's duplicate detection.
 
 import logging
 import hashlib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
@@ -242,7 +242,7 @@ class DeduplicationEngine:
         Phase 3D.2: Now uses stored fingerprint column for exact matching.
         """
         try:
-            window_start = datetime.utcnow() - timedelta(seconds=self.deduplication_window_seconds)
+            window_start = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=self.deduplication_window_seconds)
             
             # Query for recent events with exact fingerprint match
             recent_events = db.query(ThreatEvent).filter(
@@ -290,7 +290,7 @@ class DeduplicationEngine:
             
             cached_data = {
                 'count': 1,
-                'last_seen': datetime.utcnow().isoformat()
+                'last_seen': datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
             }
             
             # Set with TTL equal to deduplication window

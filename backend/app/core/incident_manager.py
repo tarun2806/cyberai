@@ -1,6 +1,6 @@
 import logging
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, Optional, List
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
@@ -169,7 +169,7 @@ class IncidentManager:
         - Must be within correlation_window_seconds (default 15 mins)
         - Must not exceed max_events_per_incident (default 1000)
         """
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         window_start = now - timedelta(seconds=self.correlation_window_seconds)
         
         # Extract destination IP if available
@@ -263,7 +263,7 @@ class IncidentManager:
         from uuid import uuid4
         
         incident_id = f"INC-{str(uuid4())[:8].upper()}"
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         
         incident = Incident(
             incident_id=incident_id,
@@ -323,7 +323,7 @@ class IncidentManager:
         Update an existing incident with new event.
         Phase 3D.4: Multi-vector convergence scoring, volume multipliers, and attack-chain updates.
         """
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         incident.updated_at = now
         incident.last_seen = now
         incident.event_count += 1
@@ -704,7 +704,7 @@ class IncidentManager:
         
         old_status = incident.status
         incident.status = new_status
-        incident.updated_at = datetime.utcnow()
+        incident.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
         # Phase 5.2: Status Metrics
         try:
@@ -770,7 +770,7 @@ class IncidentManager:
         
         old_assigned_to = incident.assigned_to
         incident.assigned_to = assigned_to
-        incident.updated_at = datetime.utcnow()
+        incident.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
         
         # Phase 4A: Atomic transaction
         with atomic_transaction(db):

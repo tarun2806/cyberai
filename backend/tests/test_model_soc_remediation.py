@@ -125,7 +125,8 @@ def test_risk_engine_explicit_zero_remains_available():
 
 # --- BLK-7-008: PhishingAgent Missing URL Feature Fails Closed ---
 @pytest.mark.asyncio
-async def test_phishing_agent_missing_url_feature_fails_closed():
+async def test_phishing_agent_missing_url_feature_fails_closed(monkeypatch):
+    monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "legacy_v2")
     agent = PhishingAgent()
     mock_model = MagicMock()
     mock_scaler = MagicMock()

@@ -2,7 +2,7 @@ from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from ..db.models import DecisionOutcome, ThreatEvent
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 
 logger = logging.getLogger("Cyberai.Hindsight")
@@ -33,7 +33,7 @@ class HindsightEngine:
         ):
             raise PermissionError("Access denied for the requested workspace")
             
-        time_to_res = (datetime.utcnow() - event.timestamp).total_seconds()
+        time_to_res = (datetime.now(timezone.utc).replace(tzinfo=None) - event.timestamp).total_seconds()
         
         # 2. Append to Outcome Ledger
         decision = DecisionOutcome(
@@ -42,7 +42,7 @@ class HindsightEngine:
             notes=notes,
             time_to_resolution=int(time_to_res),
             user_id=user_id,
-            resolved_at=datetime.utcnow()
+            resolved_at=datetime.now(timezone.utc).replace(tzinfo=None)
         )
         db.add(decision)
         db.commit()

@@ -1,6 +1,6 @@
 from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 from ..db.models import ThreatEvent
 from ..schemas import AnalysisRequest, NetworkEvent, PhishingEvent
@@ -110,7 +110,7 @@ class ScenarioEngine:
                     "score": shadow_score,
                     "action": shadow.get('action'),
                     "confidence": shadow.get('confidence'),
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
                 },
                 "delta": {
                     "score_change": None,
@@ -139,7 +139,7 @@ class ScenarioEngine:
                 "score": shadow_score,
                 "action": shadow['action'],
                 "confidence": shadow['confidence'],
-                "timestamp": datetime.utcnow().isoformat()
+                "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
             },
             "delta": {
                 "score_change": score_delta,
