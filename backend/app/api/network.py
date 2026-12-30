@@ -227,6 +227,107 @@ async def start_capture(request: Request, body: CaptureStartRequest):
     return status_obj
 
 
+@router.post("/analyze-v2", dependencies=[Depends(require_analyst)])
+async def analyze_network_v2(
+    body: dict,
+):
+    """Score a 77-feature CICIDS-2017/2018 flow with the Leave-Capture-Out LightGBM+XGBoost ensemble.
+
+    Strictly fail-closed: validates exact 77-feature contract and SHA-256 pinned artifacts.
+    Keeps the legacy 78-feature /analyze endpoint untouched so schemas are never silently mixed.
+    """
+    from ..services.network_lco_ensemble import (
+        DEFAULT_THRESHOLD,
+        NetworkEnsembleError,
+        NetworkLCOEnsemble,
+    )
+
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=422, detail={"error": "payload_must_be_object"})
+
+    features = body.get("features") if "features" in body else body
+    threshold_raw = body.get("threshold", DEFAULT_THRESHOLD) if "features" in body else DEFAULT_THRESHOLD
+    try:
+        threshold = float(threshold_raw)
+        if not math.isfinite(threshold) or not (0.0 < threshold < 1.0):
+            raise ValueError("out of range")
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail={"error": "invalid_threshold"})
+
+    ens = get_network_lco_ensemble()
+    try:
+        result = ens.score_flow(features, threshold=threshold)
+    except NetworkEnsembleError as exc:
+        msg = str(exc)
+        status = 503 if ("SHA-256" in msg or "artifacts missing" in msg) else 422
+        raise HTTPException(
+            status_code=status,
+            detail={
+                "status": "model_unavailable" if status == 503 else "invalid_input",
+                "error": msg,
+                "model_version": "network_lco_ensemble_77_v2",
+                "feature_count": 77,
+            },
+        )
+    except Exception as exc:
+        logger.error("Network v2 analysis failed: error_type=%s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Internal network v2 analysis error.")
+
+    return {
+        **result,
+        "threat_score_pct": round(result["threat_score"] * 100.0, 2),
+        "severity": (
+            "CRITICAL" if result["threat_score"] >= 0.70
+            else "HIGH" if result["threat_score"] >= threshold
+            else "LOW"
+        ),
+        "evidence_availability": "AVAILABLE",
+        "automated_action_eligible": False,
+        "timestamp": datetime.now().isoformat(),
+    }
+
+
+_NETWORK_LCO_ENSEMBLE = None
+
+
+def get_network_lco_ensemble():
+    global _NETWORK_LCO_ENSEMBLE
+    if _NETWORK_LCO_ENSEMBLE is None:
+        from ..services.network_lco_ensemble import NetworkLCOEnsemble
+        _NETWORK_LCO_ENSEMBLE = NetworkLCOEnsemble()
+    return _NETWORK_LCO_ENSEMBLE
+
+
+@router.get("/model-v2/metadata", dependencies=[Depends(require_viewer)])
+async def get_network_v2_metadata():
+    """Return verified offline holdout metadata for the 77-feature LCO ensemble."""
+    import json
+    from pathlib import Path
+    rep_path = (
+        Path(__file__).resolve().parents[3]
+        / "artifacts"
+        / "training_candidates"
+        / "network_cicids"
+        / "phase_lco_ensemble"
+        / "lco_ensemble_report.json"
+    )
+    if not rep_path.is_file():
+        raise HTTPException(status_code=503, detail="Ensemble report unavailable.")
+    data = json.loads(rep_path.read_text())
+    return {
+        "model_version": "network_lco_ensemble_77_v2",
+        "feature_count": data.get("feature_count"),
+        "ensemble_auc": data.get("ensemble_auc"),
+        "ensemble_pr_auc": data.get("ensemble_pr_auc"),
+        "operating_points": data.get("operating_points"),
+        "unseen_holdout_captures": data.get("unseen_holdout_captures"),
+        "train_samples": data.get("train_samples"),
+        "test_samples": data.get("test_samples"),
+        "lgbm_sha256": data.get("lgbm_sha256"),
+        "xgb_sha256": data.get("xgb_sha256"),
+    }
+
+
 @router.post("/capture/stop", dependencies=[Depends(require_analyst)])
 async def stop_capture(request: Request):
     tenant_id = _capture_tenant_id(request)
