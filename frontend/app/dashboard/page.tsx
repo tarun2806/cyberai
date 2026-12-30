@@ -23,6 +23,14 @@ import { useTenant } from '@/contexts/TenantContext'
 import { useSocket } from '@/contexts/SocketContext'
 import { cn } from '@/lib/utils'
 
+interface HealthSummary {
+  status?: string
+  database?: string
+  redis?: string
+  models_loaded?: number
+  firebase?: { configured?: boolean }
+}
+
 interface DashboardStats {
   threats_count: number
   quarantined_count: number
@@ -128,11 +136,20 @@ export default function Dashboard() {
     users_protected: 0
   })
   const [threats, setThreats] = useState<any[]>([])
+  const [health, setHealth] = useState<HealthSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    api.get<HealthSummary>('/api/health')
+      .then((h) => { if (!cancelled) setHealth(h) })
+      .catch(() => { if (!cancelled) setHealth(null) })
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -236,6 +253,26 @@ export default function Dashboard() {
             <StatCard title="Containment actions" value={stats.quarantined_count.toLocaleString()} icon={Lock} color="orange" delta="down" delay={0.06} />
             <StatCard title="Analyses today" value={stats.scans_today.toLocaleString()} icon={Search} color="cyan" delay={0.12} />
             <StatCard title="Protected operators" value={stats.users_protected.toLocaleString()} icon={Users} color="emerald" delay={0.18} />
+        </div>
+
+        {/* Service availability strip (backed by GET /api/health) */}
+        <div className="panel px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-mono">
+            <span className="eyebrow">Services</span>
+            {[
+                { label: 'API', val: health?.status || 'UNKNOWN', ok: health?.status === 'healthy' },
+                { label: 'Database', val: health?.database || 'UNKNOWN', ok: health?.database === 'healthy' },
+                { label: 'Redis', val: health?.redis || 'UNKNOWN', ok: health?.redis === 'healthy' },
+                { label: 'Firebase', val: health?.firebase?.configured ? 'configured' : 'unavailable', ok: Boolean(health?.firebase?.configured) },
+                { label: 'Models', val: typeof health?.models_loaded === 'number' ? `${health.models_loaded} loaded` : 'UNKNOWN', ok: (health?.models_loaded ?? 0) > 0 },
+            ].map((svc) => (
+                <div key={svc.label} className="flex items-center gap-2">
+                    <span className={cn('w-1.5 h-1.5 rounded-full', svc.ok ? 'bg-emerald-400' : 'bg-amber-400')} />
+                    <span className="text-ink-500">{svc.label}</span>
+                    <span className={cn('uppercase tracking-wider font-semibold', svc.ok ? 'text-emerald-300' : 'text-amber-300')}>
+                        {svc.val}
+                    </span>
+                </div>
+            ))}
         </div>
 
         {/* Quick actions strip */}

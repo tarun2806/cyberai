@@ -100,29 +100,24 @@ kbd {
 
 /* ---------- Surface primitives ---------- */
 
-/* Base panel: hairline border, subtle top-light gradient, soft shadow */
+/* Base panel: crisp enterprise SOC hairline border, restrained graphite surface */
 .panel {
   position: relative;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 120px),
-    var(--bg-panel);
+  background: var(--bg-panel);
   border: 1px solid var(--line-subtle);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.03) inset,
-    0 12px 32px -16px rgba(0, 0, 0, 0.6);
+    0 1px 0 rgba(255, 255, 255, 0.025) inset,
+    0 8px 24px -16px rgba(0, 0, 0, 0.65);
 }
 
 .panel-hover {
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .panel-hover:hover {
   border-color: var(--line-strong);
-  transform: translateY(-2px);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.04) inset,
-    0 20px 48px -20px rgba(0, 0, 0, 0.8);
+  background: #121824;
 }
 
 /* Elevated overlay surface (dropdowns, modals) */
@@ -336,4 +331,15 @@ a {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { Building2, ShieldAlert, Activity, FileCheck2, Zap, RefreshCw, type LucideIcon } from 'lucide-react'
 import { useTenant } from '@/contexts/TenantContext'
 import { useSocket } from '@/contexts/SocketContext'
@@ -49,8 +50,10 @@ export default function TenantWorkspacePage() {
     const [audits, setAudits] = useState<AuditItem[]>([])
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const requestSeqRef = useRef(0)
 
     const loadWorkspaceData = async (tenantId: string) => {
+        const seq = ++requestSeqRef.current
         setLoading(true)
         setError(null)
         try {
@@ -59,29 +62,33 @@ export default function TenantWorkspacePage() {
                 api.getTenantEvents(tenantId, 20, 0) as Promise<{ items?: EventItem[] }>,
                 api.getTenantSOARActions(tenantId, 20) as Promise<{ items?: unknown[] }>,
             ])
+            if (seq !== requestSeqRef.current) return
             setIncidents(incRes?.items || [])
             setEvents(evRes?.items || [])
             setSoarCount((soarRes?.items || []).length)
 
             if (hasPermission('export_reports')) {
                 const auditRes = await api.getTenantAuditLogs(tenantId, 20) as { items?: AuditItem[] }
+                if (seq !== requestSeqRef.current) return
                 setAudits(auditRes?.items || [])
             } else {
                 setAudits([])
             }
         } catch (err: any) {
+            if (seq !== requestSeqRef.current) return
             setError(err?.message || 'Failed to load workspace telemetry.')
             setIncidents([])
             setEvents([])
             setSoarCount(0)
             setAudits([])
         } finally {
-            setLoading(false)
+            if (seq === requestSeqRef.current) setLoading(false)
         }
     }
 
     useEffect(() => {
-        // Clear previous tenant state immediately on switch
+        // Invalidate in-flight requests and clear previous tenant state immediately on switch
+        requestSeqRef.current += 1
         setIncidents([])
         setEvents([])
         setSoarCount(0)
@@ -90,6 +97,9 @@ export default function TenantWorkspacePage() {
 
         if (activeTenant?.tenant_id) {
             loadWorkspaceData(activeTenant.tenant_id)
+        }
+        return () => {
+            requestSeqRef.current += 1
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTenant?.tenant_id, tenantEpoch])
@@ -182,7 +192,12 @@ export default function TenantWorkspacePage() {
                         <ul className="divide-y divide-line-subtle">
                             {incidents.map((inc) => (
                                 <li key={inc.incident_id} className="py-2.5 flex items-center justify-between gap-2 text-[12px]">
-                                    <span className="font-mono text-accent font-semibold">{inc.incident_id}</span>
+                                    <Link
+                                        href={`/dashboard/incidents/${encodeURIComponent(inc.incident_id)}`}
+                                        className="font-mono text-accent font-semibold hover:text-accent-strong transition-colors"
+                                    >
+                                        {inc.incident_id}
+                                    </Link>
                                     <span className="text-ink-500">{inc.primary_threat_type || 'UNKNOWN'}</span>
                                     <span className={cn('px-2 py-0.5 rounded border text-[10px] font-mono font-bold uppercase tracking-wider', severityChip(inc.severity))}>
                                         {inc.severity}

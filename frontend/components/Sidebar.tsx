@@ -12,12 +12,12 @@ import {
     Bug,
     Activity,
     Bot,
-    MessageSquare,
     FileText,
     Settings,
     LogOut,
     AlertTriangle,
-    Hexagon
+    Hexagon,
+    Crown
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -42,8 +42,8 @@ const navSections = [
     {
         label: 'Intelligence',
         items: [
-            { href: '/dashboard/ai-autopilot', icon: Bot, label: 'Autopilot' },
-            { href: '/dashboard/chatbot', icon: MessageSquare, label: 'Assistant' },
+            { href: '/dashboard/ai-autopilot', icon: Bot, label: 'Security Assistant' },
+            { href: '/dashboard/agent', icon: Hexagon, label: 'AI Agent' },
             { href: '/dashboard/workspace', icon: Building2, label: 'Workspace' },
         ]
     },
@@ -52,7 +52,7 @@ const navSections = [
 export default function Sidebar() {
     const pathname = usePathname()
     const router = useRouter()
-    const { profile, logout } = useAuth()
+    const { profile, logout, isAdmin } = useAuth()
     const username = profile?.displayName || 'Operator'
     const role = profile?.role || 'Analyst'
     const initial = (profile?.displayName || profile?.email || 'O').charAt(0).toUpperCase()
@@ -196,6 +196,23 @@ export default function Sidebar() {
                         )} strokeWidth={1.8} />
                         <span>Settings</span>
                     </Link>
+                    {isAdmin && (
+                        <Link
+                            href="/dashboard/admin"
+                            className={cn(
+                                "group flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all duration-200 border border-transparent mt-0.5",
+                                pathname.startsWith('/dashboard/admin')
+                                    ? "nav-active text-white"
+                                    : "text-ink-400 hover:text-ink-100 hover:bg-white/[0.04] hover:border-line-subtle"
+                            )}
+                        >
+                            <Crown className={cn(
+                                "w-[18px] h-[18px] transition-colors",
+                                pathname.startsWith('/dashboard/admin') ? "text-accent" : "text-ink-500 group-hover:text-ink-200"
+                            )} strokeWidth={1.8} />
+                            <span>Admin Panel</span>
+                        </Link>
+                    )}
                 </div>
             </nav>
 

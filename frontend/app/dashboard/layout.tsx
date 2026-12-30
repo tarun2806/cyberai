@@ -32,16 +32,15 @@ export default function DashboardLayout({
     return (
         <AuthGuard>
             <div className="flex h-screen bg-void text-ink-100 overflow-hidden relative font-sans selection:bg-accent/25 selection:text-white">
-                {/* Fast, GPU-friendly ambient backdrop */}
+                {/* Restrained graphite ambient backdrop */}
                 <div className="fixed inset-0 pointer-events-none z-0">
                     <div
-                        className="absolute inset-0 opacity-90"
+                        className="absolute inset-0 opacity-70"
                         style={{
                             background:
-                                'radial-gradient(60% 45% at 22% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 70%), radial-gradient(50% 40% at 88% 100%, rgba(129, 140, 248, 0.07) 0%, transparent 70%)',
+                                'radial-gradient(50% 40% at 20% 0%, rgba(34, 211, 238, 0.045) 0%, transparent 70%)',
                         }}
                     />
-                    <div className="absolute inset-0 bg-grid bg-grid-fade opacity-50" />
                 </div>
 
                 {/* Desktop Sidebar */}

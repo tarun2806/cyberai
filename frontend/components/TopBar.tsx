@@ -15,15 +15,17 @@ const QUICK_ROUTES = [
     { label: 'Logs & Activity', section: 'Operations', href: '/dashboard/logs', keywords: 'audit history events forensic' },
     { label: 'Phishing Detection', section: 'Detection', href: '/dashboard/phishing', keywords: 'url email scan mime' },
     { label: 'Malware Analysis', section: 'Detection', href: '/dashboard/malware', keywords: 'pe file scan ember hash' },
-    { label: 'Autopilot', section: 'Intelligence', href: '/dashboard/ai-autopilot', keywords: 'automation policy playbook' },
-    { label: 'Assistant', section: 'Intelligence', href: '/dashboard/chatbot', keywords: 'chat llm security helper' },
+    { label: 'Security Assistant', section: 'Intelligence', href: '/dashboard/ai-autopilot', keywords: 'chat llm security helper autopilot assistant' },
+    { label: 'AI Agent', section: 'Intelligence', href: '/dashboard/agent', keywords: 'policy engine agent containment' },
     { label: 'Workspace', section: 'Intelligence', href: '/dashboard/workspace', keywords: 'tenant organization members' },
     { label: 'Settings', section: 'Configuration', href: '/dashboard/settings', keywords: 'profile security notifications' },
 ]
 
+const ADMIN_ROUTE = { label: 'Admin Panel', section: 'Configuration', href: '/dashboard/admin', keywords: 'admin rbac health platform' }
+
 export default function TopBar({ onOpenMobileNav }: { onOpenMobileNav?: () => void }) {
     const router = useRouter()
-    const { profile } = useAuth()
+    const { profile, isAdmin } = useAuth()
     const { stream, connectionState } = useSocket()
     const [showNotifications, setShowNotifications] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
@@ -33,15 +35,16 @@ export default function TopBar({ onOpenMobileNav }: { onOpenMobileNav?: () => vo
     const inputRef = useRef<HTMLInputElement>(null)
 
     const matchedRoutes = useMemo(() => {
+        const routes = isAdmin ? [...QUICK_ROUTES, ADMIN_ROUTE] : QUICK_ROUTES
         const q = searchQuery.trim().toLowerCase()
-        if (!q) return QUICK_ROUTES
-        return QUICK_ROUTES.filter(
+        if (!q) return routes
+        return routes.filter(
             (r) =>
                 r.label.toLowerCase().includes(q) ||
                 r.section.toLowerCase().includes(q) ||
                 r.keywords.includes(q)
         )
-    }, [searchQuery])
+    }, [searchQuery, isAdmin])
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
