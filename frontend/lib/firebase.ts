@@ -94,12 +94,22 @@ interface AuthError {
     message: string;
 }
 
+const isAuthEmulatorEnabled =
+    process.env.NODE_ENV !== 'production' &&
+    Boolean(process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST)
+
 // Register a new user
 export async function registerWithEmail(
     email: string,
     password: string,
     displayName: string
 ): Promise<{ user: User | null; error: string | null }> {
+    if (!auth) {
+        return {
+            user: null,
+            error: 'Firebase authentication is not configured. Check .env.local or Auth emulator settings.'
+        }
+    }
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password)
         const user = userCredential.user
@@ -107,20 +117,22 @@ export async function registerWithEmail(
         // Update display name
         await updateProfile(user, { displayName })
 
-        // Create user profile in Firestore with 'user' role (never admin on registration)
-        await setDoc(doc(db, 'users', user.uid), {
-            uid: user.uid,
-            email: user.email,
-            displayName: displayName,
-            role: 'user', // Always start as user - admin must be assigned manually
-            emailVerified: false,
-            createdAt: serverTimestamp(),
-            lastLogin: serverTimestamp(),
-            status: 'active'
-        })
+        if (!isAuthEmulatorEnabled && db) {
+            // Create user profile in Firestore with 'user' role (never admin on registration)
+            await setDoc(doc(db, 'users', user.uid), {
+                uid: user.uid,
+                email: user.email,
+                displayName: displayName,
+                role: 'user', // Always start as user - admin must be assigned manually
+                emailVerified: false,
+                createdAt: serverTimestamp(),
+                lastLogin: serverTimestamp(),
+                status: 'active'
+            })
 
-        // Send email verification
-        await sendEmailVerification(user)
+            // Send email verification
+            await sendEmailVerification(user)
+        }
 
         return { user, error: null }
     } catch (error: unknown) {
@@ -150,9 +162,33 @@ export async function loginWithEmail(
     email: string,
     password: string
 ): Promise<{ user: User | null; profile: UserProfile | null; error: string | null }> {
+    if (!auth) {
+        return {
+            user: null,
+            profile: null,
+            error: 'Firebase authentication is not configured. Check .env.local or Auth emulator settings.'
+        }
+    }
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password)
         const user = userCredential.user
+
+        if (isAuthEmulatorEnabled || !db) {
+            return {
+                user,
+                profile: {
+                    uid: user.uid,
+                    email: user.email || email,
+                    displayName: user.displayName || email.split('@')[0],
+                    role: 'user',
+                    emailVerified: user.emailVerified,
+                    createdAt: new Date(),
+                    lastLogin: new Date(),
+                    status: 'active'
+                },
+                error: null
+            }
+        }
 
         // Get user profile from Firestore
         const userDoc = await getDoc(doc(db, 'users', user.uid))

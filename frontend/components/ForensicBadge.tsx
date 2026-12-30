@@ -11,7 +11,8 @@ interface VerificationReport {
 }
 
 export function ForensicBadge() {
-    const [status, setStatus] = useState<'loading' | 'verified' | 'tampered' | 'restricted'>('loading')
+    const [status, setStatus] = useState<'loading' | 'verified' | 'tampered' | 'unavailable' | 'restricted'>('loading')
+    const [unavailableReason, setUnavailableReason] = useState<string | null>(null)
     const [stats, setStats] = useState<VerificationReport | null>(null)
 
     useEffect(() => {
@@ -22,11 +23,13 @@ export function ForensicBadge() {
             try {
                 const data = await apiGet<VerificationReport>('/api/forensics/verify')
                 if (cancelled) return
-                if (data) {
+                if (data && (data.status === 'VERIFIED' || data.status === 'TAMPERED')) {
                     setStats(data)
+                    setUnavailableReason(null)
                     setStatus(data.status === 'VERIFIED' ? 'verified' : 'tampered')
                 } else {
-                    setStatus('tampered') // Fail-safe assumption
+                    setUnavailableReason('Unexpected response')
+                    setStatus('unavailable')
                 }
             } catch (e) {
                 if (cancelled) return
@@ -38,8 +41,15 @@ export function ForensicBadge() {
                     }
                     return
                 }
-                console.error("Forensic verification failed:", e)
-                setStatus('tampered') // Network failure = potential tampering
+                console.warn("Forensic verification unavailable:", e)
+                if (e instanceof ApiError && e.status === 429) {
+                    setUnavailableReason('Rate limited (429)')
+                } else if (e instanceof ApiError && e.status >= 500) {
+                    setUnavailableReason(`Server error (${e.status})`)
+                } else {
+                    setUnavailableReason('Verification unreachable')
+                }
+                setStatus('unavailable')
             }
         }
 
@@ -70,6 +80,24 @@ export function ForensicBadge() {
                 <span className="eyebrow text-ink-400">
                     Chain verify · analyst only
                 </span>
+            </div>
+        )
+    }
+
+    if (status === 'unavailable') {
+        return (
+            <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.06] backdrop-blur-md">
+                <div className="p-1.5 rounded-md bg-amber-400/10 text-amber-300">
+                    <ShieldAlert className="w-4 h-4" />
+                </div>
+                <div className="flex flex-col">
+                    <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-amber-300">
+                        Verify Unavailable
+                    </span>
+                    <span className="text-[9px] text-amber-300/70 font-mono">
+                        {unavailableReason || 'Status unknown'}
+                    </span>
+                </div>
             </div>
         )
     }

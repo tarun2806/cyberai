@@ -335,15 +335,19 @@ class PhishingAgent(BaseAgent):
                 results["url_threshold"] = self._core8_threshold
                 url_threshold = self._core8_threshold
                 valid_scores.append(p_score)
+            elif use_core8:
+                # Fail closed: NEVER silently downgrade to legacy_v2 (inverted-label
+                # XGBoost baseline, AUC=0.1399 / FPR=95.71% on modern data).
+                # legacy_v2 remains strictly opt-in via PHISHING_URL_MODEL_VERSION=legacy_v2.
+                self.logger.error(
+                    "[Fail-Closed] core8_lgbm_v1 selected but artifacts unavailable or failed "
+                    "SHA-256 verification; refusing to downgrade to legacy_v2."
+                )
+                any_degraded = True
+                results["model_version"] = "core8_lgbm_v1"
+                results["explanation_reason"] = "CORE8_MODEL_UNAVAILABLE_FAIL_CLOSED"
             else:
-                if use_core8:
-                    self.logger.error(
-                        "[ModelDrift] core8_lgbm_v1 selected but artifacts unavailable/hash-mismatch; "
-                        "silently downgrading to legacy_v2 scoring path."
-                    )
-                    results["model_drift"] = "core8_unavailable_using_legacy_v2"
-                # Rollback / legacy path (PHISHING_URL_MODEL_VERSION=legacy_v2,
-                # or emergency fallback when core8 artifacts fail verification)
+                # Explicit rollback path only (PHISHING_URL_MODEL_VERSION=legacy_v2)
                 model = self.loader.get_model(self.priority.get('primary', "phishing_url_v2"))
                 scaler = self.loader.get_model("phishing_url_scaler_v2")
                 if model and scaler:

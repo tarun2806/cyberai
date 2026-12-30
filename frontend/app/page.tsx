@@ -169,7 +169,7 @@ export default function LandingPage() {
                     </div>
                 </div>
 
-                {/* Live ticker */}
+                {/* Illustrative signal preview ticker (static sample items — not live telemetry) */}
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -177,9 +177,9 @@ export default function LandingPage() {
                     className="relative overflow-hidden rounded-xl border border-line-subtle bg-void/60 backdrop-blur-sm"
                 >
                     <div className="flex items-center gap-2 px-4 py-2.5 border-b border-line-subtle">
-                        <span className="status-dot bg-red-400 text-red-400" />
-                        <span className="eyebrow !text-red-300/80">Live detections</span>
-                        <span className="ml-auto eyebrow text-ink-600">stream · soc-01</span>
+                        <span className="w-2 h-2 rounded-full bg-ink-500" />
+                        <span className="eyebrow !text-ink-400">Sample signals</span>
+                        <span className="ml-auto eyebrow text-ink-600">illustrative preview</span>
                     </div>
                     <div className="relative overflow-hidden py-2.5">
                         <div className="flex gap-10 whitespace-nowrap animate-[marquee_28s_linear_infinite]">
@@ -256,6 +256,9 @@ export default function LandingPage() {
                                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600" />
                                     <input
                                         type="email"
+                                        id="login-email"
+                                        name="email"
+                                        autoComplete="email"
                                         placeholder="name@organization.com"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
@@ -267,6 +270,9 @@ export default function LandingPage() {
                                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600" />
                                     <input
                                         type="password"
+                                        id="login-password"
+                                        name="password"
+                                        autoComplete={isRegister ? 'new-password' : 'current-password'}
                                         placeholder="••••••••••••"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}

@@ -100,15 +100,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"detail": "Invalid request data", "errors": exc.errors()}
     )
 
-# Enable CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 # Enable Security Headers Middleware (first, so headers are always added)
 app.add_middleware(SecurityHeadersMiddleware)
 
@@ -133,6 +124,15 @@ app.add_middleware(
 
 # Enable Firebase Authentication Middleware
 app.add_middleware(FirebaseAuthMiddleware)
+
+# Enable CORS (added LAST so it executes outermost and attaches CORS headers even on 401/403/429 responses)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Initialize Engine (singleton registered for API routers and scenarios)
 inference_engine = InferenceEngine(mode=settings.MODE)

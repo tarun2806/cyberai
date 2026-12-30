@@ -32,7 +32,7 @@ class NetworkAgent(BaseAgent):
         }
 
     async def decide(self, features_dict: dict) -> dict:
-        """Ensemble decision: IsoForest (Statistical) + LSTM (Temporal)."""
+        """Scores validated 78-feature flows with IsolationForest, zero-day IsolationForest, and port-scan rules."""
         from ..config.loader import get_config
         config = get_config()
         

@@ -1,18 +1,79 @@
 "use client"
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Bell, Search, Command, X, Wifi, WifiOff } from 'lucide-react'
+import { Bell, Search, Command, X, Wifi, WifiOff, ArrowUpRight } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSocket } from '@/contexts/SocketContext'
 import TenantSwitcher from '@/components/TenantSwitcher'
 
+const QUICK_ROUTES = [
+    { label: 'Overview', section: 'Operations', href: '/dashboard', keywords: 'home mission control dashboard' },
+    { label: 'Incidents', section: 'Operations', href: '/dashboard/incidents', keywords: 'alerts cases investigation soar' },
+    { label: 'Network Monitor', section: 'Operations', href: '/dashboard/network', keywords: 'traffic anomaly capture flows' },
+    { label: 'Logs & Activity', section: 'Operations', href: '/dashboard/logs', keywords: 'audit history events forensic' },
+    { label: 'Phishing Detection', section: 'Detection', href: '/dashboard/phishing', keywords: 'url email scan mime' },
+    { label: 'Malware Analysis', section: 'Detection', href: '/dashboard/malware', keywords: 'pe file scan ember hash' },
+    { label: 'Autopilot', section: 'Intelligence', href: '/dashboard/ai-autopilot', keywords: 'automation policy playbook' },
+    { label: 'Assistant', section: 'Intelligence', href: '/dashboard/chatbot', keywords: 'chat llm security helper' },
+    { label: 'Workspace', section: 'Intelligence', href: '/dashboard/workspace', keywords: 'tenant organization members' },
+    { label: 'Settings', section: 'Configuration', href: '/dashboard/settings', keywords: 'profile security notifications' },
+]
+
 export default function TopBar() {
+    const router = useRouter()
     const { profile } = useAuth()
     const { stream, connectionState } = useSocket()
     const [showNotifications, setShowNotifications] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
+    const [searchOpen, setSearchOpen] = useState(false)
     const panelRef = useRef<HTMLDivElement>(null)
+    const searchRef = useRef<HTMLDivElement>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
+
+    const matchedRoutes = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase()
+        if (!q) return QUICK_ROUTES
+        return QUICK_ROUTES.filter(
+            (r) =>
+                r.label.toLowerCase().includes(q) ||
+                r.section.toLowerCase().includes(q) ||
+                r.keywords.includes(q)
+        )
+    }, [searchQuery])
+
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault()
+                inputRef.current?.focus()
+                setSearchOpen(true)
+            } else if (e.key === 'Escape') {
+                setSearchOpen(false)
+                inputRef.current?.blur()
+            }
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [])
+
+    useEffect(() => {
+        if (!searchOpen) return
+        const onClick = (e: MouseEvent) => {
+            if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+                setSearchOpen(false)
+            }
+        }
+        document.addEventListener('mousedown', onClick)
+        return () => document.removeEventListener('mousedown', onClick)
+    }, [searchOpen])
+
+    const handleNavigate = (href: string) => {
+        setSearchOpen(false)
+        setSearchQuery('')
+        router.push(href)
+    }
 
     const notifications = stream.slice(0, 15)
     const unreadCount = notifications.length
@@ -35,20 +96,70 @@ export default function TopBar() {
             {/* Left: Tenant switcher + search */}
             <div className="flex items-center gap-3 min-w-0">
                 <TenantSwitcher />
-                <div className="relative w-72 xl:w-[420px] hidden md:block group">
+                <div ref={searchRef} className="relative w-72 xl:w-[420px] hidden md:block group">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600 group-focus-within:text-accent transition-colors" />
                     <input
+                        ref={inputRef}
                         type="text"
-                        aria-label="Search intelligence, logs, or signals"
-                        placeholder="Search intelligence, logs, or signals…"
+                        id="topbar-quick-jump"
+                        name="quick-jump"
+                        aria-label="Jump to dashboard page"
+                        placeholder="Jump to page or module…"
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onFocus={() => setSearchOpen(true)}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value)
+                            setSearchOpen(true)
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && matchedRoutes.length > 0) {
+                                e.preventDefault()
+                                handleNavigate(matchedRoutes[0].href)
+                            }
+                        }}
                         className="w-full bg-white/[0.03] border border-line rounded-lg py-2 pl-10 pr-12 text-[13px] text-ink-100 placeholder:text-ink-700 hover:border-line-strong focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all"
                     />
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white/[0.04] px-1.5 py-0.5 rounded border border-line text-[10px] font-mono text-ink-500">
+                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white/[0.04] px-1.5 py-0.5 rounded border border-line text-[10px] font-mono text-ink-500 pointer-events-none">
                         <Command className="w-3 h-3" />
                         <span>K</span>
                     </div>
+
+                    <AnimatePresence>
+                        {searchOpen && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 6 }}
+                                transition={{ duration: 0.14 }}
+                                className="absolute left-0 right-0 top-[calc(100%+8px)] overlay-surface overflow-hidden z-[90]"
+                            >
+                                <div className="px-3 py-2 border-b border-line-subtle flex items-center justify-between">
+                                    <span className="eyebrow">Quick jump</span>
+                                    <span className="text-[10px] font-mono text-ink-600">Enter to open</span>
+                                </div>
+                                <div className="max-h-72 overflow-y-auto scrollbar-thin py-1">
+                                    {matchedRoutes.length === 0 ? (
+                                        <p className="px-3 py-4 text-xs text-ink-500 text-center">No matching modules.</p>
+                                    ) : (
+                                        matchedRoutes.map((route) => (
+                                            <button
+                                                key={route.href}
+                                                type="button"
+                                                onClick={() => handleNavigate(route.href)}
+                                                className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-white/[0.04] transition-colors"
+                                            >
+                                                <div>
+                                                    <div className="text-[13px] font-medium text-ink-100">{route.label}</div>
+                                                    <div className="text-[10px] font-mono uppercase tracking-wider text-ink-500">{route.section}</div>
+                                                </div>
+                                                <ArrowUpRight className="w-3.5 h-3.5 text-ink-500" />
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
             </div>
 

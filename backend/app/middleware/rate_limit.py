@@ -197,6 +197,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if not self.enabled:
             return await call_next(request)
         
+        # CORS preflight requests are exempt from rate limiting
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         # Exempt paths
         if request.url.path in EXEMPT_PATHS or request.url.path.startswith("/api/health") or request.url.path.startswith("/health"):
             return await call_next(request)

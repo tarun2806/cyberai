@@ -9,7 +9,12 @@ SOAR metrics, and WebSocket notifications.
 import uuid
 import time
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _utc_now() -> datetime:
+    """Return naive UTC datetime matching existing SQLAlchemy DateTime columns without deprecation warnings."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 from typing import List, Optional, Dict, Any
 
 from fastapi import HTTPException
@@ -186,7 +191,7 @@ class SOARService:
             target_type=playbook.target_type,
             target_reference=target_ref,
             requested_by=user_email,
-            requested_at=datetime.utcnow(),
+            requested_at=_utc_now(),
             dry_run=request.dry_run,
             requires_confirmation=playbook.requires_confirmation,
             idempotency_key=idempotency_key,
@@ -195,7 +200,7 @@ class SOARService:
         # 7. Execute Flow: Dry-Run vs Confirmation vs Immediate
         if request.dry_run:
             action.status = "DRY_RUN"
-            action.completed_at = datetime.utcnow()
+            action.completed_at = _utc_now()
             action.result = {
                 "provider": "SIMULATED",
                 "execution": "DRY_RUN",
@@ -277,7 +282,7 @@ class SOARService:
 
         start_time = time.perf_counter()
         action.status = "CONFIRMED"
-        action.started_at = datetime.utcnow()
+        action.started_at = _utc_now()
 
         await self._execute_playbook_action(action, playbook, action.target_reference, incident, db, start_time)
 
@@ -321,7 +326,7 @@ class SOARService:
             raise HTTPException(status_code=400, detail=f"Action {action_id} in status '{action.status}' cannot be cancelled.")
 
         action.status = "CANCELLED"
-        action.completed_at = datetime.utcnow()
+        action.completed_at = _utc_now()
         action.result = {"provider": "CYBERAI_INTERNAL", "execution": "CANCELLED", "message": "Action cancelled by analyst."}
 
         with atomic_transaction(db):
@@ -369,7 +374,7 @@ class SOARService:
         start_time: float
     ):
         """Invoke executor backend safely and record results."""
-        action.started_at = datetime.utcnow()
+        action.started_at = _utc_now()
         action.status = "RUNNING"
         await self._notify_websocket("soar_action_started", action)
 
@@ -393,7 +398,7 @@ class SOARService:
             else:
                 res = {"provider": "NONE", "execution": "FAILED", "message": f"Unknown action type {playbook.action_type}"}
 
-            action.completed_at = datetime.utcnow()
+            action.completed_at = _utc_now()
             action.result = res
             status_res = res.get("status", "SUCCEEDED")
             action.status = status_res if status_res in ["SUCCEEDED", "SIMULATED", "NOT_CONNECTED"] else "SUCCEEDED"
@@ -404,7 +409,7 @@ class SOARService:
 
         except Exception as e:
             logger.error(f"[SOAR] Playbook execution error: {e}")
-            action.completed_at = datetime.utcnow()
+            action.completed_at = _utc_now()
             action.status = "FAILED"
             action.error_message = str(e)
             action.result = {"provider": "ERROR", "execution": "FAILED", "message": str(e)}
@@ -440,7 +445,7 @@ class SOARService:
                 "status": action.status,
                 "dry_run": action.dry_run,
                 "requested_by": action.requested_by,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": _utc_now().isoformat(),
             }
             await manager.publish_event(event_type, payload)
         except Exception as err:
