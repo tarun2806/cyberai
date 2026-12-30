@@ -45,6 +45,12 @@ class MockRedisManager:
     def is_alive(self):
         return True
 
+    async def connect(self):
+        return True
+
+    async def reconnect(self):
+        return True
+
     class _Client:
         async def ping(self):
             return True
@@ -171,3 +177,20 @@ def sample_user_preferences_data():
         "session_timeout": 3600,
         "login_alerts": True,
     }
+
+
+# Build the ASGI middleware stack eagerly while RedisClient.get_instance()
+# returns the mock. RateLimitMiddleware binds its Redis manager once, when the
+# stack is first built (lazily on the first HTTP request). Several test files
+# create their own TestClient(app) without the `client` fixture's monkeypatch;
+# if one of them issues the session's first request, the stack would cache the
+# real (unavailable) Redis client and every later HTTP test would fail closed
+# with HTTP 429. Pre-building the stack here makes the binding deterministic.
+from app.core.redis_client import RedisClient as _RedisClient
+
+_prev_redis_instance = _RedisClient._instance
+_RedisClient._instance = MockRedisManager()
+try:
+    app.middleware_stack = app.build_middleware_stack()
+finally:
+    _RedisClient._instance = _prev_redis_instance

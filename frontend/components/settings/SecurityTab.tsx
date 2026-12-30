@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import { ShieldCheck, BellRing, Timer, KeyRound, Loader2 } from 'lucide-react'
+import { Toggle } from '@/components/ui/Toggle'
 
 interface SecurityState {
     twoFactorEnabled: boolean
@@ -22,11 +24,30 @@ interface SecurityTabProps {
     saving: boolean
     onSaveSecurity: () => void
     onChangePassword: () => void
-    theme: Record<string, string>
-    cardStyle: React.CSSProperties
-    inputStyle: React.CSSProperties
-    toggleStyle: (active: boolean) => React.CSSProperties
-    toggleKnobStyle: (active: boolean) => React.CSSProperties
+}
+
+const inputClass = "w-full bg-void/60 border border-line rounded-lg px-3.5 py-2.5 text-[13px] text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all"
+
+function SettingRow({ icon: Icon, title, desc, children }: {
+    icon: React.ElementType
+    title: string
+    desc: string
+    children: React.ReactNode
+}) {
+    return (
+        <div className="flex items-center justify-between gap-4 px-4 py-4 rounded-xl bg-void/50 border border-line-subtle">
+            <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-line flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 text-ink-400" strokeWidth={1.8} />
+                </div>
+                <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-ink-100">{title}</div>
+                    <div className="text-[11px] text-ink-500 mt-0.5">{desc}</div>
+                </div>
+            </div>
+            {children}
+        </div>
+    )
 }
 
 export function SecurityTab({
@@ -37,159 +58,98 @@ export function SecurityTab({
     saving,
     onSaveSecurity,
     onChangePassword,
-    theme: t,
-    cardStyle,
-    inputStyle,
-    toggleStyle,
-    toggleKnobStyle,
 }: SecurityTabProps) {
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={cardStyle}>
-                <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                    Security Settings
-                </h3>
+        <div className="flex flex-col gap-5">
+            <div className="panel p-6">
+                <h3 className="text-[15px] font-semibold text-white mb-4">Security posture</h3>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    <div style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '16px',
-                        background: t.bgInput,
-                        borderRadius: '12px'
-                    }}>
-                        <div>
-                            <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                                Two-Factor Authentication
-                            </div>
-                            <div style={{ color: t.textMuted, fontSize: '13px' }}>
-                                Add an extra layer of security to your account
-                            </div>
-                        </div>
-                        <span style={{
-                            color: '#e2e8f0',
-                            background: '#334155',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            fontSize: '12px',
-                            fontWeight: 'bold',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.05em'
-                        }}>
-                            Coming Soon
+                <div className="flex flex-col gap-2.5">
+                    <SettingRow
+                        icon={ShieldCheck}
+                        title="Two-factor authentication"
+                        desc="Add an extra verification layer to sign-in"
+                    >
+                        <span className="px-2 py-0.5 rounded border border-line text-[10px] font-mono font-bold uppercase tracking-wider text-ink-500">
+                            Coming soon
                         </span>
-                    </div>
+                    </SettingRow>
 
-                    <div style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '16px',
-                        background: t.bgInput,
-                        borderRadius: '12px'
-                    }}>
-                        <div>
-                            <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                                Login Alerts
-                            </div>
-                            <div style={{ color: t.textMuted, fontSize: '13px' }}>
-                                Get notified of new sign-ins
-                            </div>
-                        </div>
-                        <div
-                            style={toggleStyle(security.loginAlerts)}
-                            onClick={() => setSecurity({ ...security, loginAlerts: !security.loginAlerts })}
-                        >
-                            <div style={toggleKnobStyle(security.loginAlerts)} />
-                        </div>
-                    </div>
+                    <SettingRow
+                        icon={BellRing}
+                        title="Login alerts"
+                        desc="Notify me of new sign-in events"
+                    >
+                        <Toggle
+                            checked={security.loginAlerts}
+                            onChange={(v) => setSecurity({ ...security, loginAlerts: v })}
+                            label="Login alerts"
+                        />
+                    </SettingRow>
 
-                    <div style={{
-                        padding: '16px',
-                        background: t.bgInput,
-                        borderRadius: '12px'
-                    }}>
-                        <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '4px' }}>
-                            Session Timeout
-                        </div>
-                        <div style={{ color: t.textMuted, fontSize: '13px', marginBottom: '12px' }}>
-                            Automatically log out after inactivity
-                        </div>
+                    <SettingRow
+                        icon={Timer}
+                        title="Session timeout"
+                        desc="Auto sign-out after inactivity"
+                    >
                         <select
                             value={security.sessionTimeout}
                             onChange={(e) => setSecurity({ ...security, sessionTimeout: e.target.value })}
-                            style={{ ...inputStyle, width: '200px', cursor: 'pointer' }}
+                            className={`${inputClass} w-[140px] cursor-pointer`}
                         >
                             <option value="15">15 minutes</option>
                             <option value="30">30 minutes</option>
                             <option value="60">1 hour</option>
                             <option value="240">4 hours</option>
                         </select>
-                    </div>
+                    </SettingRow>
                 </div>
+
                 <button
                     onClick={onSaveSecurity}
                     disabled={saving}
-                    style={{
-                        marginTop: '24px',
-                        padding: '14px 28px',
-                        borderRadius: '12px',
-                        border: 'none',
-                        background: t.primary,
-                        color: 'white',
-                        fontSize: '14px',
-                        fontWeight: 700,
-                        cursor: saving ? 'not-allowed' : 'pointer',
-                        opacity: saving ? 0.7 : 1
-                    }}
+                    className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-void text-[13px] font-bold hover:bg-accent-strong transition-all disabled:opacity-50 shadow-[0_0_16px_rgba(34,211,238,0.15)]"
                 >
-                    {saving ? '⏳ Saving...' : 'Save Security Settings'}
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                    {saving ? 'Saving…' : 'Save security settings'}
                 </button>
             </div>
 
-            <div style={cardStyle}>
-                <h3 style={{ color: t.textPrimary, fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>
-                    🔑 Change Password
+            <div className="panel p-6">
+                <h3 className="flex items-center gap-2 text-[15px] font-semibold text-white mb-1">
+                    <KeyRound className="w-4 h-4 text-accent" /> Change password
                 </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <p className="text-[12px] text-ink-500 mb-5">Requires your current password for re-authentication.</p>
+
+                <div className="flex flex-col gap-3 max-w-md">
                     <input
                         type="password"
-                        placeholder="Current Password"
-                        style={inputStyle}
+                        placeholder="Current password"
+                        className={inputClass}
                         value={passwordFields.currentPassword}
                         onChange={(e) => setPasswordFields({ ...passwordFields, currentPassword: e.target.value })}
                     />
                     <input
                         type="password"
-                        placeholder="New Password"
-                        style={inputStyle}
+                        placeholder="New password (min. 8 characters)"
+                        className={inputClass}
                         value={passwordFields.newPassword}
                         onChange={(e) => setPasswordFields({ ...passwordFields, newPassword: e.target.value })}
                     />
                     <input
                         type="password"
-                        placeholder="Confirm New Password"
-                        style={inputStyle}
+                        placeholder="Confirm new password"
+                        className={inputClass}
                         value={passwordFields.confirmPassword}
                         onChange={(e) => setPasswordFields({ ...passwordFields, confirmPassword: e.target.value })}
                     />
                     <button
                         onClick={onChangePassword}
                         disabled={saving || !passwordFields.newPassword}
-                        style={{
-                            padding: '14px 28px',
-                            borderRadius: '12px',
-                            border: `1px solid ${t.border}`,
-                            background: t.bgInput,
-                            color: t.textPrimary,
-                            fontSize: '14px',
-                            fontWeight: 600,
-                            cursor: saving ? 'not-allowed' : 'pointer',
-                            width: 'fit-content'
-                        }}
+                        className="mt-1 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/[0.05] border border-line-strong text-ink-200 text-[13px] font-semibold hover:bg-white/[0.08] hover:text-white transition-all disabled:opacity-40 w-fit"
                     >
-                        {saving ? '⏳ Updating...' : 'Update Password'}
+                        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                        {saving ? 'Updating…' : 'Update password'}
                     </button>
                 </div>
             </div>

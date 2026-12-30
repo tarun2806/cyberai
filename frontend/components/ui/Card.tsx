@@ -1,5 +1,6 @@
 "use client"
 import React from 'react'
+import { cn } from '@/lib/utils'
 
 interface CardProps {
   children: React.ReactNode
@@ -12,22 +13,12 @@ export function Card({ children, className = '', hover = false, padding = 'md' }
   const paddingClasses = {
     none: '',
     sm: 'p-4',
-    md: 'p-6',
-    lg: 'p-8'
+    md: 'p-5',
+    lg: 'p-7'
   }
-  
+
   return (
-    <div
-      className={`
-        bg-white dark:bg-gray-900 
-        rounded-xl 
-        border border-gray-200 dark:border-gray-800
-        shadow-sm
-        ${hover ? 'hover:shadow-lg transition-shadow duration-200' : ''}
-        ${paddingClasses[padding]}
-        ${className}
-      `}
-    >
+    <div className={cn('panel', hover && 'panel-hover', paddingClasses[padding], className)}>
       {children}
     </div>
   )

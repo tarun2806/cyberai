@@ -1,7 +1,7 @@
 "use client"
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTheme, themes } from '@/contexts/ThemeContext'
+import { useTheme } from '@/contexts/ThemeContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { auth, EmailAuthProvider, reauthenticateWithCredential } from '@/lib/firebase'
 import { useToast } from '@/contexts/ToastContext'
@@ -9,6 +9,8 @@ import { apiGet, apiPost, apiPut } from '@/lib/api'
 import { ProfileTab } from '@/components/settings/ProfileTab'
 import { SecurityTab } from '@/components/settings/SecurityTab'
 import { NotificationsTab } from '@/components/settings/NotificationsTab'
+import { User, ShieldCheck, Bell, Moon, AlertTriangle, Loader2, Settings2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 type SettingsTab = 'profile' | 'security' | 'notifications' | 'appearance' | 'danger'
 
@@ -16,7 +18,6 @@ export const dynamic = 'force-dynamic'
 
 export default function SettingsPage() {
     const { theme, toggleTheme } = useTheme()
-    const t = themes[theme]
     const { profile, logout, isAdmin } = useAuth()
     const { success, error: showError } = useToast()
     const router = useRouter()
@@ -143,7 +144,7 @@ export default function SettingsPage() {
 
         try {
             setSaving(true)
-            
+
             // Re-authenticate user with current password
             const user = auth.currentUser
             if (!user || !user.email) {
@@ -191,130 +192,62 @@ export default function SettingsPage() {
         router.push('/')
     }
 
-    const tabs = [
-        { id: 'profile' as SettingsTab, label: 'Profile', icon: '👤' },
-        { id: 'security' as SettingsTab, label: 'Security', icon: '🔐' },
-        { id: 'notifications' as SettingsTab, label: 'Notifications', icon: '🔔' },
-        { id: 'appearance' as SettingsTab, label: 'Appearance', icon: '🎨' },
-        { id: 'danger' as SettingsTab, label: 'Danger Zone', icon: '⚠️' }
+    const tabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
+        { id: 'profile', label: 'Profile', icon: User },
+        { id: 'security', label: 'Security', icon: ShieldCheck },
+        { id: 'notifications', label: 'Notifications', icon: Bell },
+        { id: 'appearance', label: 'Appearance', icon: Moon },
+        { id: 'danger', label: 'Danger Zone', icon: AlertTriangle },
     ]
-
-    const cardStyle = {
-        background: t.bgCard,
-        borderRadius: '20px',
-        border: `1px solid ${t.border}`,
-        padding: '24px'
-    }
-
-    const inputStyle = {
-        width: '100%',
-        padding: '14px 16px',
-        background: t.bgInput,
-        border: `1px solid ${t.border}`,
-        borderRadius: '10px',
-        color: t.textPrimary,
-        fontSize: '14px',
-        outline: 'none',
-        transition: 'border 0.2s'
-    }
-
-    const toggleStyle = (enabled: boolean) => ({
-        width: '52px',
-        height: '28px',
-        borderRadius: '14px',
-        background: enabled ? t.success : t.bgInput,
-        border: `1px solid ${enabled ? t.success : t.border}`,
-        position: 'relative' as const,
-        cursor: 'pointer',
-        transition: 'all 0.3s'
-    })
-
-    const toggleKnobStyle = (enabled: boolean) => ({
-        width: '22px',
-        height: '22px',
-        borderRadius: '50%',
-        background: 'white',
-        position: 'absolute' as const,
-        top: '2px',
-        left: enabled ? '26px' : '2px',
-        transition: 'left 0.3s',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-    })
 
     if (loading) {
         return (
-            <div style={{
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}>
-                <div style={{
-                    width: '40px',
-                    height: '40px',
-                    border: `3px solid ${t.border}`,
-                    borderTopColor: t.primary,
-                    borderRadius: '50%',
-                    animation: 'spin 1s linear infinite'
-                }} />
+            <div className="flex items-center justify-center py-24">
+                <Loader2 className="w-6 h-6 text-accent animate-spin" />
             </div>
         )
     }
 
     return (
-        <div style={{ minHeight: '100%' }}>
+        <div className="space-y-5 pb-8">
             {/* Header */}
-            <div style={{ marginBottom: '32px' }}>
-                <h1 style={{
-                    fontSize: '32px',
-                    fontWeight: 800,
-                    margin: 0,
-                    backgroundImage: `linear-gradient(135deg, ${t.textPrimary}, ${t.primary})`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text'
-                }}>
-                    ⚙️ Settings
+            <div>
+                <p className="eyebrow mb-2">Configuration</p>
+                <h1 className="text-[26px] font-bold text-white tracking-tight leading-none flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-accent/[0.08] border border-accent/20 flex items-center justify-center">
+                        <Settings2 className="w-5 h-5 text-accent" strokeWidth={1.8} />
+                    </span>
+                    Settings
                 </h1>
-                <p style={{ color: t.textMuted, marginTop: '8px', fontSize: '15px' }}>
-                    Manage your account preferences and security settings
+                <p className="text-[13px] text-ink-500 mt-2.5">
+                    Manage account preferences, security posture, and notifications.
                 </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '24px' }}>
-                {/* Tabs Sidebar */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-5 items-start">
+                {/* Tabs */}
+                <div className="flex lg:flex-col gap-1 p-1.5 rounded-xl border border-line bg-white/[0.02] lg:sticky lg:top-24">
                     {tabs.map((tab) => (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                padding: '14px 18px',
-                                borderRadius: '12px',
-                                border: activeTab === tab.id ? `1px solid ${t.primary}30` : `1px solid transparent`,
-                                background: activeTab === tab.id
-                                    ? `linear-gradient(135deg, ${t.primary}15, ${t.secondary}10)`
-                                    : 'transparent',
-                                color: activeTab === tab.id ? t.primary : t.textSecondary,
-                                fontSize: '14px',
-                                fontWeight: activeTab === tab.id ? 600 : 500,
-                                cursor: 'pointer',
-                                textAlign: 'left',
-                                transition: 'all 0.2s'
-                            }}
+                            className={cn(
+                                'flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-[13px] font-medium transition-all text-left',
+                                activeTab === tab.id
+                                    ? 'bg-accent/12 text-accent border border-accent/25'
+                                    : tab.id === 'danger'
+                                        ? 'text-red-300/70 hover:text-red-300 hover:bg-red-400/[0.06] border border-transparent'
+                                        : 'text-ink-400 hover:text-ink-100 hover:bg-white/[0.04] border border-transparent'
+                            )}
                         >
-                            <span style={{ fontSize: '18px' }}>{tab.icon}</span>
+                            <tab.icon className="w-4 h-4 shrink-0" strokeWidth={1.8} />
                             {tab.label}
                         </button>
                     ))}
                 </div>
 
                 {/* Content */}
-                <div>
-                    {/* Profile Tab */}
+                <div className="min-w-0">
                     {activeTab === 'profile' && (
                         <ProfileTab
                             profileData={profileData}
@@ -322,13 +255,9 @@ export default function SettingsPage() {
                             isAdmin={isAdmin}
                             saving={saving}
                             onSave={handleSaveProfile}
-                            theme={t}
-                            cardStyle={cardStyle}
-                            inputStyle={inputStyle}
                         />
                     )}
 
-                    {/* Security Tab */}
                     {activeTab === 'security' && (
                         <SecurityTab
                             security={security}
@@ -338,224 +267,116 @@ export default function SettingsPage() {
                             saving={saving}
                             onSaveSecurity={handleSaveSecurity}
                             onChangePassword={handleChangePassword}
-                            theme={t}
-                            cardStyle={cardStyle}
-                            inputStyle={inputStyle}
-                            toggleStyle={toggleStyle}
-                            toggleKnobStyle={toggleKnobStyle}
                         />
                     )}
 
-                    {/* Notifications Tab */}
                     {activeTab === 'notifications' && (
                         <NotificationsTab
                             notifications={notifications}
                             setNotifications={setNotifications}
                             saving={saving}
                             onSave={handleSaveNotifications}
-                            theme={t}
-                            cardStyle={cardStyle}
-                            toggleStyle={toggleStyle}
-                            toggleKnobStyle={toggleKnobStyle}
                         />
                     )}
 
-                    {/* Appearance Tab */}
                     {activeTab === 'appearance' && (
-                        <div style={cardStyle}>
-                            <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                                Appearance
-                            </h3>
-
-                            <div style={{ marginBottom: '32px' }}>
-                                <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '16px' }}>
-                                    Theme
-                                </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                                    <button
-                                        onClick={() => theme !== 'dark' && toggleTheme()}
-                                        style={{
-                                            padding: '24px',
-                                            borderRadius: '16px',
-                                            border: theme === 'dark' ? `2px solid ${t.primary}` : `1px solid ${t.border}`,
-                                            background: '#0a0e17',
-                                            cursor: 'pointer',
-                                            textAlign: 'center',
-                                            transition: 'all 0.2s'
-                                        }}
-                                    >
-                                        <div style={{ fontSize: '32px', marginBottom: '8px' }}>🌙</div>
-                                        <div style={{ color: 'white', fontWeight: 600 }}>Dark Mode</div>
-                                        <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginTop: '4px' }}>
-                                            Optimized for low-light SOC environments
+                        <div className="panel p-6">
+                            <p className="eyebrow mb-2">Display</p>
+                            <h3 className="text-[16px] font-semibold text-white mb-5">Theme</h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <button
+                                    onClick={() => theme !== 'dark' && toggleTheme()}
+                                    className={cn(
+                                        'p-5 rounded-xl border text-center transition-all',
+                                        theme === 'dark'
+                                            ? 'border-accent/50 bg-accent/[0.05]'
+                                            : 'border-line bg-white/[0.02] hover:border-line-strong'
+                                    )}
+                                >
+                                    <Moon className={cn('w-6 h-6 mx-auto mb-3', theme === 'dark' ? 'text-accent' : 'text-ink-500')} />
+                                    <div className="text-[14px] font-semibold text-ink-100">Dark mode</div>
+                                    <div className="text-[11px] text-ink-500 mt-1">Optimised for SOC environments</div>
+                                    {theme === 'dark' && (
+                                        <div className="mt-3 inline-block px-2.5 py-1 rounded-md bg-accent/15 border border-accent/30 text-accent text-[10px] font-mono font-bold uppercase tracking-wider">
+                                            Active
                                         </div>
-                                        {theme === 'dark' && (
-                                            <div style={{
-                                                marginTop: '12px',
-                                                padding: '6px 12px',
-                                                borderRadius: '8px',
-                                                background: `${t.primary}30`,
-                                                color: t.primary,
-                                                fontSize: '12px',
-                                                fontWeight: 600
-                                            }}>
-                                                ✓ Active
-                                            </div>
-                                        )}
-                                    </button>
-                                    <button
-                                        onClick={() => theme !== 'light' && toggleTheme()}
-                                        style={{
-                                            padding: '24px',
-                                            borderRadius: '16px',
-                                            border: theme === 'light' ? `2px solid ${t.primary}` : `1px solid ${t.border}`,
-                                            background: '#ffffff',
-                                            cursor: 'pointer',
-                                            textAlign: 'center',
-                                            transition: 'all 0.2s'
-                                        }}
-                                    >
-                                        <div style={{ fontSize: '32px', marginBottom: '8px' }}>☀️</div>
-                                        <div style={{ color: '#1a1a2e', fontWeight: 600 }}>Light Mode</div>
-                                        <div style={{ color: '#666', fontSize: '12px', marginTop: '4px' }}>
-                                            Classic high-visibility theme
+                                    )}
+                                </button>
+                                <button
+                                    onClick={() => theme !== 'light' && toggleTheme()}
+                                    className={cn(
+                                        'p-5 rounded-xl border text-center transition-all',
+                                        theme === 'light'
+                                            ? 'border-accent/50 bg-accent/[0.05]'
+                                            : 'border-line bg-white/[0.02] hover:border-line-strong'
+                                    )}
+                                >
+                                    <Moon className={cn('w-6 h-6 mx-auto mb-3 rotate-180', theme === 'light' ? 'text-amber-300' : 'text-ink-500')} />
+                                    <div className="text-[14px] font-semibold text-ink-100">Light mode</div>
+                                    <div className="text-[11px] text-ink-500 mt-1">High-visibility classic theme</div>
+                                    {theme === 'light' && (
+                                        <div className="mt-3 inline-block px-2.5 py-1 rounded-md bg-accent/15 border border-accent/30 text-accent text-[10px] font-mono font-bold uppercase tracking-wider">
+                                            Active
                                         </div>
-                                        {theme === 'light' && (
-                                            <div style={{
-                                                marginTop: '12px',
-                                                padding: '6px 12px',
-                                                borderRadius: '8px',
-                                                background: `${t.primary}30`,
-                                                color: t.primary,
-                                                fontSize: '12px',
-                                                fontWeight: 600
-                                            }}>
-                                                ✓ Active
-                                            </div>
-                                        )}
-                                    </button>
-                                </div>
+                                    )}
+                                </button>
                             </div>
                         </div>
                     )}
 
-                    {/* Danger Zone Tab */}
                     {activeTab === 'danger' && (
-                        <div style={{
-                            ...cardStyle,
-                            background: `${t.danger}05`,
-                            border: `1px solid ${t.danger}30`
-                        }}>
-                            <h3 style={{ color: t.danger, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                                ⚠️ Danger Zone
-                            </h3>
+                        <div className="space-y-4">
+                            <div className="rounded-xl border border-red-400/25 bg-red-400/[0.04] p-5">
+                                <h3 className="text-[15px] font-semibold text-red-300 mb-1">Danger zone</h3>
+                                <p className="text-[12px] text-ink-500 mb-5">Irreversible account operations. Proceed with caution.</p>
 
-                            <div style={{
-                                padding: '20px',
-                                background: t.bgInput,
-                                borderRadius: '12px',
-                                border: `1px solid ${t.danger}20`,
-                                marginBottom: '16px'
-                            }}>
-                                <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '8px' }}>
-                                    Delete Account
-                                </div>
-                                <div style={{ color: t.textMuted, fontSize: '13px', marginBottom: '16px' }}>
-                                    Permanently delete your account and all associated data. This action cannot be undone.
-                                </div>
-                                <button
-                                    disabled
-                                    title="Account deletion is not available in this deployment. Contact your administrator."
-                                    style={{
-                                        padding: '12px 20px',
-                                        borderRadius: '10px',
-                                        border: `1px solid ${t.danger}`,
-                                        background: 'transparent',
-                                        color: t.danger,
-                                        fontSize: '14px',
-                                        fontWeight: 600,
-                                        cursor: 'not-allowed',
-                                        opacity: 0.5
-                                    }}
-                                >
-                                    Delete Account (Unavailable)
-                                </button>
-                            </div>
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-lg bg-void/50 border border-line-subtle">
+                                        <div>
+                                            <div className="text-[13px] font-semibold text-ink-100">Delete account</div>
+                                            <div className="text-[11px] text-ink-500 mt-0.5">Permanently remove your account and all associated data.</div>
+                                        </div>
+                                        <button
+                                            disabled
+                                            title="Account deletion is not available in this deployment. Contact your administrator."
+                                            className="px-4 py-2 rounded-lg border border-red-400/40 text-red-300 text-[12px] font-semibold opacity-50 cursor-not-allowed"
+                                        >
+                                            Unavailable
+                                        </button>
+                                    </div>
 
-                            <div style={{
-                                padding: '20px',
-                                background: t.bgInput,
-                                borderRadius: '12px',
-                                border: `1px solid ${t.warning}20`,
-                                marginBottom: '16px'
-                            }}>
-                                <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '8px' }}>
-                                    Export Data
-                                </div>
-                                <div style={{ color: t.textMuted, fontSize: '13px', marginBottom: '16px' }}>
-                                    Download all your data including scan history and settings.
-                                </div>
-                                <button
-                                    disabled
-                                    title="Data export is not available in this deployment. Contact your administrator."
-                                    style={{
-                                        padding: '12px 20px',
-                                        borderRadius: '10px',
-                                        border: `1px solid ${t.warning}`,
-                                        background: 'transparent',
-                                        color: t.warning,
-                                        fontSize: '14px',
-                                        fontWeight: 600,
-                                        cursor: 'not-allowed',
-                                        opacity: 0.5
-                                    }}
-                                >
-                                    Export Data (Unavailable)
-                                </button>
-                            </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-lg bg-void/50 border border-line-subtle">
+                                        <div>
+                                            <div className="text-[13px] font-semibold text-ink-100">Export data</div>
+                                            <div className="text-[11px] text-ink-500 mt-0.5">Download scan history, incidents, and preferences.</div>
+                                        </div>
+                                        <button
+                                            disabled
+                                            title="Data export is not available in this deployment. Contact your administrator."
+                                            className="px-4 py-2 rounded-lg border border-amber-400/40 text-amber-300 text-[12px] font-semibold opacity-50 cursor-not-allowed"
+                                        >
+                                            Unavailable
+                                        </button>
+                                    </div>
 
-                            <div style={{
-                                padding: '20px',
-                                background: t.bgInput,
-                                borderRadius: '12px',
-                                border: `1px solid ${t.border}`
-                            }}>
-                                <div style={{ color: t.textPrimary, fontWeight: 600, marginBottom: '8px' }}>
-                                    Logout
+                                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-lg bg-void/50 border border-line-subtle">
+                                        <div>
+                                            <div className="text-[13px] font-semibold text-ink-100">Sign out</div>
+                                            <div className="text-[11px] text-ink-500 mt-0.5">End this session on this device.</div>
+                                        </div>
+                                        <button
+                                            onClick={handleLogout}
+                                            className="px-4 py-2 rounded-lg border border-line text-ink-200 text-[12px] font-semibold hover:bg-white/[0.06] hover:text-white transition-all"
+                                        >
+                                            Sign out
+                                        </button>
+                                    </div>
                                 </div>
-                                <div style={{ color: t.textMuted, fontSize: '13px', marginBottom: '16px' }}>
-                                    Sign out from your account safely.
-                                </div>
-                                <button
-                                    onClick={handleLogout}
-                                    style={{
-                                        padding: '12px 20px',
-                                        borderRadius: '10px',
-                                        border: `1px solid ${t.border}`,
-                                        background: 'transparent',
-                                        color: t.textPrimary,
-                                        fontSize: '14px',
-                                        fontWeight: 600,
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    ⏻ Sign Out
-                                </button>
                             </div>
                         </div>
                     )}
                 </div>
             </div>
-
-            <style jsx global>{`
-                @keyframes spin {
-                    to { transform: rotate(360deg); }
-                }
-                @keyframes slideIn {
-                    from { transform: translateX(100%); opacity: 0; }
-                    to { transform: translateX(0); opacity: 1; }
-                }
-            `}</style>
         </div>
     )
 }

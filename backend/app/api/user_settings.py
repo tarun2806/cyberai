@@ -22,7 +22,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 @router.get("/profile", dependencies=[Depends(require_viewer)])
-async def get_profile(request: Request, db: Session = Depends(get_db)):
+def get_profile(request: Request, db: Session = Depends(get_db)):
     """
     Get current user's profile information.
     """
@@ -61,7 +61,7 @@ async def get_profile(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Failed to get profile")
 
 @router.put("/profile", dependencies=[Depends(require_viewer)])
-async def update_profile(
+def update_profile(
     request: Request,
     profile_update: ProfileUpdateRequest,
     db: Session = Depends(get_db)
@@ -116,7 +116,7 @@ async def update_profile(
         raise HTTPException(status_code=500, detail="Failed to update profile")
 
 @router.post("/password/change", dependencies=[Depends(require_viewer)])
-async def change_password(
+def change_password(
     request: Request,
     password_change: PasswordChangeRequest,
     db: Session = Depends(get_db)
@@ -165,7 +165,7 @@ async def change_password(
         raise HTTPException(status_code=500, detail="Failed to change password")
 
 @router.get("/notifications", dependencies=[Depends(require_viewer)])
-async def get_notification_preferences(
+def get_notification_preferences(
     request: Request,
     db: Session = Depends(get_db)
 ):
@@ -199,7 +199,7 @@ async def get_notification_preferences(
         raise HTTPException(status_code=500, detail="Failed to get notification preferences")
 
 @router.put("/notifications", dependencies=[Depends(require_viewer)])
-async def update_notification_preferences(
+def update_notification_preferences(
     request: Request,
     preferences: NotificationPreferencesRequest,
     db: Session = Depends(get_db)
@@ -248,7 +248,7 @@ async def update_notification_preferences(
         raise HTTPException(status_code=500, detail="Failed to update notification preferences")
 
 @router.get("/security", dependencies=[Depends(require_viewer)])
-async def get_security_settings(
+def get_security_settings(
     request: Request,
     db: Session = Depends(get_db)
 ):
@@ -280,7 +280,7 @@ async def get_security_settings(
         raise HTTPException(status_code=500, detail="Failed to get security settings")
 
 @router.put("/security", dependencies=[Depends(require_viewer)])
-async def update_security_settings(
+def update_security_settings(
     request: Request,
     security_settings: SecuritySettingsRequest,
     db: Session = Depends(get_db)

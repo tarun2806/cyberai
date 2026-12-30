@@ -5,6 +5,7 @@ from ..core.evidence_chain import EvidenceChain
 from ..core.state_engine import StateEngine
 from ..security.rbac import require_analyst
 from ..security.tenant_context import resolve_scoped_tenant, TenantAccessError
+import asyncio
 import logging
 
 router = APIRouter()
@@ -20,13 +21,16 @@ async def verify_history(request: Request, db: Session = Depends(get_db)):
     always verified across all events. When the caller supplies a verified
     X-Tenant-ID, reported issue details are scoped to that tenant's events.
     """
-    try:
-        tenant_ctx = resolve_scoped_tenant(request, db)
-    except TenantAccessError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+    def _resolve_and_verify():
+        try:
+            tenant_ctx = resolve_scoped_tenant(request, db)
+        except TenantAccessError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.message)
 
-    scoped_tenant_id = tenant_ctx.tenant_id if tenant_ctx is not None else None
-    report = EvidenceChain.verify_event_integrity(db, tenant_id=scoped_tenant_id)
+        scoped_tenant_id = tenant_ctx.tenant_id if tenant_ctx is not None else None
+        return EvidenceChain.verify_event_integrity(db, tenant_id=scoped_tenant_id)
+
+    report = await asyncio.to_thread(_resolve_and_verify)
 
     if report["status"] == "TAMPERED":
         logger.critical(f"[VERIFICATION_FAILURE] Evidence integrity check failed for {report['global_issue_count']} records.")

@@ -81,6 +81,7 @@ class ThreatEvent(Base):
     decision_owner_id = Column(String) # User ID if Human/Hybrid
     decision_timestamp = Column(DateTime)
     attestation_signature = Column(String) # Cryptographic proof of human decision
+    attestation_payload = Column(JSON) # Exact payload covered by attestation_signature (for independent verification)
     policy_snapshot = Column(JSON) # Copy of policy active at time of decision
     
     # Confidence & Governance

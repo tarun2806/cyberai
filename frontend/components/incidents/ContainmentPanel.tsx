@@ -6,6 +6,7 @@ import { PlaybookActionCard } from './PlaybookActionCard'
 import { ActionHistory } from './ActionHistory'
 import { ConfirmContainmentDialog } from './ConfirmContainmentDialog'
 import api from '@/lib/api'
+import { Loader2, X, ShieldCheck } from 'lucide-react'
 
 interface ContainmentPanelProps {
   incidentId: string
@@ -127,45 +128,51 @@ export const ContainmentPanel: React.FC<ContainmentPanelProps> = ({
 
   if (isLoading) {
     return (
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 text-center text-slate-400 text-xs">
-        Loading SOAR containment playbooks...
+      <div className="panel p-6 text-center text-ink-500 text-[12px]">
+        <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-accent" />
+        Loading SOAR containment playbooks…
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+    <div className="space-y-5">
+      <div className="flex items-center justify-between border-b border-line-subtle pb-3 gap-3 flex-wrap">
         <div>
-          <h2 className="text-lg font-bold text-slate-100 flex items-center space-x-2">
-            <span>Response & Containment (SOAR)</span>
-            <span className="text-xs font-mono font-normal text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded">
-              Phase 5.3 Active
+          <h2 className="text-[16px] font-semibold text-ink-100 flex items-center gap-2.5">
+            <ShieldCheck className="w-4.5 h-4.5 w-5 h-5 text-accent" />
+            Response &amp; containment
+            <span className="text-[9px] font-mono font-bold text-accent bg-accent/[0.08] border border-accent/25 px-2 py-0.5 rounded uppercase tracking-wider">
+              SOAR active
             </span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-[11px] text-ink-500 mt-1">
             Analyst-authorized deterministic playbooks, explicit confirmation, and audit logs.
           </p>
         </div>
 
         {isViewer && (
-          <div className="bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs px-3 py-1 rounded font-medium">
-            Viewer Mode (Read-Only)
+          <div className="bg-amber-400/10 border border-amber-400/25 text-amber-300 text-[11px] px-2.5 py-1 rounded-md font-mono font-semibold">
+            VIEWER MODE · READ-ONLY
           </div>
         )}
       </div>
 
       {errorMsg && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-lg flex items-center justify-between">
+        <div className="bg-red-400/10 border border-red-400/25 text-red-300 text-[12px] px-3.5 py-2.5 rounded-lg flex items-center justify-between gap-3">
           <span>{errorMsg}</span>
-          <button onClick={() => setErrorMsg(null)} className="text-slate-400 hover:text-white font-bold ml-2">✕</button>
+          <button onClick={() => setErrorMsg(null)} className="text-ink-500 hover:text-white transition-colors shrink-0" aria-label="Dismiss error">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {successMsg && (
-        <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs p-3 rounded-lg flex items-center justify-between">
+        <div className="bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 text-[12px] px-3.5 py-2.5 rounded-lg flex items-center justify-between gap-3">
           <span>{successMsg}</span>
-          <button onClick={() => setSuccessMsg(null)} className="text-slate-400 hover:text-white font-bold ml-2">✕</button>
+          <button onClick={() => setSuccessMsg(null)} className="text-ink-500 hover:text-white transition-colors shrink-0" aria-label="Dismiss success">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

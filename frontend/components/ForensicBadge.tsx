@@ -54,10 +54,10 @@ export function ForensicBadge() {
 
     if (status === 'loading') {
         return (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/50 border border-slate-800 rounded-full backdrop-blur-sm">
-                <Loader2 className="w-3.5 h-3.5 text-slate-500 animate-spin" />
-                <span className="text-[10px] font-mono font-medium text-slate-500 uppercase tracking-wider">
-                    VERIFYING CHAIN...
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-line bg-white/[0.03] backdrop-blur-sm">
+                <Loader2 className="w-3.5 h-3.5 text-ink-500 animate-spin" />
+                <span className="eyebrow">
+                    Verifying chain…
                 </span>
             </div>
         )
@@ -65,57 +65,59 @@ export function ForensicBadge() {
 
     if (status === 'restricted') {
         return (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/50 border border-slate-700/60 rounded-full backdrop-blur-sm">
-                <Lock className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-[10px] font-mono font-medium text-slate-400 uppercase tracking-wider">
-                    CHAIN VERIFY: ANALYST ONLY
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-line bg-white/[0.03] backdrop-blur-sm">
+                <Lock className="w-3.5 h-3.5 text-ink-400" />
+                <span className="eyebrow text-ink-400">
+                    Chain verify · analyst only
                 </span>
             </div>
         )
     }
 
+    const verified = status === 'verified'
+
     return (
-        <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
+        <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`flex items-center gap-3 px-4 py-2 rounded-lg border backdrop-blur-md transition-colors duration-500 ${
-                status === 'verified' 
-                    ? 'bg-emerald-500/5 border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]' 
-                    : 'bg-red-500/10 border-red-500/30 shadow-[0_0_20px_rgba(239,68,68,0.2)] animate-pulse'
+            className={`flex items-center gap-2.5 px-3.5 py-2 rounded-lg border backdrop-blur-md transition-colors duration-500 ${
+                verified
+                    ? 'bg-emerald-400/[0.06] border-emerald-400/20'
+                    : 'bg-red-400/[0.08] border-red-400/30 animate-pulse'
             }`}
         >
-            <div className={`p-1.5 rounded-full ${
-                status === 'verified' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/20 text-red-500'
+            <div className={`p-1.5 rounded-md ${
+                verified ? 'bg-emerald-400/10 text-emerald-300' : 'bg-red-400/15 text-red-300'
             }`}>
-                {status === 'verified' ? (
+                {verified ? (
                     <ShieldCheck className="w-4 h-4" />
                 ) : (
                     <ShieldAlert className="w-4 h-4" />
                 )}
             </div>
-            
+
             <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                    <span className={`text-xs font-black uppercase tracking-wider ${
-                        status === 'verified' ? 'text-emerald-400' : 'text-red-500'
+                    <span className={`text-[11px] font-bold uppercase tracking-wider font-mono ${
+                        verified ? 'text-emerald-300' : 'text-red-300'
                     }`}>
-                        {status === 'verified' ? 'EVIDENCE VERIFIED' : 'CHAIN TAMPERED'}
+                        {verified ? 'Evidence Verified' : 'Chain Tampered'}
                     </span>
-                    {status === 'verified' && (
-                        <div className="flex items-center gap-1 text-[9px] text-emerald-500/60 font-mono">
+                    {verified && (
+                        <div className="flex items-center gap-1 text-[9px] text-emerald-400/70 font-mono">
                             <Lock className="w-2.5 h-2.5" />
                             <span>SHA-256</span>
                         </div>
                     )}
                 </div>
-                {status === 'verified' && stats && (
-                    <span className="text-[9px] text-emerald-500/50 font-mono">
+                {verified && stats && (
+                    <span className="text-[9px] text-emerald-400/60 font-mono">
                         {stats.total_verified.toLocaleString()} records sealed
                     </span>
                 )}
-                {status === 'tampered' && (
-                    <span className="text-[9px] text-red-400 font-bold font-mono">
-                        SYSTEM DEFCON ESCALATED
+                {!verified && (
+                    <span className="text-[9px] text-red-300 font-bold font-mono">
+                        DEFCON escalated
                     </span>
                 )}
             </div>

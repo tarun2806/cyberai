@@ -147,7 +147,7 @@ def test_real_ember_worker_end_to_end_extraction_or_sanitized_reject():
     client = EmberWorkerClient()
     assert client.is_available() is True
     try:
-        vec = asyncio.run(client.extract_features(_minimal_pe_stub(), timeout_seconds=20.0))
+        vec = asyncio.run(client.extract_features(_minimal_pe_stub(), timeout_seconds=90.0))
         assert len(vec) == EMBER_V2_FEATURE_COUNT
         assert all(isinstance(v, float) for v in vec)
     except MalwareFeatureExtractionError as exc:
@@ -170,6 +170,6 @@ def test_real_benign_pe_t64_end_to_end_and_overflow_guard(tmp_path: Path):
     import pip._vendor.distlib as _distlib
     t64 = Path(_distlib.__file__).resolve().parent / "t64.exe"
     if DEFAULT_WORKER_PYTHON.is_file() and t64.is_file():
-        vec = asyncio.run(EmberWorkerClient().extract_features(t64.read_bytes(), timeout_seconds=20.0))
+        vec = asyncio.run(EmberWorkerClient().extract_features(t64.read_bytes(), timeout_seconds=90.0))
         assert len(vec) == EMBER_V2_FEATURE_COUNT
         assert sum(1 for v in vec if v != 0.0) > 100

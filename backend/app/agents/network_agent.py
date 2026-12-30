@@ -20,13 +20,14 @@ class NetworkAgent(BaseAgent):
         self.port_scan_detector = PortScanDetector()
         
     def observe(self, raw_data: dict):
-        """Pre-processes NetFlow features without calling async temporal coroutines synchronously."""
+        """Pre-processes NetFlow features. Temporal history is fetched
+        asynchronously inside decide() — observe() is synchronous and must
+        never store unawaited coroutines."""
         features = raw_data.get('features', {})
         source_ip = features.get('source_ip', 'unknown')
 
         return {
             "features": features,
-            "history": None,
             "source_ip": source_ip
         }
 
@@ -121,6 +122,16 @@ class NetworkAgent(BaseAgent):
             }
 
         feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
+
+        source_ip = features_dict.get('source_ip') or features_dict.get('features', {}).get('source_ip', 'unknown')
+
+        # Temporal feature sequence (async — fetched here, not in observe()).
+        # Raw history is surfaced for downstream consumers; sequence-based
+        # scoring (LSTM) remains inactive, so this is data collection only.
+        feature_history = await self.temporal_engine.get_sequence(
+            source_ip, current_features=ordered_feats
+        )
+
         raw_score = await asyncio.to_thread(
             lambda: float(model.decision_function(scaler.transform(feat_df))[0])
         )
@@ -166,7 +177,6 @@ class NetworkAgent(BaseAgent):
         confidence = abs(stat_threat - 0.5) * 2
         
         # 3. Behavioral Port Scan Detection
-        source_ip = features_dict.get('source_ip') or features_dict.get('features', {}).get('source_ip', 'unknown')
         raw_features = features_dict.get('features', features_dict)
         port_scan_result = await self.port_scan_detector.analyze(source_ip, raw_features)
         port_scan_score = port_scan_result.get('threat_score', 0.0)
@@ -181,7 +191,9 @@ class NetworkAgent(BaseAgent):
             "source_ip": features_dict['source_ip'],
             "confidence": confidence,
             "port_scan": port_scan_result if port_scan_status != "CLEAN" else None,
-            "port_scan_score": port_scan_score
+            "port_scan_score": port_scan_score,
+            "feature_history": feature_history,
+            "temporal_sequence_status": "COLLECTED"
         }
 
     def act(self, decision: dict) -> dict:

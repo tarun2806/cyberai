@@ -1,8 +1,19 @@
 "use client"
 import { useState, useEffect } from 'react'
-import { useTheme, themes } from '@/contexts/ThemeContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { api } from '@/lib/api'
+import {
+    Search,
+    Download,
+    FileText,
+    AlertOctagon,
+    AlertTriangle,
+    Info,
+    CheckCircle2,
+    X,
+    type LucideIcon
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface LogEntry {
     id: number
@@ -15,10 +26,17 @@ interface LogEntry {
 
 export const dynamic = 'force-dynamic'
 
+const typeConfig: Record<LogEntry['type'], { icon: LucideIcon; chip: string; dot: string }> = {
+    error: { icon: AlertOctagon, chip: 'border-red-400/25 bg-red-400/[0.08] text-red-300', dot: 'bg-red-400' },
+    warning: { icon: AlertTriangle, chip: 'border-amber-400/25 bg-amber-400/[0.08] text-amber-300', dot: 'bg-amber-400' },
+    success: { icon: CheckCircle2, chip: 'border-emerald-400/25 bg-emerald-400/[0.08] text-emerald-300', dot: 'bg-emerald-400' },
+    info: { icon: Info, chip: 'border-accent/25 bg-accent/[0.07] text-accent', dot: 'bg-accent' },
+}
+
+const categories = ['all', 'info', 'warning', 'error', 'success'] as const
+
 export default function LogsPage() {
-    const { theme } = useTheme()
     const { activeTenant, tenantEpoch } = useTenant()
-    const t = themes[theme]
 
     const [logs, setLogs] = useState<LogEntry[]>([])
     const [filter, setFilter] = useState<string>('all')
@@ -73,31 +91,6 @@ export default function LogsPage() {
         }
     }, [activeTenant?.tenant_id, tenantEpoch])
 
-    const cardStyle = {
-        background: t.bgCard,
-        borderRadius: '20px',
-        border: `1px solid ${t.border}`,
-        padding: '24px'
-    }
-
-    const getTypeColor = (type: string) => {
-        switch (type) {
-            case 'error': return t.danger
-            case 'warning': return t.warning
-            case 'success': return t.success
-            default: return t.primary
-        }
-    }
-
-    const getTypeIcon = (type: string) => {
-        switch (type) {
-            case 'error': return '❌'
-            case 'warning': return '⚠️'
-            case 'success': return '✅'
-            default: return 'ℹ️'
-        }
-    }
-
     const filteredLogs = logs.filter(log => {
         const matchesFilter = filter === 'all' || log.type === filter || log.category.toLowerCase() === filter
         const matchesSearch = log.message.toLowerCase().includes(search.toLowerCase()) ||
@@ -105,321 +98,173 @@ export default function LogsPage() {
         return matchesFilter && matchesSearch
     })
 
-    const categories = ['all', 'info', 'warning', 'error', 'success']
+    const stats = [
+        { label: 'Total events', value: logs.length, icon: FileText, color: 'text-accent', chip: 'border-accent/20 bg-accent/[0.06]' },
+        { label: 'Errors', value: logs.filter(l => l.type === 'error').length, icon: AlertOctagon, color: 'text-red-300', chip: 'border-red-400/20 bg-red-400/[0.06]' },
+        { label: 'Warnings', value: logs.filter(l => l.type === 'warning').length, icon: AlertTriangle, color: 'text-amber-300', chip: 'border-amber-400/20 bg-amber-400/[0.06]' },
+        { label: 'Success', value: logs.filter(l => l.type === 'success').length, icon: CheckCircle2, color: 'text-emerald-300', chip: 'border-emerald-400/20 bg-emerald-400/[0.06]' },
+    ]
 
     return (
-        <div style={{ minHeight: '100%' }}>
+        <div className="space-y-5 pb-8">
             {/* Header */}
-            <div style={{ marginBottom: '32px' }}>
-                <h1 style={{
-                    fontSize: '32px',
-                    fontWeight: 800,
-                    margin: 0,
-                    backgroundImage: `linear-gradient(135deg, ${t.textPrimary}, ${t.primary})`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text'
-                }}>
-                    📋 Logs & Activity
-                </h1>
-                <p style={{ color: t.textMuted, marginTop: '8px', fontSize: '15px' }}>
-                    System logs, security events, and activity history
-                </p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+                <div>
+                    <p className="eyebrow mb-2">Audit · activity</p>
+                    <h1 className="text-[26px] font-bold text-white tracking-tight leading-none">
+                        Logs & Activity
+                    </h1>
+                    <p className="text-[13px] text-ink-500 mt-2">
+                        Tenant-scoped security events and system activity.
+                    </p>
+                </div>
+                <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-line bg-white/[0.03] text-[12px] font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-white transition-all">
+                    <Download className="w-3.5 h-3.5" /> Export
+                </button>
             </div>
 
             {/* Stats */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '16px',
-                marginBottom: '24px'
-            }}>
-                {[
-                    { label: 'Total Events', value: logs.length, icon: '📊', color: t.primary },
-                    { label: 'Errors', value: logs.filter(l => l.type === 'error').length, icon: '❌', color: t.danger },
-                    { label: 'Warnings', value: logs.filter(l => l.type === 'warning').length, icon: '⚠️', color: t.warning },
-                    { label: 'Success', value: logs.filter(l => l.type === 'success').length, icon: '✅', color: t.success }
-                ].map((stat, i) => (
-                    <div key={i} style={{
-                        ...cardStyle,
-                        padding: '20px',
-                        borderLeft: `4px solid ${stat.color}`
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div>
-                                <div style={{ fontSize: '28px', fontWeight: 800, color: t.textPrimary }}>{stat.value}</div>
-                                <div style={{ fontSize: '13px', color: t.textMuted }}>{stat.label}</div>
-                            </div>
-                            <div style={{ fontSize: '28px' }}>{stat.icon}</div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {stats.map((stat) => (
+                    <div key={stat.label} className="panel px-4 py-4 flex items-center gap-3.5">
+                        <div className={cn('w-10 h-10 rounded-lg border flex items-center justify-center shrink-0', stat.chip)}>
+                            <stat.icon className={cn('w-5 h-5', stat.color)} strokeWidth={1.8} />
+                        </div>
+                        <div className="min-w-0">
+                            <div className="kpi-value text-[22px] font-bold text-white leading-none">{stat.value}</div>
+                            <div className="eyebrow mt-1.5 truncate">{stat.label}</div>
                         </div>
                     </div>
                 ))}
             </div>
 
-            {/* Filters & Search */}
-            <div style={{
-                ...cardStyle,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '16px',
-                marginBottom: '24px',
-                padding: '16px 24px'
-            }}>
-                <div style={{
-                    display: 'flex',
-                    background: t.bgInput,
-                    borderRadius: '10px',
-                    padding: '4px'
-                }}>
+            {/* Filters */}
+            <div className="panel px-4 py-3.5 flex flex-wrap items-center gap-3">
+                <div className="flex gap-1 p-1 rounded-lg border border-line bg-void/60">
                     {categories.map((cat) => (
                         <button
                             key={cat}
                             onClick={() => setFilter(cat)}
-                            style={{
-                                padding: '8px 16px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                background: filter === cat ? `${t.primary}20` : 'transparent',
-                                color: filter === cat ? t.primary : t.textMuted,
-                                fontSize: '13px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                textTransform: 'capitalize'
-                            }}
+                            className={cn(
+                                'px-3 py-1.5 rounded-md text-[12px] font-semibold capitalize transition-all',
+                                filter === cat ? 'bg-accent/15 text-accent border border-accent/30' : 'text-ink-500 hover:text-ink-200 border border-transparent'
+                            )}
                         >
                             {cat}
                         </button>
                     ))}
                 </div>
 
-                <div style={{ flex: 1 }} />
-
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '10px 16px',
-                    background: t.bgInput,
-                    borderRadius: '10px',
-                    border: `1px solid ${t.border}`,
-                    width: '300px'
-                }}>
-                    <span style={{ color: t.textMuted }}>🔍</span>
+                <div className="flex-1 min-w-[200px] relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600" />
                     <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search logs..."
-                        style={{
-                            flex: 1,
-                            background: 'transparent',
-                            border: 'none',
-                            color: t.textPrimary,
-                            fontSize: '14px',
-                            outline: 'none'
-                        }}
+                        placeholder="Search logs…"
+                        className="w-full bg-void/60 border border-line rounded-lg pl-10 pr-4 py-2 text-[13px] text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all"
                     />
                 </div>
-
-                <button style={{
-                    padding: '10px 20px',
-                    borderRadius: '10px',
-                    border: 'none',
-                    background: `${t.primary}15`,
-                    color: t.primary,
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                }}>
-                    📥 Export
-                </button>
             </div>
 
-            {/* Logs Table */}
-            <div style={cardStyle}>
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: '180px 100px 120px 1fr 80px',
-                    gap: '16px',
-                    padding: '12px 20px',
-                    background: t.bgInput,
-                    borderRadius: '12px',
-                    marginBottom: '12px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: t.textMuted,
-                    textTransform: 'uppercase'
-                }}>
-                    <span>Timestamp</span>
-                    <span>Type</span>
-                    <span>Category</span>
-                    <span>Message</span>
-                    <span>Action</span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {loading ? (
-                        <div style={{ textAlign: 'center', padding: '60px 20px', color: t.textMuted }}>
-                            Loading SOC log history...
-                        </div>
-                    ) : error ? (
-                        <div style={{ textAlign: 'center', padding: '60px 20px', color: t.danger }}>
-                            {error}
-                        </div>
-                    ) : filteredLogs.map((log) => (
-                        <div
-                            key={log.id}
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: '180px 100px 120px 1fr 80px',
-                                gap: '16px',
-                                padding: '16px 20px',
-                                background: t.bgInput,
-                                borderRadius: '12px',
-                                alignItems: 'center',
-                                border: `1px solid ${t.border}`,
-                                cursor: 'pointer',
-                                transition: 'all 0.2s'
-                            }}
-                            onClick={() => setSelectedLog(log)}
-                        >
-                            <span style={{ fontFamily: 'monospace', fontSize: '13px', color: t.textSecondary }}>
-                                {log.timestamp}
-                            </span>
-                            <span style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '4px 10px',
-                                borderRadius: '6px',
-                                background: `${getTypeColor(log.type)}15`,
-                                color: getTypeColor(log.type),
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                textTransform: 'uppercase'
-                            }}>
-                                {getTypeIcon(log.type)} {log.type}
-                            </span>
-                            <span style={{
-                                padding: '4px 10px',
-                                borderRadius: '6px',
-                                background: `${t.secondary}15`,
-                                color: t.secondary,
-                                fontSize: '12px',
-                                fontWeight: 600
-                            }}>
-                                {log.category}
-                            </span>
-                            <span style={{ color: t.textPrimary, fontSize: '14px' }}>
-                                {log.message}
-                            </span>
-                            <button style={{
-                                padding: '6px 12px',
-                                borderRadius: '6px',
-                                border: `1px solid ${t.border}`,
-                                background: 'transparent',
-                                color: t.textMuted,
-                                fontSize: '12px',
-                                cursor: 'pointer'
-                            }}>
-                                View
-                            </button>
-                        </div>
+            {/* Log list */}
+            <div className="panel overflow-hidden">
+                <div className="grid grid-cols-[170px_110px_130px_1fr_70px] gap-4 px-5 py-3 border-b border-line-subtle bg-void/50">
+                    {['Timestamp', 'Type', 'Category', 'Message', ''].map((h, i) => (
+                        <span key={i} className="eyebrow">{h}</span>
                     ))}
                 </div>
 
-                {filteredLogs.length === 0 && (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '60px 20px',
-                        color: t.textMuted
-                    }}>
-                        <div style={{ fontSize: '48px', marginBottom: '16px' }}>📭</div>
-                        <div style={{ fontSize: '16px' }}>No logs found</div>
+                <div className="divide-y divide-line-subtle">
+                    {loading ? (
+                        <div className="p-14 text-center">
+                            <div className="inline-block animate-spin rounded-full h-8 w-8 border-2 border-accent/20 border-t-accent mb-4" />
+                            <p className="text-[13px] font-mono text-ink-500">Loading SOC log history…</p>
+                        </div>
+                    ) : error ? (
+                        <div className="p-14 text-center text-[13px] font-mono text-red-300">{error}</div>
+                    ) : filteredLogs.map((log) => {
+                        const cfg = typeConfig[log.type] || typeConfig.info
+                        const Icon = cfg.icon
+                        return (
+                            <div
+                                key={log.id}
+                                className="grid grid-cols-[170px_110px_130px_1fr_70px] gap-4 px-5 py-3.5 items-center cursor-pointer hover:bg-white/[0.02] transition-colors"
+                                onClick={() => setSelectedLog(log)}
+                            >
+                                <span className="font-mono text-[11px] text-ink-500 whitespace-nowrap">{log.timestamp}</span>
+                                <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-mono font-bold uppercase tracking-wider w-fit', cfg.chip)}>
+                                    <Icon className="w-3 h-3" /> {log.type}
+                                </span>
+                                <span className="px-2 py-0.5 rounded border border-violet/25 bg-violet/[0.07] text-violet text-[11px] font-semibold w-fit">
+                                    {log.category}
+                                </span>
+                                <span className="text-[13px] text-ink-200 truncate">{log.message}</span>
+                                <button className="text-[11px] font-mono font-semibold text-ink-500 hover:text-accent transition-colors text-right">
+                                    View →
+                                </button>
+                            </div>
+                        )
+                    })}
+                </div>
+
+                {!loading && !error && filteredLogs.length === 0 && (
+                    <div className="p-14 text-center">
+                        <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-white/[0.03] border border-line flex items-center justify-center">
+                            <FileText className="w-5 h-5 text-ink-600" />
+                        </div>
+                        <div className="text-[14px] font-semibold text-ink-300">No logs found</div>
+                        <div className="text-[12px] text-ink-600 mt-1">Adjust filters or wait for new events.</div>
                     </div>
                 )}
             </div>
 
-            {/* Log Detail Modal */}
+            {/* Detail modal */}
             {selectedLog && (
                 <div
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        background: 'rgba(0, 0, 0, 0.6)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        zIndex: 1000
-                    }}
+                    className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
                     onClick={() => setSelectedLog(null)}
                 >
                     <div
-                        style={{
-                            ...cardStyle,
-                            width: '500px',
-                            maxHeight: '80vh',
-                            overflowY: 'auto'
-                        }}
+                        className="panel w-full max-w-[480px] max-h-[80vh] overflow-y-auto scrollbar-thin p-6 animate-scale-in"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                            <h3 style={{ color: t.textPrimary, fontSize: '18px', fontWeight: 700, margin: 0 }}>
-                                Log Details
-                            </h3>
+                        <div className="flex items-center justify-between mb-5">
+                            <h3 className="text-[16px] font-semibold text-white">Log details</h3>
                             <button
                                 onClick={() => setSelectedLog(null)}
-                                style={{
-                                    width: '32px',
-                                    height: '32px',
-                                    borderRadius: '8px',
-                                    border: `1px solid ${t.border}`,
-                                    background: t.bgInput,
-                                    color: t.textPrimary,
-                                    fontSize: '16px',
-                                    cursor: 'pointer'
-                                }}
+                                aria-label="Close"
+                                className="w-8 h-8 rounded-lg border border-line bg-white/[0.03] text-ink-400 hover:text-white hover:bg-white/[0.06] transition-colors flex items-center justify-center"
                             >
-                                ✕
+                                <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            <div style={{ padding: '12px 16px', background: t.bgInput, borderRadius: '10px' }}>
-                                <div style={{ fontSize: '12px', color: t.textMuted, marginBottom: '4px' }}>Timestamp</div>
-                                <div style={{ color: t.textPrimary, fontFamily: 'monospace' }}>{selectedLog.timestamp}</div>
+                        <div className="space-y-3">
+                            <div className="px-4 py-3 rounded-lg bg-void/60 border border-line-subtle">
+                                <div className="eyebrow mb-1">Timestamp</div>
+                                <div className="font-mono text-[12px] text-ink-100">{selectedLog.timestamp}</div>
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                                <div style={{ padding: '12px 16px', background: t.bgInput, borderRadius: '10px' }}>
-                                    <div style={{ fontSize: '12px', color: t.textMuted, marginBottom: '4px' }}>Type</div>
-                                    <span style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '6px',
-                                        color: getTypeColor(selectedLog.type),
-                                        fontWeight: 600
-                                    }}>
-                                        {getTypeIcon(selectedLog.type)} {selectedLog.type.toUpperCase()}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="px-4 py-3 rounded-lg bg-void/60 border border-line-subtle">
+                                    <div className="eyebrow mb-1">Type</div>
+                                    <span className="inline-flex items-center gap-1.5 text-[12px] font-mono font-bold uppercase tracking-wider" style={{ color: selectedLog.type === 'error' ? '#f87171' : selectedLog.type === 'warning' ? '#fbbf24' : selectedLog.type === 'success' ? '#34d399' : '#22d3ee' }}>
+                                        {selectedLog.type}
                                     </span>
                                 </div>
-                                <div style={{ padding: '12px 16px', background: t.bgInput, borderRadius: '10px' }}>
-                                    <div style={{ fontSize: '12px', color: t.textMuted, marginBottom: '4px' }}>Category</div>
-                                    <div style={{ color: t.secondary, fontWeight: 600 }}>{selectedLog.category}</div>
+                                <div className="px-4 py-3 rounded-lg bg-void/60 border border-line-subtle">
+                                    <div className="eyebrow mb-1">Category</div>
+                                    <div className="text-[13px] font-semibold text-violet">{selectedLog.category}</div>
                                 </div>
                             </div>
-                            <div style={{ padding: '12px 16px', background: t.bgInput, borderRadius: '10px' }}>
-                                <div style={{ fontSize: '12px', color: t.textMuted, marginBottom: '4px' }}>Message</div>
-                                <div style={{ color: t.textPrimary }}>{selectedLog.message}</div>
+                            <div className="px-4 py-3 rounded-lg bg-void/60 border border-line-subtle">
+                                <div className="eyebrow mb-1">Message</div>
+                                <div className="text-[13px] text-ink-200">{selectedLog.message}</div>
                             </div>
                             {selectedLog.details && (
-                                <div style={{ padding: '12px 16px', background: t.bgInput, borderRadius: '10px' }}>
-                                    <div style={{ fontSize: '12px', color: t.textMuted, marginBottom: '4px' }}>Details</div>
-                                    <div style={{ color: t.textSecondary, fontFamily: 'monospace', fontSize: '13px' }}>
-                                        {selectedLog.details}
-                                    </div>
+                                <div className="px-4 py-3 rounded-lg bg-void/60 border border-line-subtle">
+                                    <div className="eyebrow mb-1">Details</div>
+                                    <div className="font-mono text-[11px] text-ink-400 leading-relaxed break-all">{selectedLog.details}</div>
                                 </div>
                             )}
                         </div>

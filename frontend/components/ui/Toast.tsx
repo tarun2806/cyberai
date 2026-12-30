@@ -1,6 +1,7 @@
 "use client"
 import React, { useEffect } from 'react'
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react'
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -20,41 +21,29 @@ export function Toast({ id, type, message, duration = 5000, onClose }: ToastProp
     return () => clearTimeout(timer)
   }, [id, duration, onClose])
 
-  const icons = {
-    success: CheckCircle2,
-    error: AlertCircle,
-    warning: AlertCircle,
-    info: Info
+  const config: Record<ToastType, { icon: React.ElementType; iconColor: string; bar: string }> = {
+    success: { icon: CheckCircle2, iconColor: 'text-emerald-400', bar: 'bg-emerald-400' },
+    error: { icon: AlertCircle, iconColor: 'text-red-400', bar: 'bg-red-400' },
+    warning: { icon: AlertTriangle, iconColor: 'text-amber-400', bar: 'bg-amber-400' },
+    info: { icon: Info, iconColor: 'text-accent', bar: 'bg-accent' },
   }
 
-  const colors = {
-    success: 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-800 dark:text-green-200',
-    error: 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200',
-    warning: 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200',
-    info: 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200'
-  }
-
-  const Icon = icons[type]
+  const { icon: Icon, iconColor, bar } = config[type]
 
   return (
-    <div
-      className={`
-        flex items-center gap-3
-        p-4 rounded-lg border
-        shadow-lg
-        min-w-[300px] max-w-[500px]
-        animate-slide-in
-        ${colors[type]}
-      `}
-    >
-      <Icon size={20} className="flex-shrink-0" />
-      <p className="flex-1 text-sm font-medium">{message}</p>
-      <button
-        onClick={() => onClose(id)}
-        className="flex-shrink-0 hover:opacity-70 transition-opacity"
-      >
-        <X size={16} />
-      </button>
+    <div className="overlay-surface relative flex items-center gap-3 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden animate-slide-up">
+      <div className={cn('absolute left-0 top-0 bottom-0 w-[3px]', bar)} />
+      <div className="pl-4 pr-3 py-3.5 flex items-center gap-3 flex-1 min-w-0">
+        <Icon size={18} className={cn('shrink-0', iconColor)} />
+        <p className="flex-1 text-[13px] font-medium text-ink-100 leading-snug">{message}</p>
+        <button
+          onClick={() => onClose(id)}
+          aria-label="Dismiss notification"
+          className="shrink-0 p-1 rounded-md text-ink-500 hover:text-white hover:bg-white/10 transition-colors"
+        >
+          <X size={14} />
+        </button>
+      </div>
     </div>
   )
 }
@@ -68,7 +57,7 @@ export function ToastContainer({ toasts, onClose }: ToastContainerProps) {
   if (toasts.length === 0) return null
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex flex-col gap-2">
+    <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2.5">
       {toasts.map(toast => (
         <Toast key={toast.id} {...toast} onClose={onClose} />
       ))}

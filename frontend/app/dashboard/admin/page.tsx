@@ -1,600 +1,131 @@
 "use client"
-import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTheme, themes } from '@/contexts/ThemeContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { getAllUsers, updateUserRole, updateUserStatus, UserProfile } from '@/lib/firebase'
+import {
+    ShieldX,
+    Crown,
+    Database,
+    KeyRound,
+    CheckCircle2,
+    ArrowLeft,
+    ExternalLink,
+    Server,
+    Fingerprint
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
+const systemInfo = [
+    { label: 'Project ID', value: 'threatforgeai-448d7', icon: Database },
+    { label: 'Auth provider', value: 'Email / Password', icon: KeyRound },
+    { label: 'Database', value: 'Cloud Firestore', icon: Server },
+    { label: 'Status', value: 'Connected', icon: CheckCircle2, live: true },
+]
+
 export default function AdminPage() {
-    const { theme } = useTheme()
-    const t = themes[theme]
     const router = useRouter()
-    const { isAdmin, profile: currentUser, loading: authLoading } = useAuth()
+    const { isAdmin, loading: authLoading } = useAuth()
 
-    const [users, setUsers] = useState<UserProfile[]>([])
-    const [loading, setLoading] = useState(true)
-    const [saving, setSaving] = useState<string | null>(null)
-    const [activeTab, setActiveTab] = useState<'users' | 'system' | 'config'>('users')
-    const [searchQuery, setSearchQuery] = useState('')
-    const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null)
-
-    const loadUsers = async () => {
-        setLoading(true)
-        const allUsers = await getAllUsers()
-        setUsers(allUsers)
-        setLoading(false)
-    }
-
-    useEffect(() => {
-        if (!authLoading && isAdmin) {
-            loadUsers()
-        } else if (!authLoading && !isAdmin) {
-            setLoading(false)
-        }
-    }, [authLoading, isAdmin])
-
-    const handleRoleChange = async (uid: string, newRole: 'admin' | 'user') => {
-        if (uid === currentUser?.uid) {
-            showNotification('error', "You cannot change your own role")
-            return
-        }
-
-        setSaving(uid)
-        const success = await updateUserRole(uid, newRole)
-        setSaving(null)
-
-        if (success) {
-            setUsers(prev => prev.map(u => u.uid === uid ? { ...u, role: newRole } : u))
-            showNotification('success', `Role updated to ${newRole}`)
-        } else {
-            showNotification('error', 'Failed to update role')
-        }
-    }
-
-    const handleStatusChange = async (uid: string, newStatus: 'active' | 'inactive') => {
-        if (uid === currentUser?.uid) {
-            showNotification('error', "You cannot deactivate yourself")
-            return
-        }
-
-        setSaving(uid)
-        const success = await updateUserStatus(uid, newStatus)
-        setSaving(null)
-
-        if (success) {
-            setUsers(prev => prev.map(u => u.uid === uid ? { ...u, status: newStatus } : u))
-            showNotification('success', `User ${newStatus === 'active' ? 'activated' : 'deactivated'}`)
-        } else {
-            showNotification('error', 'Failed to update status')
-        }
-    }
-
-    const showNotification = (type: 'success' | 'error', message: string) => {
-        setNotification({ type, message })
-        setTimeout(() => setNotification(null), 3000)
-    }
-
-    const filteredUsers = users.filter(u =>
-        u.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.email.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-
-    const cardStyle = {
-        background: t.bgCard,
-        borderRadius: '20px',
-        border: `1px solid ${t.border}`,
-        padding: '24px'
-    }
-
-    if (authLoading || loading) {
+    if (authLoading) {
         return (
-            <div style={{
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}>
-                <div style={{
-                    width: '48px',
-                    height: '48px',
-                    border: `3px solid ${t.border}`,
-                    borderTopColor: t.primary,
-                    borderRadius: '50%',
-                    animation: 'spin 1s linear infinite'
-                }} />
+            <div className="flex items-center justify-center py-24">
+                <div className="w-10 h-10 rounded-full border-2 border-line border-t-accent animate-spin" />
             </div>
         )
     }
 
     if (!isAdmin) {
         return (
-            <div style={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                maxWidth: '450px',
-                margin: '0 auto'
-            }}>
-                <div style={{
-                    width: '100px',
-                    height: '100px',
-                    borderRadius: '24px',
-                    background: `${t.danger}15`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '48px',
-                    marginBottom: '24px'
-                }}>
-                    🔒
+            <div className="flex flex-col items-center justify-center text-center py-20 max-w-md mx-auto">
+                <div className="w-16 h-16 rounded-2xl bg-red-400/10 border border-red-400/20 flex items-center justify-center mb-6">
+                    <ShieldX className="w-8 h-8 text-red-300" />
                 </div>
-                <h2 style={{
-                    color: t.textPrimary,
-                    fontSize: '28px',
-                    fontWeight: 800,
-                    marginBottom: '12px'
-                }}>
-                    Access Denied
-                </h2>
-                <p style={{
-                    color: t.textMuted,
-                    marginBottom: '24px',
-                    fontSize: '16px',
-                    lineHeight: 1.6
-                }}>
+                <p className="eyebrow mb-2">Restricted area</p>
+                <h2 className="text-xl font-bold text-white mb-2">Access denied</h2>
+                <p className="text-[13px] text-ink-500 leading-relaxed mb-7">
                     You don&apos;t have administrator privileges to access this panel.
                 </p>
-                <div style={{
-                    padding: '20px',
-                    background: `${t.secondary}10`,
-                    border: `1px solid ${t.secondary}20`,
-                    borderRadius: '16px',
-                    marginBottom: '24px',
-                    width: '100%'
-                }}>
-                    <h4 style={{ color: t.textPrimary, fontSize: '14px', marginBottom: '8px' }}>
-                        ℹ️ How to get admin access:
-                    </h4>
-                    <p style={{ color: t.textSecondary, fontSize: '13px', margin: 0, lineHeight: 1.8 }}>
-                        Admin roles can only be assigned by existing administrators from the Admin Panel,
-                        or directly in Firebase Firestore by setting <code style={{
-                            background: t.bgInput,
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            color: t.primary
-                        }}>role: &quot;admin&quot;</code> in your user document.
-                    </p>
-                </div>
                 <button
-                    onClick={() => router.push('/')}
-                    style={{
-                        padding: '14px 28px',
-                        borderRadius: '12px',
-                        border: `1px solid ${t.border}`,
-                        background: t.bgInput,
-                        color: t.textPrimary,
-                        fontSize: '15px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px'
-                    }}
+                    onClick={() => router.push('/dashboard')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-line bg-white/[0.04] text-ink-200 text-[13px] font-semibold hover:bg-white/[0.08] transition-all"
                 >
-                    ← Back to Dashboard
+                    <ArrowLeft className="w-4 h-4" /> Back to dashboard
                 </button>
             </div>
         )
     }
 
-    const systemStats = [
-        { label: 'Total Users', value: users.length, icon: '👥', color: t.primary },
-        { label: 'Admins', value: users.filter(u => u.role === 'admin').length, icon: '👑', color: t.secondary },
-        { label: 'Active', value: users.filter(u => u.status === 'active').length, icon: '✅', color: t.success },
-        { label: 'Inactive', value: users.filter(u => u.status === 'inactive').length, icon: '⏸️', color: t.warning }
-    ]
-
     return (
-        <div style={{ minHeight: '100%' }}>
-            {/* Notification */}
-            {notification && (
-                <div style={{
-                    position: 'fixed',
-                    top: '24px',
-                    right: '24px',
-                    padding: '16px 24px',
-                    borderRadius: '14px',
-                    background: notification.type === 'success' ? `${t.success}15` : `${t.danger}15`,
-                    border: `1px solid ${notification.type === 'success' ? t.success : t.danger}40`,
-                    color: notification.type === 'success' ? t.success : t.danger,
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    zIndex: 1000,
-                    animation: 'slideIn 0.3s ease'
-                }}>
-                    {notification.type === 'success' ? '✓' : '✕'} {notification.message}
-                </div>
-            )}
-
+        <div className="space-y-5 pb-8">
             {/* Header */}
-            <div style={{ marginBottom: '32px' }}>
-                <h1 style={{
-                    fontSize: '32px',
-                    fontWeight: 800,
-                    margin: 0,
-                    backgroundImage: `linear-gradient(135deg, ${t.textPrimary}, ${t.secondary})`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px'
-                }}>
-                    👑 Admin Panel
+            <div>
+                <p className="eyebrow mb-2">Administration</p>
+                <h1 className="text-[26px] font-bold text-white tracking-tight leading-none flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-violet/[0.08] border border-violet/20 flex items-center justify-center">
+                        <Crown className="w-5 h-5 text-violet" strokeWidth={1.8} />
+                    </span>
+                    Admin Panel
                 </h1>
-                <p style={{ color: t.textMuted, marginTop: '8px', fontSize: '15px' }}>
-                    Manage Firebase users, roles, and system configuration
+                <p className="text-[13px] text-ink-500 mt-2.5">
+                    System status and platform configuration. User &amp; role management is handled via Firebase Console and backend RBAC.
                 </p>
             </div>
 
-            {/* Stats Cards */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '16px',
-                marginBottom: '28px'
-            }}>
-                {systemStats.map((stat, i) => (
-                    <div key={i} style={{
-                        ...cardStyle,
-                        padding: '20px',
-                        borderLeft: `4px solid ${stat.color}`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                    }}>
-                        <div>
-                            <div style={{ fontSize: '28px', fontWeight: 800, color: t.textPrimary }}>{stat.value}</div>
-                            <div style={{ fontSize: '13px', color: t.textMuted }}>{stat.label}</div>
+            {/* System info */}
+            <div className="panel p-6">
+                <h3 className="text-[15px] font-semibold text-white mb-4">Platform status</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {systemInfo.map((item) => (
+                        <div key={item.label} className="flex items-center gap-3.5 px-4 py-4 rounded-xl bg-void/50 border border-line-subtle">
+                            <div className={cn(
+                                'w-10 h-10 rounded-lg border flex items-center justify-center shrink-0',
+                                item.live ? 'border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-300' : 'border-line bg-white/[0.03] text-ink-400'
+                            )}>
+                                <item.icon className="w-5 h-5" strokeWidth={1.8} />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="eyebrow mb-1">{item.label}</div>
+                                <div className="text-[13px] font-semibold text-ink-100 truncate">{item.value}</div>
+                            </div>
                         </div>
-                        <div style={{ fontSize: '32px' }}>{stat.icon}</div>
-                    </div>
-                ))}
+                    ))}
+                </div>
             </div>
 
-            {/* Tabs */}
-            <div style={{
-                display: 'flex',
-                gap: '8px',
-                marginBottom: '24px',
-                background: t.bgInput,
-                padding: '6px',
-                borderRadius: '14px',
-                width: 'fit-content'
-            }}>
-                {[
-                    { id: 'users' as const, label: '👥 User Management' },
-                    { id: 'system' as const, label: '⚙️ System Info' },
-                    { id: 'config' as const, label: '🔧 Configuration' }
-                ].map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        style={{
-                            padding: '12px 20px',
-                            borderRadius: '10px',
-                            border: 'none',
-                            background: activeTab === tab.id
-                                ? `linear-gradient(135deg, ${t.secondary}20, ${t.accent}10)`
-                                : 'transparent',
-                            color: activeTab === tab.id ? t.secondary : t.textMuted,
-                            fontSize: '14px',
-                            fontWeight: 600,
-                            cursor: 'pointer'
-                        }}
+            {/* RBAC notice */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.04] p-5">
+                    <div className="flex items-center gap-2.5 mb-3">
+                        <Fingerprint className="w-4 h-4 text-amber-300" />
+                        <h4 className="text-[14px] font-semibold text-amber-200">Access control</h4>
+                    </div>
+                    <p className="text-[12px] text-ink-400 leading-relaxed">
+                        Firestore security rules deny client-side user enumeration and privileged-field writes.
+                        Admin roles are assigned via the Firebase console or backend RBAC configuration
+                        (<code className="font-mono text-amber-200/80 text-[11px]">backend/app/config/system.yaml</code>),
+                        never from this UI.
+                    </p>
+                </div>
+                <div className="rounded-xl border border-line bg-white/[0.02] p-5">
+                    <div className="flex items-center gap-2.5 mb-3">
+                        <Server className="w-4 h-4 text-accent" />
+                        <h4 className="text-[14px] font-semibold text-ink-100">Configuration</h4>
+                    </div>
+                    <p className="text-[12px] text-ink-400 leading-relaxed mb-4">
+                        System configuration is managed through the Firebase Console — Firestore rules,
+                        authentication providers, and project settings.
+                    </p>
+                    <a
+                        href="https://console.firebase.google.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[12px] font-mono font-semibold text-accent hover:text-accent-strong transition-colors"
                     >
-                        {tab.label}
-                    </button>
-                ))}
+                        console.firebase.google.com <ExternalLink className="w-3 h-3" />
+                    </a>
+                </div>
             </div>
-
-            {/* Users Tab */}
-            {activeTab === 'users' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    {/* Search & Refresh */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '12px 18px',
-                            background: t.bgInput,
-                            borderRadius: '12px',
-                            border: `1px solid ${t.border}`,
-                            width: '350px'
-                        }}>
-                            <span style={{ color: t.textMuted }}>🔍</span>
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search users by name or email..."
-                                style={{
-                                    flex: 1,
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: t.textPrimary,
-                                    fontSize: '14px',
-                                    outline: 'none'
-                                }}
-                            />
-                        </div>
-                        <button
-                            onClick={loadUsers}
-                            style={{
-                                padding: '12px 20px',
-                                borderRadius: '12px',
-                                border: `1px solid ${t.border}`,
-                                background: t.bgInput,
-                                color: t.textPrimary,
-                                fontSize: '14px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px'
-                            }}
-                        >
-                            🔄 Refresh
-                        </button>
-                    </div>
-
-                    {/* Users Table */}
-                    <div style={cardStyle}>
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: '1.5fr 2fr 100px 100px 130px 140px',
-                            gap: '16px',
-                            padding: '14px 20px',
-                            background: t.bgInput,
-                            borderRadius: '12px',
-                            marginBottom: '12px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            color: t.textMuted,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px'
-                        }}>
-                            <span>Name</span>
-                            <span>Email</span>
-                            <span>Role</span>
-                            <span>Status</span>
-                            <span>Last Login</span>
-                            <span>Actions</span>
-                        </div>
-
-                        {filteredUsers.length === 0 ? (
-                            <div style={{ textAlign: 'center', padding: '40px', color: t.textMuted }}>
-                                <div style={{ fontSize: '40px', marginBottom: '12px' }}>👥</div>
-                                No users found
-                            </div>
-                        ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                {filteredUsers.map((user) => (
-                                    <div
-                                        key={user.uid}
-                                        style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: '1.5fr 2fr 100px 100px 130px 140px',
-                                            gap: '16px',
-                                            padding: '16px 20px',
-                                            background: t.bgInput,
-                                            borderRadius: '14px',
-                                            alignItems: 'center',
-                                            border: user.uid === currentUser?.uid
-                                                ? `2px solid ${t.secondary}40`
-                                                : `1px solid ${t.border}`,
-                                            opacity: saving === user.uid ? 0.6 : 1
-                                        }}
-                                    >
-                                        {/* Name */}
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                            <div style={{
-                                                width: '40px',
-                                                height: '40px',
-                                                borderRadius: '12px',
-                                                background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                color: 'white',
-                                                fontWeight: 700,
-                                                fontSize: '16px'
-                                            }}>
-                                                {user.displayName?.charAt(0).toUpperCase() || 'U'}
-                                            </div>
-                                            <div>
-                                                <div style={{ color: t.textPrimary, fontWeight: 600, fontSize: '14px' }}>
-                                                    {user.displayName}
-                                                    {user.uid === currentUser?.uid && (
-                                                        <span style={{
-                                                            marginLeft: '8px',
-                                                            fontSize: '11px',
-                                                            color: t.secondary,
-                                                            background: `${t.secondary}15`,
-                                                            padding: '2px 8px',
-                                                            borderRadius: '4px'
-                                                        }}>You</span>
-                                                    )}
-                                                </div>
-                                                <div style={{ fontSize: '11px', color: t.textMuted }}>
-                                                    {user.emailVerified ? '✓ Verified' : '⏳ Pending'}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Email */}
-                                        <span style={{ color: t.textSecondary, fontSize: '13px' }}>{user.email}</span>
-
-                                        {/* Role */}
-                                        <span style={{
-                                            padding: '5px 10px',
-                                            borderRadius: '8px',
-                                            background: user.role === 'admin' ? `${t.secondary}15` : `${t.primary}15`,
-                                            color: user.role === 'admin' ? t.secondary : t.primary,
-                                            fontSize: '12px',
-                                            fontWeight: 700,
-                                            textTransform: 'uppercase',
-                                            textAlign: 'center'
-                                        }}>
-                                            {user.role === 'admin' ? '👑' : '👤'} {user.role}
-                                        </span>
-
-                                        {/* Status */}
-                                        <span style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            color: user.status === 'active' ? t.success : t.textMuted,
-                                            fontSize: '12px'
-                                        }}>
-                                            <span style={{
-                                                width: '8px',
-                                                height: '8px',
-                                                borderRadius: '50%',
-                                                background: user.status === 'active' ? t.success : t.textMuted
-                                            }} />
-                                            {user.status}
-                                        </span>
-
-                                        {/* Last Login */}
-                                        <span style={{ color: t.textMuted, fontSize: '12px' }}>
-                                            {user.lastLogin
-                                                ? new Date(user.lastLogin).toLocaleDateString()
-                                                : 'Never'}
-                                        </span>
-
-                                        {/* Actions */}
-                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                            <button
-                                                onClick={() => handleRoleChange(
-                                                    user.uid,
-                                                    user.role === 'admin' ? 'user' : 'admin'
-                                                )}
-                                                disabled={user.uid === currentUser?.uid || saving === user.uid}
-                                                style={{
-                                                    padding: '6px 12px',
-                                                    borderRadius: '8px',
-                                                    border: `1px solid ${user.role === 'admin' ? t.warning : t.secondary}50`,
-                                                    background: user.role === 'admin' ? `${t.warning}10` : `${t.secondary}10`,
-                                                    color: user.role === 'admin' ? t.warning : t.secondary,
-                                                    fontSize: '11px',
-                                                    fontWeight: 600,
-                                                    cursor: user.uid === currentUser?.uid ? 'not-allowed' : 'pointer',
-                                                    opacity: user.uid === currentUser?.uid ? 0.5 : 1
-                                                }}
-                                            >
-                                                {user.role === 'admin' ? '↓ Demote' : '↑ Promote'}
-                                            </button>
-                                            <button
-                                                onClick={() => handleStatusChange(
-                                                    user.uid,
-                                                    user.status === 'active' ? 'inactive' : 'active'
-                                                )}
-                                                disabled={user.uid === currentUser?.uid || saving === user.uid}
-                                                style={{
-                                                    padding: '6px 12px',
-                                                    borderRadius: '8px',
-                                                    border: `1px solid ${t.border}`,
-                                                    background: t.bgInput,
-                                                    color: user.status === 'active' ? t.danger : t.success,
-                                                    fontSize: '11px',
-                                                    fontWeight: 600,
-                                                    cursor: user.uid === currentUser?.uid ? 'not-allowed' : 'pointer',
-                                                    opacity: user.uid === currentUser?.uid ? 0.5 : 1
-                                                }}
-                                            >
-                                                {user.status === 'active' ? '⏸ Disable' : '✓ Enable'}
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* System Tab */}
-            {activeTab === 'system' && (
-                <div style={cardStyle}>
-                    <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                        🔥 Firebase Status
-                    </h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                        {[
-                            { label: 'Project ID', value: 'threatforgeai-448d7', icon: '📦' },
-                            { label: 'Auth Provider', value: 'Email/Password', icon: '🔐' },
-                            { label: 'Database', value: 'Cloud Firestore', icon: '💾' },
-                            { label: 'Status', value: 'Connected', icon: '✅' }
-                        ].map((item, i) => (
-                            <div key={i} style={{
-                                padding: '20px',
-                                background: t.bgInput,
-                                borderRadius: '14px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '16px'
-                            }}>
-                                <div style={{ fontSize: '28px' }}>{item.icon}</div>
-                                <div>
-                                    <div style={{ color: t.textMuted, fontSize: '12px', marginBottom: '4px' }}>{item.label}</div>
-                                    <div style={{ color: t.textPrimary, fontWeight: 600 }}>{item.value}</div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* Config Tab */}
-            {activeTab === 'config' && (
-                <div style={cardStyle}>
-                    <h3 style={{ color: t.textPrimary, fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>
-                        System Configuration
-                    </h3>
-                    <div style={{
-                        padding: '20px',
-                        background: `${t.warning}10`,
-                        border: `1px solid ${t.warning}30`,
-                        borderRadius: '14px'
-                    }}>
-                        <p style={{ color: t.textSecondary, margin: 0, fontSize: '14px' }}>
-                            ℹ️ System configuration is managed through Firebase Console.
-                            Visit <a href="https://console.firebase.google.com" target="_blank" style={{ color: t.primary }}>
-                                console.firebase.google.com
-                            </a> to manage Firestore rules, authentication settings, and more.
-                        </p>
-                    </div>
-                </div>
-            )}
-
-            <style jsx global>{`
-                @keyframes spin {
-                    to { transform: rotate(360deg); }
-                }
-                @keyframes slideIn {
-                    from { transform: translateX(100%); opacity: 0; }
-                    to { transform: translateX(0); opacity: 1; }
-                }
-            `}</style>
         </div>
     )
 }

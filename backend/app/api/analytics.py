@@ -10,7 +10,7 @@ router = APIRouter()
 logger = logging.getLogger("Cyberai.Analytics")
 
 @router.post("/outcome")
-async def submit_outcome(
+def submit_outcome(
     request: Request,
     event_id: int = Body(..., embed=True),
     outcome: str = Body(..., embed=True),
@@ -48,7 +48,7 @@ async def submit_outcome(
         raise HTTPException(status_code=404, detail=str(e))
 
 @router.get("/performance", dependencies=[Depends(require_analyst)])
-async def get_performance(request: Request, db: Session = Depends(get_db)):
+def get_performance(request: Request, db: Session = Depends(get_db)):
     """
     Retrieves governance metrics scoped to the authenticated tenant workspace.
     """

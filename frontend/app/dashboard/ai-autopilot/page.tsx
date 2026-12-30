@@ -1,7 +1,20 @@
 "use client"
 import { useState, useRef, useEffect } from 'react'
-import { useTheme, themes } from '@/contexts/ThemeContext'
 import { apiPost } from '@/lib/api'
+import {
+    Bot,
+    User,
+    SendHorizonal,
+    Loader2,
+    ShieldCheck,
+    Fish,
+    Bug,
+    KeyRound,
+    Globe,
+    Skull,
+    type LucideIcon
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface Message {
     id: number
@@ -10,32 +23,37 @@ interface Message {
     timestamp: Date
 }
 
-const suggestedQuestions = [
-    { icon: '🎣', text: 'How do I identify phishing emails?' },
-    { icon: '🦠', text: 'What are signs of malware infection?' },
-    { icon: '🔐', text: 'Best practices for password security' },
-    { icon: '🌐', text: 'How to secure my home network?' },
-    { icon: '🛡️', text: 'What is a zero-day exploit?' },
-    { icon: '💻', text: 'How does ransomware work?' }
+const suggestedQuestions: { icon: LucideIcon; text: string }[] = [
+    { icon: Fish, text: 'How do I identify phishing emails?' },
+    { icon: Bug, text: 'What are signs of malware infection?' },
+    { icon: KeyRound, text: 'Best practices for password security' },
+    { icon: Globe, text: 'How to secure my home network?' },
+    { icon: ShieldCheck, text: 'What is a zero-day exploit?' },
+    { icon: Skull, text: 'How does ransomware work?' }
+]
+
+const capabilities = [
+    'Threat intelligence',
+    'Security best practices',
+    'Incident response',
+    'Vulnerability analysis'
 ]
 
 export const dynamic = 'force-dynamic'
 
 export default function AIAutopilotPage() {
-    const { theme } = useTheme()
-    const t = themes[theme]
-
     const [messages, setMessages] = useState<Message[]>([
         {
             id: 0,
             role: 'assistant',
-            content: "👋 Hello! I'm your AI Security Assistant. I can help you with:\n\n• **Phishing Detection** - Identify suspicious emails and links\n• **Malware Analysis** - Understand threats and protection\n• **Network Security** - Secure your infrastructure\n• **Password Management** - Best practices for credentials\n• **Incident Response** - Steps to take when compromised\n\nAsk me anything about cybersecurity!",
+            content: "Security assistant online. I can help with:\n\n• Phishing detection — identify suspicious emails and links\n• Malware analysis — understand threats and protection\n• Network security — harden your infrastructure\n• Password management — credential best practices\n• Incident response — steps to take when compromised\n\nAsk me anything about cybersecurity.",
             timestamp: new Date()
         }
     ])
     const [input, setInput] = useState('')
     const [loading, setLoading] = useState(false)
     const messagesEndRef = useRef<HTMLDivElement>(null)
+    const textareaRef = useRef<HTMLTextAreaElement>(null)
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -70,156 +88,92 @@ export default function AIAutopilotPage() {
             setMessages(prev => [...prev, {
                 id: Date.now() + 1,
                 role: 'assistant',
-                content: "⚠️ The security assistant is currently unavailable. Please try again later.",
+                content: "The security assistant is currently unavailable. Please try again later.",
                 timestamp: new Date()
             }])
         }
 
         setLoading(false)
+        textareaRef.current?.focus()
     }
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
+    const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             handleSend()
         }
     }
 
-    const cardStyle = {
-        background: t.bgCard,
-        borderRadius: '20px',
-        border: `1px solid ${t.border}`,
-        padding: '24px'
-    }
-
     return (
-        <div style={{ height: 'calc(100vh - 64px)', display: 'flex', flexDirection: 'column' }}>
+        <div className="flex flex-col" style={{ height: 'calc(100vh - 120px)', minHeight: '480px' }}>
             {/* Header */}
-            <div style={{ marginBottom: '24px' }}>
-                <h1 style={{
-                    fontSize: '32px',
-                    fontWeight: 800,
-                    margin: 0,
-                    backgroundImage: `linear-gradient(135deg, ${t.textPrimary}, ${t.primary}, ${t.secondary})`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px'
-                }}>
-                    🛡️ Security Assistant
+            <div className="mb-5">
+                <p className="eyebrow mb-2">Intelligence · assistant</p>
+                <h1 className="text-[26px] font-bold text-white tracking-tight leading-none flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-violet/[0.08] border border-violet/20 flex items-center justify-center">
+                        <Bot className="w-5 h-5 text-violet" strokeWidth={1.8} />
+                    </span>
+                    Security Assistant
                 </h1>
-                <p style={{ color: t.textMuted, marginTop: '8px', fontSize: '15px' }}>
-                    Cybersecurity guidance powered by curated static intelligence and expert knowledge
+                <p className="text-[13px] text-ink-500 mt-2.5">
+                    Cybersecurity guidance from curated intelligence and expert knowledge.
                 </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px', flex: 1, minHeight: 0 }}>
-                {/* Chat Area */}
-                <div style={{
-                    ...cardStyle,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    padding: 0,
-                    overflow: 'hidden'
-                }}>
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 flex-1 min-h-0">
+                {/* Chat */}
+                <div className="panel flex flex-col overflow-hidden min-h-0">
                     {/* Messages */}
-                    <div style={{
-                        flex: 1,
-                        overflowY: 'auto',
-                        padding: '24px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '20px'
-                    }}>
-                        {messages.map((msg) => (
-                            <div
-                                key={msg.id}
-                                style={{
-                                    display: 'flex',
-                                    flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
-                                    gap: '12px',
-                                    alignItems: 'flex-start'
-                                }}
-                            >
-                                <div style={{
-                                    width: '40px',
-                                    height: '40px',
-                                    borderRadius: '12px',
-                                    background: msg.role === 'user'
-                                        ? `linear-gradient(135deg, ${t.primary}, ${t.secondary})`
-                                        : `linear-gradient(135deg, ${t.secondary}, ${t.accent})`,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '18px',
-                                    flexShrink: 0
-                                }}>
-                                    {msg.role === 'user' ? '👤' : '🤖'}
-                                </div>
-                                <div style={{
-                                    maxWidth: '75%',
-                                    padding: '16px 20px',
-                                    borderRadius: msg.role === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                                    background: msg.role === 'user'
-                                        ? `linear-gradient(135deg, ${t.primary}30, ${t.secondary}20)`
-                                        : t.bgInput,
-                                    border: `1px solid ${msg.role === 'user' ? t.primary + '30' : t.border}`
-                                }}>
-                                    <div style={{
-                                        color: t.textPrimary,
-                                        fontSize: '14px',
-                                        lineHeight: 1.7,
-                                        whiteSpace: 'pre-wrap'
-                                    }}>
-                                        {msg.content.split('**').map((part, i) => (
-                                            i % 2 === 1
-                                                ? <strong key={i} style={{ color: t.primary }}>{part}</strong>
-                                                : <span key={i}>{part}</span>
-                                        ))}
+                    <div className="flex-1 overflow-y-auto scrollbar-thin p-5 flex flex-col gap-5">
+                        {messages.map((msg) => {
+                            const isUser = msg.role === 'user'
+                            return (
+                                <div
+                                    key={msg.id}
+                                    className={cn('flex gap-3 items-start', isUser && 'flex-row-reverse')}
+                                >
+                                    <div className={cn(
+                                        'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border',
+                                        isUser
+                                            ? 'bg-accent/10 border-accent/25 text-accent'
+                                            : 'bg-violet/10 border-violet/25 text-violet'
+                                    )}>
+                                        {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                                     </div>
-                                    <div style={{
-                                        marginTop: '8px',
-                                        fontSize: '11px',
-                                        color: t.textMuted
-                                    }}>
-                                        {msg.timestamp.toLocaleTimeString()}
+                                    <div className={cn(
+                                        'max-w-[78%] px-4 py-3 rounded-2xl border',
+                                        isUser
+                                            ? 'bg-accent/[0.07] border-accent/20 rounded-tr-md'
+                                            : 'bg-white/[0.03] border-line rounded-tl-md'
+                                    )}>
+                                        <div className="text-[13px] text-ink-100 leading-relaxed whitespace-pre-wrap">
+                                            {msg.content.split('**').map((part, i) => (
+                                                i % 2 === 1
+                                                    ? <strong key={i} className="text-accent font-semibold">{part}</strong>
+                                                    : <span key={i}>{part}</span>
+                                            ))}
+                                        </div>
+                                        <div className="mt-1.5 text-[10px] font-mono text-ink-600">
+                                            {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        ))}
+                            )
+                        })}
 
                         {loading && (
-                            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                                <div style={{
-                                    width: '40px',
-                                    height: '40px',
-                                    borderRadius: '12px',
-                                    background: `linear-gradient(135deg, ${t.secondary}, ${t.accent})`,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '18px'
-                                }}>
-                                    🤖
+                            <div className="flex gap-3 items-start">
+                                <div className="w-9 h-9 rounded-xl bg-violet/10 border border-violet/25 flex items-center justify-center shrink-0">
+                                    <Bot className="w-4 h-4 text-violet" />
                                 </div>
-                                <div style={{
-                                    padding: '16px 20px',
-                                    borderRadius: '20px 20px 20px 4px',
-                                    background: t.bgInput,
-                                    border: `1px solid ${t.border}`
-                                }}>
-                                    <div style={{ display: 'flex', gap: '6px' }}>
+                                <div className="px-4 py-3.5 rounded-2xl rounded-tl-md bg-white/[0.03] border border-line">
+                                    <div className="flex gap-1.5">
                                         {[0, 1, 2].map(i => (
-                                            <div key={i} style={{
-                                                width: '8px',
-                                                height: '8px',
-                                                borderRadius: '50%',
-                                                background: t.primary,
-                                                animation: `bounce 1.4s infinite ease-in-out both`,
-                                                animationDelay: `${i * 0.16}s`
-                                            }} />
+                                            <div
+                                                key={i}
+                                                className="w-1.5 h-1.5 rounded-full bg-violet animate-bounce"
+                                                style={{ animationDelay: `${i * 0.15}s` }}
+                                            />
                                         ))}
                                     </div>
                                 </div>
@@ -229,139 +183,73 @@ export default function AIAutopilotPage() {
                         <div ref={messagesEndRef} />
                     </div>
 
-                    {/* Input Area */}
-                    <div style={{
-                        padding: '20px 24px',
-                        borderTop: `1px solid ${t.border}`,
-                        background: t.bgInput
-                    }}>
-                        <div style={{
-                            display: 'flex',
-                            gap: '12px',
-                            alignItems: 'flex-end'
-                        }}>
+                    {/* Input */}
+                    <div className="p-4 border-t border-line-subtle bg-void/50">
+                        <div className="flex gap-2.5 items-end">
                             <textarea
+                                ref={textareaRef}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
-                                onKeyPress={handleKeyPress}
-                                placeholder="Ask me anything about cybersecurity..."
+                                onKeyDown={handleKeyDown}
+                                placeholder="Ask about threats, hardening, response…"
                                 rows={1}
-                                style={{
-                                    flex: 1,
-                                    padding: '14px 18px',
-                                    background: theme === 'dark' ? 'rgba(0,0,0,0.3)' : 'white',
-                                    border: `1px solid ${t.border}`,
-                                    borderRadius: '14px',
-                                    color: t.textPrimary,
-                                    fontSize: '14px',
-                                    resize: 'none',
-                                    outline: 'none',
-                                    transition: 'border-color 0.2s'
-                                }}
+                                className="flex-1 px-4 py-3 bg-void/70 border border-line rounded-xl text-[13px] text-ink-100 placeholder:text-ink-700 resize-none focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all leading-relaxed"
                             />
                             <button
                                 onClick={() => handleSend()}
                                 disabled={loading || !input.trim()}
-                                style={{
-                                    padding: '14px 24px',
-                                    borderRadius: '14px',
-                                    border: 'none',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: 700,
-                                    cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',
-                                    opacity: loading || !input.trim() ? 0.5 : 1,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px'
-                                }}
+                                aria-label="Send message"
+                                className="p-3 rounded-xl bg-accent text-void font-bold hover:bg-accent-strong transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_0_16px_rgba(34,211,238,0.15)]"
                             >
-                                {loading ? '...' : '📤 Send'}
+                                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizonal className="w-4 h-4" />}
                             </button>
                         </div>
+                        <p className="mt-2 text-[10px] font-mono text-ink-700 text-center">
+                            Enter to send · Shift+Enter for newline
+                        </p>
                     </div>
                 </div>
 
                 {/* Sidebar */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    {/* Quick Questions */}
-                    <div style={cardStyle}>
-                        <h4 style={{ color: t.textPrimary, fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>
-                            ⚡ Quick Questions
-                        </h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="flex flex-col gap-5 min-h-0 overflow-y-auto scrollbar-thin pr-1">
+                    {/* Quick questions */}
+                    <div className="panel p-4">
+                        <h4 className="eyebrow mb-3">Quick questions</h4>
+                        <div className="flex flex-col gap-1.5">
                             {suggestedQuestions.map((q, i) => (
                                 <button
                                     key={i}
                                     onClick={() => handleSend(q.text)}
-                                    style={{
-                                        padding: '12px 14px',
-                                        borderRadius: '10px',
-                                        border: `1px solid ${t.border}`,
-                                        background: t.bgInput,
-                                        color: t.textSecondary,
-                                        fontSize: '13px',
-                                        cursor: 'pointer',
-                                        textAlign: 'left',
-                                        transition: 'all 0.2s',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '10px'
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.borderColor = t.primary
-                                        e.currentTarget.style.background = `${t.primary}10`
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.borderColor = t.border
-                                        e.currentTarget.style.background = t.bgInput
-                                    }}
+                                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-line bg-white/[0.02] text-ink-400 text-[12px] text-left transition-all hover:border-accent/30 hover:bg-accent/[0.05] hover:text-ink-100"
                                 >
-                                    <span style={{ fontSize: '18px' }}>{q.icon}</span>
-                                    {q.text}
+                                    <q.icon className="w-4 h-4 text-ink-600 shrink-0" />
+                                    <span className="leading-snug">{q.text}</span>
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    {/* AI Info */}
-                    <div style={{
-                        ...cardStyle,
-                        background: `linear-gradient(135deg, ${t.secondary}10, ${t.accent}10)`,
-                        border: `1px solid ${t.secondary}30`
-                    }}>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '48px', marginBottom: '12px' }}>🧠</div>
-                            <h4 style={{ color: t.textPrimary, fontSize: '16px', fontWeight: 700, marginBottom: '8px' }}>
-                                AI-Powered Analysis
-                            </h4>
-                            <p style={{ color: t.textMuted, fontSize: '13px', lineHeight: 1.6 }}>
-                                Get instant evidence-based advice on cybersecurity topics, threat analysis, and best practices.
+                    {/* Info */}
+                    <div className="panel p-5 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet/50 to-transparent" />
+                        <div className="text-center">
+                            <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-violet/10 border border-violet/25 flex items-center justify-center">
+                                <ShieldCheck className="w-6 h-6 text-violet" />
+                            </div>
+                            <h4 className="text-[14px] font-semibold text-white mb-1.5">Evidence-based guidance</h4>
+                            <p className="text-[12px] text-ink-500 leading-relaxed">
+                                Instant, curated answers on threats, hardening, and response procedures.
                             </p>
                         </div>
                     </div>
 
                     {/* Capabilities */}
-                    <div style={cardStyle}>
-                        <h4 style={{ color: t.textPrimary, fontSize: '16px', fontWeight: 700, marginBottom: '12px' }}>
-                            💪 Capabilities
-                        </h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            {[
-                                'Threat Intelligence',
-                                'Security Best Practices',
-                                'Incident Response',
-                                'Vulnerability Analysis'
-                            ].map((cap, i) => (
-                                <div key={i} style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '10px',
-                                    fontSize: '13px',
-                                    color: t.textSecondary
-                                }}>
-                                    <span style={{ color: t.success }}>✓</span>
+                    <div className="panel p-4">
+                        <h4 className="eyebrow mb-3">Capabilities</h4>
+                        <div className="flex flex-col gap-2">
+                            {capabilities.map((cap) => (
+                                <div key={cap} className="flex items-center gap-2.5 text-[12px] text-ink-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                                     {cap}
                                 </div>
                             ))}
@@ -369,13 +257,6 @@ export default function AIAutopilotPage() {
                     </div>
                 </div>
             </div>
-
-            <style jsx global>{`
-                @keyframes bounce {
-                    0%, 80%, 100% { transform: scale(0); }
-                    40% { transform: scale(1); }
-                }
-            `}</style>
         </div>
     )
 }

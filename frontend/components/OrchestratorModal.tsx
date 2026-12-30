@@ -1,7 +1,8 @@
 "use client"
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { useTheme, themes } from '@/contexts/ThemeContext'
+import { Siren, Ban, ShieldAlert, BellRing, Play, Bot } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export type ThreatAction = 'block' | 'quarantine' | 'notify' | 'continue'
 
@@ -14,8 +15,6 @@ interface OrchestratorProps {
 }
 
 export default function OrchestratorModal({ isOpen, threatType, threatDetails, riskScore, onAction }: OrchestratorProps) {
-    const { theme } = useTheme()
-    const t = themes[theme]
     const [mounted, setMounted] = useState(false)
 
     useEffect(() => {
@@ -28,224 +27,102 @@ export default function OrchestratorModal({ isOpen, threatType, threatDetails, r
     // Determine AI recommendation based on score
     const recommendation = riskScore > 80 ? 'block' : riskScore > 50 ? 'quarantine' : 'notify'
 
+    const actions: { id: ThreatAction; label: string; icon: React.ElementType; desc: string; recommended?: boolean }[] = [
+        { id: 'block', label: 'Block', icon: Ban, desc: 'Terminate the threat immediately', recommended: recommendation === 'block' },
+        { id: 'quarantine', label: 'Quarantine', icon: ShieldAlert, desc: 'Isolate for forensic analysis', recommended: recommendation === 'quarantine' },
+        { id: 'notify', label: 'Notify admin', icon: BellRing, desc: 'Alert the on-call analyst', recommended: recommendation === 'notify' },
+        { id: 'continue', label: 'Ignore & continue', icon: Play, desc: 'Allow execution to proceed' },
+    ]
+
     const modalContent = (
-        <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            background: 'rgba(0, 0, 0, 0.85)',
-            backdropFilter: 'blur(8px)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            animation: 'fadeIn 0.2s ease-out'
-        }}>
-            <div style={{
-                width: '600px',
-                background: theme === 'dark' ? '#0f1423' : '#ffffff',
-                border: `1px solid ${t.danger}`,
-                borderRadius: '24px',
-                boxShadow: `0 0 50px ${t.danger}40`,
-                overflow: 'hidden',
-                animation: 'scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                position: 'relative'
-            }}>
-                {/* Header with Pulse Animation */}
-                <div style={{
-                    padding: '24px',
-                    background: `linear-gradient(135deg, ${t.danger}20, transparent)`,
-                    borderBottom: `1px solid ${t.danger}30`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '20px'
-                }}>
-                    <div style={{
-                        width: '60px',
-                        height: '60px',
-                        borderRadius: '50%',
-                        background: t.danger,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '32px',
-                        boxShadow: `0 0 20px ${t.danger}`,
-                        animation: 'pulse-danger 1.5s infinite'
-                    }}>
-                        🚨
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-fadeIn">
+            <div className="w-full max-w-[560px] panel overflow-hidden animate-scale-in relative">
+                {/* Header */}
+                <div className="px-6 py-5 border-b border-red-400/20 bg-gradient-to-r from-red-400/[0.07] to-transparent flex items-center gap-4">
+                    <div className="relative">
+                        <div className="absolute inset-0 bg-red-400/30 blur-xl rounded-full" />
+                        <div className="relative w-12 h-12 rounded-full bg-red-400/15 border border-red-400/40 flex items-center justify-center">
+                            <Siren className="w-6 h-6 text-red-300" />
+                        </div>
                     </div>
                     <div>
-                        <h2 style={{
-                            margin: 0,
-                            color: t.danger,
-                            fontSize: '24px',
-                            fontWeight: 800,
-                            letterSpacing: '1px',
-                            textTransform: 'uppercase'
-                        }}>
-                            Threat Intervention
+                        <h2 className="text-[18px] font-bold text-red-200 tracking-wide uppercase">
+                            Threat intervention
                         </h2>
-                        <p style={{ margin: '4px 0 0 0', color: t.textMuted }}>
-                            Orchestrator Agent has paused execution
+                        <p className="text-[12px] text-ink-500 mt-0.5">
+                            Orchestrator agent paused execution pending operator decision
                         </p>
                     </div>
                 </div>
 
                 {/* Body */}
-                <div style={{ padding: '32px' }}>
-                    <div style={{ marginBottom: '24px' }}>
-                        <div style={{
-                            fontSize: '12px',
-                            color: t.textMuted,
-                            textTransform: 'uppercase',
-                            letterSpacing: '1px',
-                            marginBottom: '8px'
-                        }}>
-                            Detected Threat
-                        </div>
-                        <div style={{
-                            fontSize: '18px',
-                            color: t.textPrimary,
-                            fontWeight: 600,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '12px'
-                        }}>
-                            <span style={{
-                                padding: '4px 12px',
-                                borderRadius: '6px',
-                                background: `${t.danger}15`,
-                                color: t.danger,
-                                fontSize: '14px'
-                            }}>
+                <div className="p-6">
+                    {/* Detection summary */}
+                    <div className="mb-5">
+                        <p className="eyebrow mb-2">Detected threat</p>
+                        <div className="flex items-center gap-3 flex-wrap">
+                            <span className="px-2.5 py-1 rounded-md bg-red-400/10 border border-red-400/25 text-red-300 text-[11px] font-mono font-bold uppercase tracking-wider">
                                 {threatType}
                             </span>
-                            Risk Score: {riskScore}/100
+                            <span className="text-[13px] text-ink-300 font-mono">
+                                Risk score <span className="kpi-value font-bold text-red-300">{riskScore}</span>/100
+                            </span>
                         </div>
                     </div>
 
-                    <div style={{
-                        padding: '16px',
-                        background: t.bgInput,
-                        borderRadius: '12px',
-                        marginBottom: '24px',
-                        borderLeft: `4px solid ${t.danger}`
-                    }}>
-                        <p style={{ margin: 0, color: t.textSecondary, lineHeight: 1.6 }}>
-                            {threatDetails}
-                        </p>
+                    <div className="px-4 py-3.5 rounded-xl bg-void/60 border border-line-subtle border-l-2 border-l-red-400/60 mb-6">
+                        <p className="text-[13px] text-ink-300 leading-relaxed">{threatDetails}</p>
                     </div>
 
-                    <div style={{ marginBottom: '32px' }}>
-                        <div style={{
-                            marginBottom: '12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            color: t.accent
-                        }}>
-                            <span>🤖 AI Recommendation:</span>
-                            <strong style={{ textTransform: 'uppercase' }}>{recommendation}</strong>
-                        </div>
+                    {/* AI recommendation */}
+                    <div className="flex items-center gap-2 mb-3.5 text-[12px] text-violet font-mono">
+                        <Bot className="w-3.5 h-3.5" />
+                        <span>AI recommendation:</span>
+                        <strong className="uppercase tracking-wider">{recommendation}</strong>
+                    </div>
 
-                        {/* Action Grid */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    {/* Actions */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {actions.map((action) => (
                             <button
-                                onClick={() => onAction('block')}
-                                style={{
-                                    padding: '16px',
-                                    background: t.danger,
-                                    border: 'none',
-                                    borderRadius: '12px',
-                                    color: 'white',
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '8px',
-                                    transition: 'transform 0.2s',
-                                    boxShadow: recommendation === 'block' ? `0 0 15px ${t.danger}60` : 'none',
-                                    transform: recommendation === 'block' ? 'scale(1.02)' : 'none'
-                                }}
+                                key={action.id}
+                                onClick={() => onAction(action.id)}
+                                className={cn(
+                                    'group flex items-center gap-3 px-4 py-3.5 rounded-xl border text-left transition-all duration-200',
+                                    action.id === 'block' && 'bg-red-400/[0.08] border-red-400/30 hover:bg-red-400/[0.14]',
+                                    action.id === 'quarantine' && 'bg-amber-400/[0.06] border-amber-400/25 hover:bg-amber-400/[0.12]',
+                                    action.id === 'notify' && 'bg-violet/[0.06] border-violet/25 hover:bg-violet/[0.12]',
+                                    action.id === 'continue' && 'bg-white/[0.02] border-line hover:bg-white/[0.05] hover:border-line-strong',
+                                    action.recommended && 'ring-1 ring-accent/30'
+                                )}
                             >
-                                🛑 BLOCK
-                                {recommendation === 'block' && ' (Recommended)'}
+                                <action.icon className={cn(
+                                    'w-4.5 h-4.5 w-5 h-5 shrink-0',
+                                    action.id === 'block' && 'text-red-300',
+                                    action.id === 'quarantine' && 'text-amber-300',
+                                    action.id === 'notify' && 'text-violet',
+                                    action.id === 'continue' && 'text-ink-500'
+                                )} />
+                                <div className="min-w-0">
+                                    <div className={cn(
+                                        'text-[13px] font-bold flex items-center gap-1.5',
+                                        action.id === 'block' && 'text-red-200',
+                                        action.id === 'quarantine' && 'text-amber-200',
+                                        action.id === 'notify' && 'text-violet',
+                                        action.id === 'continue' && 'text-ink-300'
+                                    )}>
+                                        {action.label.toUpperCase()}
+                                        {action.recommended && (
+                                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-accent/15 border border-accent/30 text-accent">REC</span>
+                                        )}
+                                    </div>
+                                    <div className="text-[11px] text-ink-500 mt-0.5">{action.desc}</div>
+                                </div>
                             </button>
-
-                            <button
-                                onClick={() => onAction('quarantine')}
-                                style={{
-                                    padding: '16px',
-                                    background: `${t.warning}20`,
-                                    border: `1px solid ${t.warning}`,
-                                    borderRadius: '12px',
-                                    color: t.warning,
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '8px'
-                                }}
-                            >
-                                ☣️ QUARANTINE
-                            </button>
-
-                            <button
-                                onClick={() => onAction('notify')}
-                                style={{
-                                    padding: '16px',
-                                    background: `${t.secondary}20`,
-                                    border: `1px solid ${t.secondary}`,
-                                    borderRadius: '12px',
-                                    color: t.secondary,
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '8px'
-                                }}
-                            >
-                                📢 NOTIFY ADMIN
-                            </button>
-
-                            <button
-                                onClick={() => onAction('continue')}
-                                style={{
-                                    padding: '16px',
-                                    background: 'transparent',
-                                    border: `1px solid ${t.textMuted}`,
-                                    borderRadius: '12px',
-                                    color: t.textMuted,
-                                    fontWeight: 600,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '8px'
-                                }}
-                            >
-                                ▶ IGNORE & CONTINUE
-                            </button>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </div>
-            <style jsx global>{`
-                @keyframes scaleIn {
-                    from { transform: scale(0.95); opacity: 0; }
-                    to { transform: scale(1); opacity: 1; }
-                }
-                @keyframes pulse-danger {
-                    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-                    70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
-                    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-                }
-            `}</style>
         </div>
     )
 

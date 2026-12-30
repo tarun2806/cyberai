@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ..db.session import get_db
 from ..core.scenario_engine import ScenarioEngine
 from ..security.rbac import require_admin
+import asyncio
 import logging
 
 router = APIRouter()
@@ -26,18 +27,22 @@ async def simulate_event(
     from ..db.models import ThreatEvent
     from ..security.tenant_context import TenantAccessError, TenantAuthorizationService
 
-    event = db.query(ThreatEvent).filter(ThreatEvent.id == event_id).first()
-    if not event:
-        raise HTTPException(status_code=404, detail="Event not found")
-    auth_tenant_id = None
-    if event.tenant_id is not None:
-        try:
-            ctx = TenantAuthorizationService.resolve_from_request(
-                request, db, explicit_tenant_id=event.tenant_id
-            )
-            auth_tenant_id = ctx.tenant_id
-        except TenantAccessError as err:
-            raise HTTPException(status_code=err.status_code, detail=err.message)
+    def _load_event_and_tenant():
+        event = db.query(ThreatEvent).filter(ThreatEvent.id == event_id).first()
+        if not event:
+            raise HTTPException(status_code=404, detail="Event not found")
+        auth_tenant_id = None
+        if event.tenant_id is not None:
+            try:
+                ctx = TenantAuthorizationService.resolve_from_request(
+                    request, db, explicit_tenant_id=event.tenant_id
+                )
+                auth_tenant_id = ctx.tenant_id
+            except TenantAccessError as err:
+                raise HTTPException(status_code=err.status_code, detail=err.message)
+        return auth_tenant_id
+
+    auth_tenant_id = await asyncio.to_thread(_load_event_and_tenant)
     scenario_engine = ScenarioEngine(get_inference_engine())
 
     try:

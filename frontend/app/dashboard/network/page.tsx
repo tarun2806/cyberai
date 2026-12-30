@@ -1,8 +1,8 @@
 "use client"
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { useTheme, themes } from '@/contexts/ThemeContext'
+import { useState, useEffect, useCallback } from 'react'
 import { apiGet, apiPost } from '@/lib/api'
-import { Activity, ShieldAlert, Wifi, Play, Square, AlertTriangle } from 'lucide-react'
+import { Activity, ShieldAlert, Wifi, Play, Square, AlertTriangle, FlaskConical, TerminalSquare } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface InterfaceInfo {
     name: string
@@ -92,10 +92,15 @@ interface SimPacket {
 
 export const dynamic = 'force-dynamic'
 
-export default function NetworkPage() {
-    const { theme } = useTheme()
-    const t = themes[theme]
+const fieldClass = "px-3 py-2 rounded-lg border border-line bg-white/[0.03] text-[13px] text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all font-mono"
 
+const captureStateStyle = (state: string) => {
+    if (state === 'RUNNING') return 'text-emerald-300 border-emerald-400/25 bg-emerald-400/[0.07]'
+    if (state === 'PERMISSION_DENIED' || state === 'ERROR') return 'text-red-300 border-red-400/25 bg-red-400/[0.07]'
+    return 'text-ink-400 border-line bg-white/[0.03]'
+}
+
+export default function NetworkPage() {
     const [mode, setMode] = useState<'live' | 'manual' | 'simulation'>('live')
 
     // Live capture state
@@ -121,8 +126,6 @@ export default function NetworkPage() {
     const [manualResult, setManualResult] = useState<Record<string, any> | null>(null)
     const [manualError, setManualError] = useState<string | null>(null)
     const [manualLoading, setManualLoading] = useState(false)
-
-    const endRef = useRef<HTMLDivElement>(null)
 
     const refreshLiveMeta = useCallback(async () => {
         try {
@@ -245,44 +248,43 @@ export default function NetworkPage() {
         }
     }
 
-    const card: React.CSSProperties = {
-        background: t.bgCard,
-        border: `1px solid ${t.border}`,
-        borderRadius: '12px',
-        padding: '18px',
-    }
+    const modes = [
+        { id: 'live' as const, label: 'Live monitoring', icon: Activity },
+        { id: 'manual' as const, label: 'Manual analysis', icon: TerminalSquare },
+        { id: 'simulation' as const, label: 'Simulation', icon: FlaskConical },
+    ]
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div className="space-y-5 pb-8">
+            {/* Header */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
                 <div>
-                    <h1 style={{ fontSize: '24px', fontWeight: 700, color: t.textPrimary, display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <Activity size={24} color={t.primary} />
+                    <p className="eyebrow mb-2">Telemetry · network</p>
+                    <h1 className="text-[26px] font-bold text-white tracking-tight leading-none flex items-center gap-3">
+                        <span className="w-10 h-10 rounded-xl bg-accent/[0.08] border border-accent/20 flex items-center justify-center">
+                            <Activity className="w-5 h-5 text-accent" strokeWidth={1.8} />
+                        </span>
                         Network Monitor
                     </h1>
-                    <p style={{ color: t.textMuted, fontSize: '13px', marginTop: '4px' }}>
-                        Metadata-only live packet capture, flow aggregation, and behavioral anomaly detection.
+                    <p className="text-[13px] text-ink-500 mt-2.5">
+                        Metadata-only packet capture, flow aggregation, and behavioural anomaly detection.
                     </p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px' }}>
-                    {(['live', 'manual', 'simulation'] as const).map(m => (
+                <div className="flex gap-1.5 p-1 rounded-xl border border-line bg-white/[0.02]">
+                    {modes.map(m => (
                         <button
-                            key={m}
-                            onClick={() => setMode(m)}
-                            style={{
-                                padding: '8px 16px',
-                                borderRadius: '8px',
-                                border: `1px solid ${mode === m ? t.primary : t.border}`,
-                                background: mode === m ? `${t.primary}20` : t.bgCard,
-                                color: mode === m ? t.primary : t.textSecondary,
-                                fontWeight: 600,
-                                fontSize: '13px',
-                                cursor: 'pointer',
-                                textTransform: 'capitalize',
-                            }}
+                            key={m.id}
+                            onClick={() => setMode(m.id)}
+                            className={cn(
+                                'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-all',
+                                mode === m.id
+                                    ? 'bg-accent/15 text-accent border border-accent/30'
+                                    : 'text-ink-500 hover:text-ink-200 border border-transparent'
+                            )}
                         >
-                            {m === 'live' ? 'Live Monitoring' : m === 'manual' ? 'Manual Analysis' : 'Simulation (Synthetic)'}
+                            <m.icon className="w-3.5 h-3.5" />
+                            {m.label}
                         </button>
                     ))}
                 </div>
@@ -290,23 +292,16 @@ export default function NetworkPage() {
 
             {mode === 'live' && (
                 <>
-                    {/* Capture Controls & Capability Status */}
-                    <div style={card}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                                <Wifi size={18} color={captureState === 'RUNNING' ? '#10b981' : t.textMuted} />
+                    {/* Capture controls */}
+                    <div className="panel p-5">
+                        <div className="flex flex-wrap gap-3 items-center justify-between">
+                            <div className="flex flex-wrap gap-2.5 items-center">
+                                <Wifi size={17} className={captureState === 'RUNNING' ? 'text-emerald-400' : 'text-ink-500'} />
                                 <select
                                     value={selectedIface}
                                     onChange={e => setSelectedIface(e.target.value)}
                                     disabled={captureState === 'RUNNING'}
-                                    style={{
-                                        padding: '8px 12px',
-                                        borderRadius: '8px',
-                                        border: `1px solid ${t.border}`,
-                                        background: t.bgInput,
-                                        color: t.textPrimary,
-                                        fontSize: '13px',
-                                    }}
+                                    className={cn(fieldClass, 'max-w-[260px]')}
                                 >
                                     {interfaces.length === 0 && <option value="">No interfaces found</option>}
                                     {interfaces.map(i => (
@@ -320,170 +315,173 @@ export default function NetworkPage() {
                                     value={bpfFilter}
                                     onChange={e => setBpfFilter(e.target.value)}
                                     disabled={captureState === 'RUNNING'}
-                                    placeholder="Optional BPF filter (e.g. tcp or udp)"
-                                    style={{
-                                        padding: '8px 12px',
-                                        borderRadius: '8px',
-                                        border: `1px solid ${t.border}`,
-                                        background: t.bgInput,
-                                        color: t.textPrimary,
-                                        fontSize: '13px',
-                                        width: '240px',
-                                    }}
+                                    placeholder="Optional BPF filter (tcp, udp…)"
+                                    className={cn(fieldClass, 'w-[220px]')}
                                 />
                                 {captureState === 'RUNNING' ? (
                                     <button
                                         onClick={handleStopCapture}
                                         disabled={busy}
-                                        style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#ef4444', color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-400/15 border border-red-400/30 text-red-300 font-semibold text-[12px] hover:bg-red-400/25 transition-colors disabled:opacity-50"
                                     >
-                                        <Square size={14} /> Stop Capture
+                                        <Square size={13} /> Stop capture
                                     </button>
                                 ) : (
                                     <button
                                         onClick={handleStartCapture}
                                         disabled={busy || !selectedIface}
-                                        style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: t.primary, color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-void font-bold text-[12px] hover:bg-accent-strong transition-all disabled:opacity-50 shadow-[0_0_16px_rgba(34,211,238,0.15)]"
                                     >
-                                        <Play size={14} /> Start Capture
+                                        <Play size={13} /> Start capture
                                     </button>
                                 )}
                             </div>
 
-                            <span style={{
-                                padding: '5px 12px',
-                                borderRadius: '999px',
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                letterSpacing: '0.05em',
-                                background: captureState === 'RUNNING' ? '#10b98120' : captureState === 'PERMISSION_DENIED' || captureState === 'ERROR' ? '#ef444420' : `${t.border}80`,
-                                color: captureState === 'RUNNING' ? '#10b981' : captureState === 'PERMISSION_DENIED' || captureState === 'ERROR' ? '#ef4444' : t.textSecondary,
-                            }}>
+                            <span className={cn('px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider', captureStateStyle(captureState))}>
                                 {captureState}
                             </span>
                         </div>
 
                         {(captureError || (capabilities && !capabilities.can_capture && capabilities.permission_hint)) && (
-                            <div style={{ marginTop: '12px', padding: '10px 14px', borderRadius: '8px', background: '#f59e0b15', border: '1px solid #f59e0b40', color: '#fbbf24', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <AlertTriangle size={16} />
+                            <div className="mt-3.5 px-3.5 py-2.5 rounded-lg bg-amber-400/[0.06] border border-amber-400/25 text-amber-300 text-[12px] flex items-center gap-2">
+                                <AlertTriangle size={15} className="shrink-0" />
                                 <span>{captureError || capabilities?.permission_hint}</span>
                             </div>
                         )}
                     </div>
 
-                    {/* Live Metrics (truthful: Detected/Flagged, never fake Blocked) */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+                    {/* Metrics */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
                         {[
-                            { label: 'Captured Packets', value: liveStats?.captured_packets ?? 0 },
-                            { label: 'Observed Flows', value: liveStats?.observed_flows ?? 0 },
-                            { label: 'Normal Flows', value: liveStats?.normal_flows ?? 0 },
-                            { label: 'Flagged Anomalies', value: liveStats?.anomalies_detected ?? 0 },
-                            { label: 'Capture Drops', value: liveStats?.capture_drops ?? 0 },
-                            { label: 'Bytes Observed', value: (liveStats?.bytes_observed ?? 0).toLocaleString() },
-                            { label: 'Packets / Sec', value: (liveStats?.packets_per_second ?? 0).toFixed(2) },
-                            { label: 'Active Duration', value: `${(liveStats?.active_duration_s ?? 0).toFixed(1)}s` },
+                            { label: 'Captured packets', value: liveStats?.captured_packets ?? 0, mono: true },
+                            { label: 'Observed flows', value: liveStats?.observed_flows ?? 0, mono: true },
+                            { label: 'Normal flows', value: liveStats?.normal_flows ?? 0, mono: true },
+                            { label: 'Flagged anomalies', value: liveStats?.anomalies_detected ?? 0, mono: true, alert: true },
+                            { label: 'Capture drops', value: liveStats?.capture_drops ?? 0, mono: true },
+                            { label: 'Bytes observed', value: (liveStats?.bytes_observed ?? 0).toLocaleString(), mono: true },
+                            { label: 'Packets / sec', value: (liveStats?.packets_per_second ?? 0).toFixed(2), mono: true },
+                            { label: 'Active duration', value: `${(liveStats?.active_duration_s ?? 0).toFixed(1)}s`, mono: true },
                         ].map(item => (
-                            <div key={item.label} style={card}>
-                                <div style={{ fontSize: '11px', color: t.textMuted, textTransform: 'uppercase' }}>{item.label}</div>
-                                <div style={{ fontSize: '22px', fontWeight: 700, color: t.textPrimary, marginTop: '6px' }}>{item.value}</div>
+                            <div key={item.label} className="panel px-4 py-3.5">
+                                <div className="eyebrow mb-1.5 truncate">{item.label}</div>
+                                <div className={cn('kpi-value text-[20px] font-bold leading-none', item.alert ? 'text-red-300' : 'text-ink-100')}>
+                                    {item.value}
+                                </div>
                             </div>
                         ))}
                     </div>
 
-                    {/* Behavioral Anomalies */}
+                    {/* Anomalies */}
                     {liveAnomalies.length > 0 && (
-                        <div style={card}>
-                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <ShieldAlert size={16} /> Flagged Behavioral Anomalies
+                        <div className="panel p-5">
+                            <h3 className="text-[14px] font-semibold text-red-300 mb-3 flex items-center gap-2">
+                                <ShieldAlert size={16} /> Flagged behavioural anomalies
                             </h3>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <div className="space-y-2">
                                 {liveAnomalies.map(a => (
-                                    <div key={a.event_id} style={{ padding: '10px 12px', borderRadius: '8px', background: '#ef444410', border: '1px solid #ef444430', fontSize: '12px', color: t.textPrimary }}>
-                                        <strong>[{a.severity}] {a.rule}</strong> — {a.explanation}
+                                    <div key={a.event_id} className="px-3.5 py-2.5 rounded-lg bg-red-400/[0.05] border border-red-400/20 text-[12px] text-ink-200">
+                                        <span className="font-mono font-bold text-red-300">[{a.severity}] {a.rule}</span>
+                                        <span className="text-ink-400"> — {a.explanation}</span>
                                     </div>
                                 ))}
                             </div>
                         </div>
                     )}
 
-                    {/* Real Flows & Packet Metadata */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                        <div style={{ ...card, overflowX: 'auto' }}>
-                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: t.textPrimary, marginBottom: '10px' }}>Observed Flows ({liveFlows.length})</h3>
-                            <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse', color: t.textSecondary }}>
-                                <thead>
-                                    <tr style={{ textAlign: 'left', borderBottom: `1px solid ${t.border}` }}>
-                                        <th style={{ padding: '6px' }}>Flow</th>
-                                        <th style={{ padding: '6px' }}>Proto</th>
-                                        <th style={{ padding: '6px' }}>Pkts (F/B)</th>
-                                        <th style={{ padding: '6px' }}>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {liveFlows.length === 0 ? (
-                                        <tr><td colSpan={4} style={{ padding: '14px', color: t.textMuted }}>No flows captured yet.</td></tr>
-                                    ) : liveFlows.map(f => (
-                                        <tr key={f.flow_id} style={{ borderBottom: `1px solid ${t.border}40` }}>
-                                            <td style={{ padding: '6px', fontFamily: 'monospace' }}>{f.src_ip}:{f.src_port ?? '-'} → {f.dst_ip}:{f.dst_port ?? '-'}</td>
-                                            <td style={{ padding: '6px' }}>{f.protocol}</td>
-                                            <td style={{ padding: '6px' }}>{f.fwd_packets}/{f.bwd_packets}</td>
-                                            <td style={{ padding: '6px', color: f.detection_status === 'anomaly' ? '#ef4444' : '#10b981' }}>{f.detection_status}</td>
+                    {/* Flows + packets */}
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                        <div className="panel overflow-hidden">
+                            <div className="px-5 py-3.5 border-b border-line-subtle flex items-center justify-between">
+                                <h3 className="text-[14px] font-semibold text-white">Observed flows</h3>
+                                <span className="kpi-value text-[11px] font-bold text-accent">{liveFlows.length}</span>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-[12px] border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-line-subtle">
+                                            {['Flow', 'Proto', 'Pkts F/B', 'Status'].map(h => (
+                                                <th key={h} className="px-4 py-2.5 eyebrow text-left whitespace-nowrap">{h}</th>
+                                            ))}
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        {liveFlows.length === 0 ? (
+                                            <tr><td colSpan={4} className="px-4 py-6 text-center text-ink-600 font-mono text-[12px]">No flows captured yet.</td></tr>
+                                        ) : liveFlows.map(f => (
+                                            <tr key={f.flow_id} className="border-b border-line-subtle/50 last:border-0 hover:bg-white/[0.02]">
+                                                <td className="px-4 py-2.5 font-mono text-ink-300 whitespace-nowrap">{f.src_ip}:{f.src_port ?? '-'} → {f.dst_ip}:{f.dst_port ?? '-'}</td>
+                                                <td className="px-4 py-2.5 text-ink-400">{f.protocol}</td>
+                                                <td className="px-4 py-2.5 kpi-value text-ink-300">{f.fwd_packets}/{f.bwd_packets}</td>
+                                                <td className={cn('px-4 py-2.5 font-mono font-semibold', f.detection_status === 'anomaly' ? 'text-red-300' : 'text-emerald-300')}>{f.detection_status}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
 
-                        <div style={{ ...card, overflowX: 'auto' }}>
-                            <h3 style={{ fontSize: '15px', fontWeight: 700, color: t.textPrimary, marginBottom: '10px' }}>Recent Packet Metadata ({livePackets.length})</h3>
-                            <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse', color: t.textSecondary }}>
-                                <thead>
-                                    <tr style={{ textAlign: 'left', borderBottom: `1px solid ${t.border}` }}>
-                                        <th style={{ padding: '6px' }}>Source</th>
-                                        <th style={{ padding: '6px' }}>Dest</th>
-                                        <th style={{ padding: '6px' }}>Proto</th>
-                                        <th style={{ padding: '6px' }}>Len</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {livePackets.length === 0 ? (
-                                        <tr><td colSpan={4} style={{ padding: '14px', color: t.textMuted }}>No packets captured yet.</td></tr>
-                                    ) : livePackets.map(p => (
-                                        <tr key={p.event_id} style={{ borderBottom: `1px solid ${t.border}40` }}>
-                                            <td style={{ padding: '6px', fontFamily: 'monospace' }}>{p.src_ip}:{p.src_port ?? '-'}</td>
-                                            <td style={{ padding: '6px', fontFamily: 'monospace' }}>{p.dst_ip}:{p.dst_port ?? '-'}</td>
-                                            <td style={{ padding: '6px' }}>{p.protocol} {p.tcp_flags}</td>
-                                            <td style={{ padding: '6px' }}>{p.length}B</td>
+                        <div className="panel overflow-hidden">
+                            <div className="px-5 py-3.5 border-b border-line-subtle flex items-center justify-between">
+                                <h3 className="text-[14px] font-semibold text-white">Recent packet metadata</h3>
+                                <span className="kpi-value text-[11px] font-bold text-accent">{livePackets.length}</span>
+                            </div>
+                            <div className="overflow-x-auto max-h-[420px] overflow-y-auto scrollbar-thin">
+                                <table className="w-full text-[12px] border-collapse">
+                                    <thead className="sticky top-0 bg-panel">
+                                        <tr className="border-b border-line-subtle">
+                                            {['Source', 'Destination', 'Proto', 'Len'].map(h => (
+                                                <th key={h} className="px-4 py-2.5 eyebrow text-left whitespace-nowrap">{h}</th>
+                                            ))}
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                            <div ref={endRef} />
+                                    </thead>
+                                    <tbody>
+                                        {livePackets.length === 0 ? (
+                                            <tr><td colSpan={4} className="px-4 py-6 text-center text-ink-600 font-mono text-[12px]">No packets captured yet.</td></tr>
+                                        ) : livePackets.map(p => (
+                                            <tr key={p.event_id} className="border-b border-line-subtle/50 last:border-0 hover:bg-white/[0.02]">
+                                                <td className="px-4 py-2 font-mono text-ink-300 whitespace-nowrap">{p.src_ip}:{p.src_port ?? '-'}</td>
+                                                <td className="px-4 py-2 font-mono text-ink-300 whitespace-nowrap">{p.dst_ip}:{p.dst_port ?? '-'}</td>
+                                                <td className="px-4 py-2 text-ink-400">{p.protocol} {p.tcp_flags}</td>
+                                                <td className="px-4 py-2 kpi-value text-ink-300">{p.length}B</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </>
             )}
 
             {mode === 'simulation' && (
-                <div style={card}>
-                    <div style={{ marginBottom: '12px', padding: '10px 14px', borderRadius: '8px', background: '#6366f115', border: '1px solid #6366f140', color: '#818cf8', fontSize: '12px' }}>
-                        <strong>Synthetic Testing Mode:</strong> Simulated traffic is isolated and never affects Live Monitoring counters or incidents.
+                <div className="panel p-5">
+                    <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-violet/[0.06] border border-violet/25 text-violet text-[12px] flex items-center gap-2">
+                        <FlaskConical size={15} className="shrink-0" />
+                        <span><strong>Synthetic testing mode:</strong> simulated traffic is isolated and never affects live counters or incidents.</span>
                     </div>
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '14px' }}>
+                    <div className="flex gap-3 items-center mb-4 flex-wrap">
                         <button
                             onClick={() => setIsSimulating(s => !s)}
-                            style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: isSimulating ? '#ef4444' : t.primary, color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+                            className={cn(
+                                'px-4 py-2 rounded-lg font-semibold text-[12px] transition-all',
+                                isSimulating
+                                    ? 'bg-red-400/15 border border-red-400/30 text-red-300 hover:bg-red-400/25'
+                                    : 'bg-accent text-void hover:bg-accent-strong shadow-[0_0_16px_rgba(34,211,238,0.15)]'
+                            )}
                         >
-                            {isSimulating ? 'Stop Simulation' : 'Start Simulation'}
+                            {isSimulating ? 'Stop simulation' : 'Start simulation'}
                         </button>
-                        <span style={{ fontSize: '13px', color: t.textSecondary }}>
-                            Total: {simStats.total} | Normal: {simStats.normal} | Flagged: {simStats.anomalies}
+                        <span className="text-[12px] font-mono text-ink-400">
+                            Total <span className="kpi-value text-ink-100 font-bold">{simStats.total}</span>
+                            {' · '}Normal <span className="kpi-value text-emerald-300 font-bold">{simStats.normal}</span>
+                            {' · '}Flagged <span className="kpi-value text-red-300 font-bold">{simStats.anomalies}</span>
                         </span>
                     </div>
-                    <div style={{ maxHeight: '300px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '12px', color: t.textSecondary }}>
+                    <div className="max-h-[320px] overflow-y-auto scrollbar-thin rounded-lg bg-void/60 border border-line-subtle p-3 font-mono text-[11px] text-ink-400">
+                        {simPackets.length === 0 && <div className="text-ink-700 py-4 text-center">No synthetic traffic yet.</div>}
                         {simPackets.map(p => (
-                            <div key={p.id} style={{ padding: '4px 0', borderBottom: `1px solid ${t.border}30` }}>
-                                [{p.timestamp}] {p.source} → {p.destination} ({p.protocol}, {p.size}B) — {p.status}
+                            <div key={p.id} className={cn('py-1.5 border-b border-line-subtle/40 last:border-0', p.status === 'anomaly' ? 'text-red-300' : 'text-ink-400')}>
+                                [{p.timestamp}] {p.source} → {p.destination} ({p.protocol}, {p.size}B) — <span className="font-semibold">{p.status}</span>
                             </div>
                         ))}
                     </div>
@@ -491,25 +489,26 @@ export default function NetworkPage() {
             )}
 
             {mode === 'manual' && (
-                <div style={card}>
-                    <h3 style={{ fontSize: '16px', fontWeight: 700, color: t.textPrimary, marginBottom: '10px' }}>Manual Flow Analysis (78-Feature CICIDS Contract)</h3>
+                <div className="panel p-5">
+                    <h3 className="text-[15px] font-semibold text-white mb-1">Manual flow analysis</h3>
+                    <p className="text-[12px] text-ink-500 mb-4 font-mono">78-feature CICIDS contract</p>
                     <textarea
                         value={manualInput}
                         onChange={e => setManualInput(e.target.value)}
                         rows={8}
                         placeholder='{"source_ip": "10.0.0.1", ...all 78 required CICIDS features...}'
-                        style={{ width: '100%', padding: '12px', borderRadius: '8px', border: `1px solid ${t.border}`, background: t.bgInput, color: t.textPrimary, fontFamily: 'monospace', fontSize: '12px' }}
+                        className={cn(fieldClass, 'w-full leading-relaxed resize-y')}
                     />
                     <button
                         onClick={handleManualAnalysis}
                         disabled={manualLoading}
-                        style={{ marginTop: '12px', padding: '10px 20px', borderRadius: '8px', border: 'none', background: t.primary, color: 'white', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+                        className="mt-3 px-5 py-2.5 rounded-lg bg-accent text-void font-bold text-[12px] hover:bg-accent-strong transition-all disabled:opacity-50 shadow-[0_0_16px_rgba(34,211,238,0.15)]"
                     >
-                        {manualLoading ? 'Analyzing...' : 'Analyze Flow'}
+                        {manualLoading ? 'Analysing…' : 'Analyse flow'}
                     </button>
-                    {manualError && <div style={{ marginTop: '10px', color: '#ef4444', fontSize: '13px' }}>{manualError}</div>}
+                    {manualError && <div className="mt-3 text-[12px] text-red-300">{manualError}</div>}
                     {manualResult && (
-                        <pre style={{ marginTop: '12px', padding: '12px', borderRadius: '8px', background: t.bgInput, color: t.textPrimary, fontSize: '12px', overflowX: 'auto' }}>
+                        <pre className="mt-4 p-4 rounded-lg bg-void/70 border border-line-subtle text-[11px] font-mono text-ink-300 overflow-x-auto leading-relaxed">
                             {JSON.stringify(manualResult, null, 2)}
                         </pre>
                     )}

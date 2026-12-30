@@ -1,9 +1,10 @@
 "use client"
 import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useTheme, themes } from '@/contexts/ThemeContext'
 import { apiPost } from '@/lib/api'
 import { useToast } from '@/contexts/ToastContext'
+import { Bot, User, SendHorizonal, Loader2, MessageSquare } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface Message {
     id: string
@@ -14,16 +15,21 @@ interface Message {
 
 export const dynamic = 'force-dynamic'
 
+const quickQuestions = [
+    'What is a DDoS attack?',
+    'How do I detect phishing emails?',
+    'Explain zero-day vulnerabilities',
+    'What is network anomaly detection?'
+]
+
 export default function ChatbotPage() {
-    const { theme } = useTheme()
-    const t = themes[theme]
     const { error: showError } = useToast()
-    
+
     const [messages, setMessages] = useState<Message[]>([
         {
             id: '1',
             role: 'assistant',
-            content: 'Hello! I\'m your CyberAI Security Assistant. I can help you with static threat analysis, security documentation, and provide insights based on our expert rules and models. How can I assist you today?',
+            content: "CyberAI assistant online. I provide static threat analysis, security documentation, and expert-rule-based insights. How can I help?",
             timestamp: new Date()
         }
     ])
@@ -31,12 +37,8 @@ export default function ChatbotPage() {
     const [loading, setLoading] = useState(false)
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }
-
     useEffect(() => {
-        scrollToBottom()
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }, [messages])
 
     const handleSend = async () => {
@@ -74,7 +76,7 @@ export default function ChatbotPage() {
             const errorMessage: Message = {
                 id: (Date.now() + 1).toString(),
                 role: 'assistant',
-                content: 'I apologize, but I encountered an error. Please try again or rephrase your question.',
+                content: 'I encountered an error. Please try again or rephrase your question.',
                 timestamp: new Date()
             }
             setMessages(prev => [...prev, errorMessage])
@@ -83,281 +85,124 @@ export default function ChatbotPage() {
         }
     }
 
-    const quickQuestions = [
-        'What is a DDoS attack?',
-        'How do I detect phishing emails?',
-        'Explain zero-day vulnerabilities',
-        'What is network anomaly detection?'
-    ]
-
     return (
-        <div style={{ height: 'calc(100vh - 120px)', display: 'flex', flexDirection: 'column' }}>
+        <div className="flex flex-col" style={{ height: 'calc(100vh - 120px)', minHeight: '480px' }}>
             {/* Header */}
-            <div style={{ marginBottom: '24px' }}>
-                <h1 style={{
-                    fontSize: '32px',
-                    fontWeight: 800,
-                    margin: 0,
-                    backgroundImage: `linear-gradient(135deg, ${t.textPrimary}, ${t.primary})`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px'
-                }}>
-                    🛡️ Security Assistant
+            <div className="mb-5">
+                <p className="eyebrow mb-2">Intelligence · assistant</p>
+                <h1 className="text-[26px] font-bold text-white tracking-tight leading-none flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-accent/[0.08] border border-accent/20 flex items-center justify-center">
+                        <MessageSquare className="w-5 h-5 text-accent" strokeWidth={1.8} />
+                    </span>
+                    Security Assistant
                 </h1>
-                <p style={{ color: t.textMuted, marginTop: '8px', fontSize: '15px' }}>
-                    Static intelligence assistance for cybersecurity queries and threat analysis
+                <p className="text-[13px] text-ink-500 mt-2.5">
+                    Static intelligence assistance for cybersecurity queries and threat analysis.
                 </p>
             </div>
 
-            {/* Chat Container */}
-            <div style={{
-                flex: 1,
-                display: 'flex',
-                background: t.bgCard,
-                borderRadius: '24px',
-                border: `1px solid ${t.border}`,
-                overflow: 'hidden',
-                position: 'relative'
-            }}>
-                {/* Background Decoration */}
-                <div style={{
-                    position: 'absolute',
-                    top: '-10%',
-                    right: '-5%',
-                    width: '300px',
-                    height: '300px',
-                    background: `radial-gradient(circle, ${t.primary}10 0%, transparent 70%)`,
-                    filter: 'blur(40px)',
-                    zIndex: 0
-                }} />
+            {/* Chat container */}
+            <div className="panel flex-1 flex flex-col overflow-hidden relative">
+                <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-accent/[0.05] blur-[90px] pointer-events-none" />
 
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
-                    {/* Messages Area */}
-                    <div style={{
-                        flex: 1,
-                        overflowY: 'auto',
-                        padding: '32px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '24px'
-                    }} className="scrollbar-hide">
-                        <AnimatePresence>
-                            {messages.map((message) => (
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto scrollbar-thin p-5 md:p-6 flex flex-col gap-5 relative z-10">
+                    <AnimatePresence>
+                        {messages.map((message) => {
+                            const isUser = message.role === 'user'
+                            return (
                                 <motion.div
                                     key={message.id}
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    style={{
-                                        display: 'flex',
-                                        gap: '16px',
-                                        justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start'
-                                    }}
+                                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                                    className={cn('flex gap-3', isUser ? 'justify-end' : 'justify-start')}
                                 >
-                                    {message.role === 'assistant' && (
-                                        <div style={{
-                                            width: '40px',
-                                            height: '40px',
-                                            borderRadius: '12px',
-                                            background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            fontSize: '20px',
-                                            flexShrink: 0,
-                                            boxShadow: theme === 'dark' ? `0 4px 12px ${t.primary}40` : 'none'
-                                        }}>
-                                            🤖
+                                    {!isUser && (
+                                        <div className="w-9 h-9 rounded-xl bg-accent/10 border border-accent/25 flex items-center justify-center shrink-0">
+                                            <Bot className="w-4 h-4 text-accent" />
                                         </div>
                                     )}
-                                    <div style={{
-                                        maxWidth: '70%',
-                                        padding: '16px 20px',
-                                        borderRadius: '20px',
-                                        background: message.role === 'user'
-                                            ? `linear-gradient(135deg, ${t.primary}, ${t.secondary})`
-                                            : t.bgInput,
-                                        border: message.role === 'assistant' ? `1px solid ${t.border}` : 'none',
-                                        color: message.role === 'user' ? 'white' : t.textPrimary,
-                                        boxShadow: message.role === 'user' && theme === 'dark' ? `0 4px 15px ${t.primary}30` : 'none',
-                                        position: 'relative'
-                                    }}>
-                                        <p style={{
-                                            fontSize: '15px',
-                                            lineHeight: 1.6,
-                                            margin: 0,
-                                            whiteSpace: 'pre-wrap'
-                                        }}>{message.content}</p>
-                                        <div style={{
-                                            fontSize: '10px',
-                                            marginTop: '8px',
-                                            opacity: 0.6,
-                                            textAlign: message.role === 'user' ? 'right' : 'left'
-                                        }}>
-                                            {message.timestamp.toLocaleTimeString()}
+                                    <div className={cn(
+                                        'max-w-[75%] px-4 py-3 rounded-2xl border',
+                                        isUser
+                                            ? 'bg-accent/[0.08] border-accent/20 rounded-tr-md'
+                                            : 'bg-white/[0.03] border-line rounded-tl-md'
+                                    )}>
+                                        <p className="text-[13px] text-ink-100 leading-relaxed whitespace-pre-wrap">{message.content}</p>
+                                        <div className={cn('mt-1.5 text-[10px] font-mono text-ink-600', isUser && 'text-right')}>
+                                            {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </div>
                                     </div>
-                                    {message.role === 'user' && (
-                                        <div style={{
-                                            width: '40px',
-                                            height: '40px',
-                                            borderRadius: '12px',
-                                            background: t.bgInput,
-                                            border: `1px solid ${t.border}`,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            fontSize: '20px',
-                                            flexShrink: 0
-                                        }}>
-                                            👤
+                                    {isUser && (
+                                        <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-line flex items-center justify-center shrink-0">
+                                            <User className="w-4 h-4 text-ink-400" />
                                         </div>
                                     )}
                                 </motion.div>
-                            ))}
-                        </AnimatePresence>
-                        {loading && (
-                            <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-start' }}>
-                                <div style={{
-                                    width: '40px',
-                                    height: '40px',
-                                    borderRadius: '12px',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '20px',
-                                    animation: 'pulse 1.5s infinite'
-                                }}>
-                                    🤖
-                                </div>
-                                <div style={{
-                                    padding: '16px 20px',
-                                    borderRadius: '20px',
-                                    background: t.bgInput,
-                                    border: `1px solid ${t.border}`,
-                                    display: 'flex',
-                                    gap: '4px'
-                                }}>
-                                    <div className="dot" style={{ width: '8px', height: '8px', background: t.primary, borderRadius: '50%', animation: 'bounce 1s infinite' }} />
-                                    <div className="dot" style={{ width: '8px', height: '8px', background: t.primary, borderRadius: '50%', animation: 'bounce 1s infinite 0.2s' }} />
-                                    <div className="dot" style={{ width: '8px', height: '8px', background: t.primary, borderRadius: '50%', animation: 'bounce 1s infinite 0.4s' }} />
-                                </div>
-                            </div>
-                        )}
-                        <div ref={messagesEndRef} />
-                    </div>
+                            )
+                        })}
+                    </AnimatePresence>
 
-                    {/* Quick Questions */}
-                    {messages.length === 1 && (
-                        <div style={{ padding: '0 32px 24px 32px' }}>
-                            <p style={{ fontSize: '12px', color: t.textMuted, marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                                Suggested Queries
-                            </p>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                                {quickQuestions.map((q, i) => (
-                                    <button
+                    {loading && (
+                        <div className="flex gap-3 justify-start">
+                            <div className="w-9 h-9 rounded-xl bg-accent/10 border border-accent/25 flex items-center justify-center shrink-0">
+                                <Bot className="w-4 h-4 text-accent" />
+                            </div>
+                            <div className="px-4 py-3.5 rounded-2xl rounded-tl-md bg-white/[0.03] border border-line flex gap-1.5 items-center">
+                                {[0, 1, 2].map(i => (
+                                    <div
                                         key={i}
-                                        onClick={() => setInput(q)}
-                                        style={{
-                                            padding: '10px 18px',
-                                            background: t.bgInput,
-                                            border: `1px solid ${t.border}`,
-                                            borderRadius: '12px',
-                                            color: t.textSecondary,
-                                            fontSize: '13px',
-                                            fontWeight: 500,
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s'
-                                        }}
-                                        onMouseEnter={(e) => {
-                                            e.currentTarget.style.borderColor = t.primary
-                                            e.currentTarget.style.color = t.primary
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            e.currentTarget.style.borderColor = t.border
-                                            e.currentTarget.style.color = t.textSecondary
-                                        }}
-                                    >
-                                        {q}
-                                    </button>
+                                        className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce"
+                                        style={{ animationDelay: `${i * 0.15}s` }}
+                                    />
                                 ))}
                             </div>
                         </div>
                     )}
+                    <div ref={messagesEndRef} />
+                </div>
 
-                    {/* Input Area */}
-                    <div style={{
-                        padding: '24px 32px',
-                        borderTop: `1px solid ${t.border}`,
-                        background: `${t.bgCard}50`,
-                        backdropFilter: 'blur(5px)'
-                    }}>
-                        <div style={{ display: 'flex', gap: '16px' }}>
-                            <input
-                                type="text"
-                                value={input}
-                                onChange={(e) => setInput(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                                placeholder="Type your security query here..."
-                                style={{
-                                    flex: 1,
-                                    background: t.bgInput,
-                                    border: `2px solid ${t.border}`,
-                                    borderRadius: '16px',
-                                    padding: '16px 24px',
-                                    color: t.textPrimary,
-                                    fontSize: '15px',
-                                    outline: 'none',
-                                    transition: 'all 0.2s'
-                                }}
-                                onFocus={(e) => e.currentTarget.style.borderColor = t.primary}
-                                onBlur={(e) => e.currentTarget.style.borderColor = t.border}
-                            />
-                            <button
-                                onClick={handleSend}
-                                disabled={!input.trim() || loading}
-                                style={{
-                                    padding: '0 32px',
-                                    background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '16px',
-                                    fontSize: '16px',
-                                    fontWeight: 700,
-                                    cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',
-                                    opacity: loading || !input.trim() ? 0.6 : 1,
-                                    transition: 'all 0.3s',
-                                    boxShadow: theme === 'dark' ? `0 8px 24px ${t.primary}40` : 'none'
-                                }}
-                            >
-                                {loading ? '...' : 'SEND →'}
-                            </button>
+                {/* Quick questions */}
+                {messages.length === 1 && (
+                    <div className="px-5 md:px-6 pb-4 relative z-10">
+                        <p className="eyebrow mb-2.5">Suggested queries</p>
+                        <div className="flex flex-wrap gap-2">
+                            {quickQuestions.map((q, i) => (
+                                <button
+                                    key={i}
+                                    onClick={() => setInput(q)}
+                                    className="px-3.5 py-2 rounded-lg bg-white/[0.03] border border-line text-[12px] font-medium text-ink-400 hover:border-accent/40 hover:text-accent hover:bg-accent/[0.05] transition-all"
+                                >
+                                    {q}
+                                </button>
+                            ))}
                         </div>
+                    </div>
+                )}
+
+                {/* Input */}
+                <div className="p-4 border-t border-line-subtle bg-void/50 relative z-10">
+                    <div className="flex gap-2.5">
+                        <input
+                            type="text"
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                            placeholder="Type your security query…"
+                            className="flex-1 bg-void/70 border border-line rounded-xl px-4 py-3 text-[13px] text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all"
+                        />
+                        <button
+                            onClick={handleSend}
+                            disabled={!input.trim() || loading}
+                            aria-label="Send message"
+                            className="px-4 rounded-xl bg-accent text-void font-bold hover:bg-accent-strong transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_0_16px_rgba(34,211,238,0.15)] flex items-center gap-2 text-[13px]"
+                        >
+                            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span className="hidden sm:inline">Send</span><SendHorizonal className="w-4 h-4" /></>}
+                        </button>
                     </div>
                 </div>
             </div>
-
-            <style jsx global>{`
-                @keyframes bounce {
-                    0%, 100% { transform: translateY(0); }
-                    50% { transform: translateY(-5px); }
-                }
-                @keyframes pulse {
-                    0%, 100% { opacity: 1; transform: scale(1); }
-                    50% { opacity: 0.7; transform: scale(0.95); }
-                }
-                .scrollbar-hide::-webkit-scrollbar {
-                    display: none;
-                }
-                .scrollbar-hide {
-                    -ms-overflow-style: none;
-                    scrollbar-width: none;
-                }
-            `}</style>
         </div>
     )
 }

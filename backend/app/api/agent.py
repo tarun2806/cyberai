@@ -14,7 +14,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 @router.get("/status", dependencies=[Depends(require_viewer)])
-async def get_status(request: Request, db: Session = Depends(get_db)):
+def get_status(request: Request, db: Session = Depends(get_db)):
     """Returns real-time status metrics for the SOC dashboard, tenant-scoped when a tenant context is supplied."""
     from ..security.tenant_context import TenantAccessError, resolve_scoped_tenant
     try:

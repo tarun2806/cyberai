@@ -24,10 +24,6 @@ import {
     setDoc,
     getDoc,
     updateDoc,
-    collection,
-    getDocs,
-    query,
-    orderBy,
     serverTimestamp
 } from 'firebase/firestore'
 
@@ -253,53 +249,9 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     }
 }
 
-// Get all users (admin only)
-export async function getAllUsers(): Promise<UserProfile[]> {
-    try {
-        const usersRef = collection(db, 'users')
-        const q = query(usersRef, orderBy('createdAt', 'desc'))
-        const snapshot = await getDocs(q)
-
-        return snapshot.docs.map(doc => {
-            const data = doc.data()
-            return {
-                uid: data.uid,
-                email: data.email,
-                displayName: data.displayName,
-                role: data.role,
-                emailVerified: data.emailVerified,
-                createdAt: data.createdAt?.toDate() || new Date(),
-                lastLogin: data.lastLogin?.toDate(),
-                status: data.status || 'active'
-            }
-        })
-    } catch (error) {
-        console.error('Error getting users:', error)
-        return []
-    }
-}
-
-// Update user role (admin only)
-export async function updateUserRole(uid: string, role: 'admin' | 'user'): Promise<boolean> {
-    try {
-        await updateDoc(doc(db, 'users', uid), { role })
-        return true
-    } catch (error) {
-        console.error('Error updating user role:', error)
-        return false
-    }
-}
-
-// Update user status (admin only)
-export async function updateUserStatus(uid: string, status: 'active' | 'inactive'): Promise<boolean> {
-    try {
-        await updateDoc(doc(db, 'users', uid), { status })
-        return true
-    } catch (error) {
-        console.error('Error updating user status:', error)
-        return false
-    }
-}
+// NOTE: There is intentionally no client-side user enumeration or role/status
+// mutation here. Firestore rules deny collection listing and privileged-field
+// writes; admin role assignment is a Firebase-console / backend-RBAC operation.
 
 // Send password reset email
 export async function resetPassword(email: string): Promise<{ success: boolean; error: string | null }> {

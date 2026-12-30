@@ -1,21 +1,21 @@
 "use client"
 import { useState, useEffect } from 'react'
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import { 
-    ShieldAlert, 
-    Activity, 
-    Users, 
-    ArrowUpRight,
-    Search,
+import {
+    ShieldAlert,
     Lock,
-    LucideIcon
+    Search,
+    Users,
+    ArrowUpRight,
+    ArrowDownRight,
+    Radio,
+    type LucideIcon
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { ForensicBadge } from '@/components/ForensicBadge'
 import { api } from '@/lib/api'
 import { useSocket } from '@/contexts/SocketContext'
-
-// Unused colors object removed
+import { cn } from '@/lib/utils'
 
 interface DashboardStats {
   threats_count: number
@@ -26,42 +26,71 @@ interface DashboardStats {
   trend_data?: Array<{ date: string, threats: number, recommended: number }>
 }
 
+type Accent = 'cyan' | 'violet' | 'emerald' | 'red' | 'orange' | 'amber'
+
+const accentMap: Record<Accent, { icon: string; glow: string; chip: string }> = {
+    cyan:    { icon: 'text-accent',        glow: 'bg-accent/10',        chip: 'border-accent/20 bg-accent/[0.07] text-accent' },
+    violet:  { icon: 'text-violet',        glow: 'bg-violet/10',        chip: 'border-violet/20 bg-violet/[0.07] text-violet' },
+    emerald: { icon: 'text-emerald-300',   glow: 'bg-emerald-400/10',   chip: 'border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300' },
+    red:     { icon: 'text-red-300',       glow: 'bg-red-400/10',       chip: 'border-red-400/20 bg-red-400/[0.07] text-red-300' },
+    orange:  { icon: 'text-orange-300',    glow: 'bg-orange-400/10',    chip: 'border-orange-400/20 bg-orange-400/[0.07] text-orange-300' },
+    amber:   { icon: 'text-amber-300',     glow: 'bg-amber-400/10',     chip: 'border-amber-400/20 bg-amber-400/[0.07] text-amber-300' },
+}
+
 interface StatCardProps {
     title: string
     value: number | string
     icon: LucideIcon
-    color: 'cyan' | 'indigo' | 'emerald' | 'red' | 'orange' | 'amber'
+    color: Accent
     change?: string
+    delta?: 'up' | 'down'
     delay: number
 }
 
-const StatCard = ({ title, value, icon: Icon, color, change, delay }: StatCardProps) => (
-    <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay, duration: 0.5 }}
-        className="relative group overflow-hidden bg-slate-900/50 backdrop-blur-md border border-slate-800 p-6 rounded-2xl hover:border-cyan-500/30 transition-all duration-300"
-    >
-        <div className={`absolute -right-6 -top-6 w-32 h-32 bg-${color}-500/10 rounded-full blur-2xl group-hover:bg-${color}-500/20 transition-all`} />
-        
-        <div className="flex justify-between items-start mb-4">
-            <div className={`p-3 rounded-lg bg-${color}-500/10 border border-${color}-500/20`}>
-                <Icon className={`w-6 h-6 text-${color}-500`} />
-            </div>
-            {change && (
-                <div className="flex items-center gap-1 text-xs font-mono font-medium text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20">
-                    <ArrowUpRight className="w-3 h-3" />
-                    {change}
+const StatCard = ({ title, value, icon: Icon, color, change, delta = 'up', delay }: StatCardProps) => {
+    const a = accentMap[color]
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="panel panel-hover p-5 relative overflow-hidden group"
+        >
+            <div className={cn('absolute -right-8 -top-8 w-28 h-28 rounded-full blur-2xl opacity-60 transition-opacity group-hover:opacity-100', a.glow)} />
+
+            <div className="flex items-start justify-between mb-5">
+                <div className={cn('w-10 h-10 rounded-lg border flex items-center justify-center', a.chip)}>
+                    <Icon className={cn('w-5 h-5', a.icon)} strokeWidth={1.8} />
                 </div>
-            )}
-        </div>
-        
-        <div className="relative z-10">
-            <h3 className="text-3xl font-black text-white mb-1 tracking-tight">{value}</h3>
-            <p className="text-slate-400 text-sm font-medium">{title}</p>
-        </div>
-    </motion.div>
-)
+                {change && (
+                    <div className={cn(
+                        'flex items-center gap-1 text-[11px] font-mono font-semibold px-2 py-1 rounded-md border',
+                        delta === 'up'
+                            ? 'text-emerald-300 bg-emerald-400/[0.07] border-emerald-400/20'
+                            : 'text-red-300 bg-red-400/[0.07] border-red-400/20'
+                    )}>
+                        {delta === 'up' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                        {change}
+                    </div>
+                )}
+            </div>
+
+            <div className="relative">
+                <div className="kpi-value text-[32px] leading-none font-bold text-white mb-1.5">{value}</div>
+                <p className="text-[13px] text-ink-400 font-medium">{title}</p>
+            </div>
+        </motion.div>
+    )
+}
+
+const chartTooltipStyle = {
+    backgroundColor: '#10151f',
+    border: '1px solid rgba(148,163,184,0.16)',
+    borderRadius: '10px',
+    fontSize: '12px',
+    fontFamily: 'JetBrains Mono, monospace',
+    boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -99,11 +128,10 @@ export default function Dashboard() {
   }, [])
 
   const { isConnected, lastEvent } = useSocket()
-  
+
   useEffect(() => {
       if (lastEvent) {
           setThreats(prev => {
-              // Avoid duplicates if eventId matches
               if (prev.some(t => t.id === lastEvent.id)) return prev;
               return [lastEvent, ...prev].slice(0, 50);
           })
@@ -113,265 +141,236 @@ export default function Dashboard() {
   const pieData = stats.pie_data && stats.pie_data.length > 0 ? stats.pie_data : []
   const trendData = stats.trend_data && stats.trend_data.length > 0 ? stats.trend_data : []
 
-  // Severity Helper
-  const getSeverityStyle = (severity: string) => {
-      switch(severity) {
-          case 'critical': return 'text-red-500 bg-red-500/10 border-red-500/20'
-          case 'high': return 'text-orange-500 bg-orange-500/10 border-orange-500/20'
-          case 'medium': return 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-          default: return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20'
+  const severityStyle = (severity: string) => {
+      switch (severity) {
+          case 'critical': return { dot: 'bg-red-400', chip: 'text-red-300 border-red-400/20 bg-red-400/[0.07]' }
+          case 'high': return { dot: 'bg-orange-400', chip: 'text-orange-300 border-orange-400/20 bg-orange-400/[0.07]' }
+          case 'medium': return { dot: 'bg-amber-400', chip: 'text-amber-300 border-amber-400/20 bg-amber-400/[0.07]' }
+          default: return { dot: 'bg-emerald-400', chip: 'text-emerald-300 border-emerald-400/20 bg-emerald-400/[0.07]' }
       }
   }
 
   return (
-    <div className="space-y-8 pb-10">
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div className="space-y-6 pb-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div>
-                <h1 className="text-3xl font-black text-white tracking-tight leading-none mb-2">
-                    Security <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-500">Overview</span>
+                <p className="eyebrow mb-2">Operations overview</p>
+                <h1 className="text-[28px] font-bold text-white tracking-tight leading-none">
+                    Mission Control
                 </h1>
-                <p className="text-slate-400 font-medium">Real-time threat intelligence analysis</p>
+                <p className="text-[13px] text-ink-500 mt-2">Real-time threat intelligence across your estate</p>
             </div>
-            
-            <div className="flex items-center gap-4">
+
+            <div className="flex items-center gap-3">
                 <ForensicBadge />
-                
-                <div className="flex items-center gap-3 px-4 py-2 bg-slate-900/50 border border-slate-800 rounded-lg backdrop-blur-sm">
+                <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-lg border border-line bg-white/[0.03] backdrop-blur-sm">
                     {isConnected ? (
                         <>
-                            <span className="relative flex h-3 w-3">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                            </span>
-                            <span className="text-sm font-bold text-slate-300">Connected</span>
+                            <span className="status-dot bg-emerald-400 text-emerald-400" />
+                            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-emerald-300">Stream live</span>
                         </>
                     ) : (
                         <>
-                            <span className="relative flex h-3 w-3">
-                              <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                            </span>
-                            <span className="text-sm font-bold text-slate-300">Disconnected</span>
+                            <span className="status-dot bg-red-400 text-red-400" />
+                            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-red-300">Stream down</span>
                         </>
                     )}
                 </div>
             </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard
-                title="Threat Events"
-                value={stats.threats_count}
-                icon={ShieldAlert}
-                color="red"
-                delay={0}
-            />
-            <StatCard
-                title="Containment Recommendations"
-                value={stats.quarantined_count}
-                icon={Lock}
-                color="orange"
-                delay={0.1}
-            />
-            <StatCard
-                title="Analyses Today"
-                value={stats.scans_today.toLocaleString()}
-                icon={Search}
-                color="cyan"
-                delay={0.2}
-            />
-            <StatCard
-                title="Active Operators"
-                value={stats.users_protected}
-                icon={Users}
-                color="emerald"
-                delay={0.3}
-            />
+        {/* KPI grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <StatCard title="Threat events" value={stats.threats_count.toLocaleString()} icon={ShieldAlert} color="red" delay={0} />
+            <StatCard title="Containment actions" value={stats.quarantined_count.toLocaleString()} icon={Lock} color="orange" delta="down" delay={0.06} />
+            <StatCard title="Analyses today" value={stats.scans_today.toLocaleString()} icon={Search} color="cyan" delay={0.12} />
+            <StatCard title="Protected operators" value={stats.users_protected.toLocaleString()} icon={Users} color="emerald" delay={0.18} />
         </div>
 
-        {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Trend Chart */}
-            <motion.div 
-                initial={{ opacity: 0, y: 20 }}
+        {/* Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <motion.div
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="lg:col-span-2 bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl p-6 relative overflow-hidden group"
+                transition={{ delay: 0.24, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="lg:col-span-2 panel p-5 relative overflow-hidden"
             >
-                <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center justify-between mb-5">
                     <div>
-                        <h3 className="text-lg font-bold text-white mb-1">Threat Detection Trends</h3>
-                        <p className="text-sm text-slate-400">7-day rolling analysis</p>
+                        <p className="eyebrow mb-1">Telemetry</p>
+                        <h3 className="text-[15px] font-semibold text-white">Threat detection trends</h3>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <span className="flex items-center gap-1.5 text-[11px] font-mono text-violet">
+                            <span className="w-2 h-0.5 rounded bg-violet inline-block" /> Threats
+                        </span>
+                        <span className="flex items-center gap-1.5 text-[11px] font-mono text-accent">
+                            <span className="w-2 h-0.5 rounded bg-accent inline-block" /> Contained
+                        </span>
                     </div>
                 </div>
-                
-                <div className="h-[300px] w-full flex items-center justify-center">
+
+                <div className="h-[280px] w-full">
                     {mounted && trendData.length > 0 ? (
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={trendData}>
+                            <AreaChart data={trendData} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
                                 <defs>
-                                    <linearGradient id="colorThreats" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                    <linearGradient id="gThreats" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="#818cf8" stopOpacity={0.28} />
+                                        <stop offset="100%" stopColor="#818cf8" stopOpacity={0} />
                                     </linearGradient>
-                                    <linearGradient id="colorBlocked" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                                    <linearGradient id="gContained" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.28} />
+                                        <stop offset="100%" stopColor="#22d3ee" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                                <XAxis 
-                                    dataKey="date" 
-                                    stroke="#475569" 
+                                <CartesianGrid strokeDasharray="3 6" stroke="rgba(148,163,184,0.08)" vertical={false} />
+                                <XAxis
+                                    dataKey="date"
+                                    stroke="#5d6a7e"
                                     axisLine={false}
                                     tickLine={false}
-                                    fontSize={12}
-                                    dy={10}
+                                    fontSize={11}
+                                    fontFamily="JetBrains Mono, monospace"
+                                    dy={8}
                                 />
-                                <YAxis 
-                                    stroke="#475569" 
-                                    axisLine={false} 
+                                <YAxis
+                                    stroke="#5d6a7e"
+                                    axisLine={false}
                                     tickLine={false}
-                                    fontSize={12}
+                                    fontSize={11}
+                                    fontFamily="JetBrains Mono, monospace"
                                 />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: '#0f172a',
-                                        borderColor: '#1e293b',
-                                        borderRadius: '12px',
-                                        boxShadow: '0 10px 40px rgba(0,0,0,0.5)'
-                                    }}
-                                    itemStyle={{ color: '#bae6fd' }}
-                                />
-                                <Area 
-                                    type="monotone" 
-                                    dataKey="threats" 
-                                    stroke="#6366f1" 
-                                    strokeWidth={3}
-                                    fillOpacity={1} 
-                                    fill="url(#colorThreats)" 
-                                />
-                                <Area 
-                                    type="monotone" 
-                                    dataKey="recommended" 
-                                    stroke="#06b6d4" 
-                                    strokeWidth={3}
-                                    fillOpacity={1} 
-                                    fill="url(#colorBlocked)" 
-                                />
+                                <Tooltip contentStyle={chartTooltipStyle} itemStyle={{ color: '#a3adbd' }} cursor={{ stroke: 'rgba(148,163,184,0.2)' }} />
+                                <Area type="monotone" dataKey="threats" stroke="#818cf8" strokeWidth={2} fillOpacity={1} fill="url(#gThreats)" />
+                                <Area type="monotone" dataKey="recommended" stroke="#22d3ee" strokeWidth={2} fillOpacity={1} fill="url(#gContained)" />
                             </AreaChart>
                         </ResponsiveContainer>
                     ) : (
-                        <div className="text-slate-500 font-medium">No data available</div>
+                        <div className="h-full flex items-center justify-center">
+                            <span className="text-[13px] font-mono text-ink-600">Awaiting telemetry…</span>
+                        </div>
                     )}
                 </div>
             </motion.div>
 
-            {/* Distribution Chart */}
-            <motion.div 
-                initial={{ opacity: 0, y: 20 }}
+            {/* Attack vectors donut */}
+            <motion.div
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 }}
-                className="bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl p-6 flex flex-col"
+                transition={{ delay: 0.3, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="panel p-5 flex flex-col"
             >
-                <h3 className="text-lg font-bold text-white mb-6">Attack Vectors</h3>
-                <div className="flex-1 min-h-[200px] relative">
+                <div className="mb-4">
+                    <p className="eyebrow mb-1">Distribution</p>
+                    <h3 className="text-[15px] font-semibold text-white">Attack vectors</h3>
+                </div>
+                <div className="flex-1 min-h-[190px] relative">
                     {mounted && pieData.length > 0 ? (
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
                                     data={pieData}
-                                    innerRadius={60}
-                                    outerRadius={80}
-                                    paddingAngle={5}
+                                    innerRadius={52}
+                                    outerRadius={72}
+                                    paddingAngle={4}
                                     dataKey="value"
                                     stroke="none"
+                                    cornerRadius={4}
                                 >
                                     {pieData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                        <Cell key={`cell-${index}`} fill={entry.color} fillOpacity={0.85} />
                                     ))}
                                 </Pie>
-                                <Tooltip 
-                                    contentStyle={{
-                                        backgroundColor: '#0f172a',
-                                        borderColor: '#1e293b',
-                                        borderRadius: '8px'
-                                    }}
-                                />
+                                <Tooltip contentStyle={chartTooltipStyle} itemStyle={{ color: '#a3adbd' }} />
                             </PieChart>
                         </ResponsiveContainer>
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center text-slate-500 font-medium">No data available</div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-[13px] font-mono text-ink-600">No data</span>
+                        </div>
                     )}
                     {pieData.length > 0 && (
                         <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
-                            <span className="text-3xl font-black text-white">{stats.threats_count}</span>
-                            <span className="text-xs text-slate-500 uppercase tracking-widest font-bold">Events</span>
+                            <span className="kpi-value text-[26px] font-bold text-white">{stats.threats_count.toLocaleString()}</span>
+                            <span className="eyebrow mt-1">Events</span>
                         </div>
                     )}
                 </div>
-                
-                <div className="mt-8 space-y-3">
+
+                <div className="mt-5 space-y-2.5">
                     {pieData.map((item, i) => (
-                        <div key={i} className="flex items-center gap-3">
-                            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                            <span className="text-slate-300 text-sm">{item.name}</span>
-                            <div className="flex-1 h-px bg-slate-800 border-dashed border-b border-slate-600 mx-2 opacity-30" />
-                            <span className="text-white font-bold text-sm">{item.value}%</span>
+                        <div key={i} className="flex items-center gap-2.5">
+                            <span className="w-2 h-2 rounded-[3px] shrink-0" style={{ backgroundColor: item.color }} />
+                            <span className="text-[12px] text-ink-300 truncate">{item.name}</span>
+                            <span className="flex-1 border-b border-dashed border-line" />
+                            <span className="kpi-value text-[12px] font-semibold text-ink-100">{item.value}%</span>
                         </div>
                     ))}
+                    {pieData.length === 0 && (
+                        <p className="text-[12px] text-ink-600 text-center py-4">Vector distribution will appear once telemetry accumulates.</p>
+                    )}
                 </div>
             </motion.div>
         </div>
 
-        {/* Recent Alerts */}
-        <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+        {/* Threat feed */}
+        <motion.div
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl overflow-hidden"
+            transition={{ delay: 0.36, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="panel overflow-hidden"
         >
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    <ShieldAlert className="w-5 h-5 text-red-500" />
-                    Threat Feed
-                </h3>
-                <button className="text-xs font-mono font-bold text-cyan-400 hover:text-cyan-300 uppercase tracking-wide">
-                    View Full Log →
-                </button>
+            <div className="px-5 py-4 border-b border-line-subtle flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                    <Radio className="w-4 h-4 text-red-300" />
+                    <h3 className="text-[15px] font-semibold text-white">Live threat feed</h3>
+                    {isConnected && <span className="status-dot bg-red-400 text-red-400" />}
+                </div>
+                <a href="/dashboard/logs" className="text-[11px] font-mono font-semibold uppercase tracking-wider text-accent hover:text-accent-strong transition-colors">
+                    View full log →
+                </a>
             </div>
-            <div className="divide-y divide-slate-800/50">
+
+            <div className="divide-y divide-line-subtle">
                 {loading ? (
-                    <div className="p-8 text-center text-slate-400 font-mono">Loading active threats...</div>
+                    <div className="p-8 space-y-3">
+                        {[0, 1, 2].map(i => <div key={i} className="skeleton h-12 w-full" />)}
+                    </div>
                 ) : error ? (
-                    <div className="p-8 text-center text-red-400 font-mono">{error}</div>
+                    <div className="p-8 text-center text-[13px] font-mono text-red-300">{error}</div>
                 ) : threats.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 font-mono">No threat events detected. System secure.</div>
+                    <div className="p-10 text-center">
+                        <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center">
+                            <ShieldAlert className="w-5 h-5 text-emerald-300" />
+                        </div>
+                        <p className="text-[13px] font-medium text-ink-300">No threat events detected</p>
+                        <p className="text-[12px] text-ink-500 mt-1">The perimeter is holding. New detections will stream here in real time.</p>
+                    </div>
                 ) : threats.map((threat, i) => {
                     const isPhish = threat.explanation && threat.explanation.some((e: string) => e.toLowerCase().includes('phish') || e.toLowerCase().includes('url'));
                     const isMalware = threat.explanation && threat.explanation.some((e: string) => e.toLowerCase().includes('malware') || e.toLowerCase().includes('process') || e.toLowerCase().includes('file'));
                     const type = isPhish ? 'Phishing' : isMalware ? 'Malware' : 'Network';
-                    const title = threat.action || 'Anomaly Detected';
-                    const desc = threat.explanation && threat.explanation.length > 0 ? threat.explanation.join(' | ') : 'Behavioral anomaly detected';
+                    const title = threat.action || 'Anomaly detected';
+                    const desc = threat.explanation && threat.explanation.length > 0 ? threat.explanation.join('  ·  ') : 'Behavioural anomaly detected';
                     const severity = (threat.severity || 'low').toLowerCase();
-                    const time = new Date(threat.timestamp).toLocaleTimeString();
+                    const sev = severityStyle(severity);
+                    const time = new Date(threat.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                     return (
-                        <div key={threat.id || i} className="p-4 hover:bg-slate-800/30 transition-colors flex items-center gap-4 group">
-                            <div className={`p-3 rounded-lg ${getSeverityStyle(severity)} bg-opacity-10`}>
-                                <Activity className="w-5 h-5" />
-                            </div>
+                        <div key={threat.id || i} className="px-5 py-3.5 hover:bg-white/[0.02] transition-colors flex items-center gap-4 group">
+                            <span className={cn('w-2 h-2 rounded-full shrink-0', sev.dot)} />
                             <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-3 mb-1">
-                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${getSeverityStyle(severity)} bg-opacity-10 bg-transparent`}>
+                                <div className="flex items-center gap-2.5 mb-1 flex-wrap">
+                                    <span className={cn('inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-mono font-semibold uppercase tracking-wider', sev.chip)}>
                                         {severity}
                                     </span>
-                                    <span className="text-slate-400 text-xs font-medium">{type}</span>
-                                    <span className="text-slate-600 text-xs ml-auto font-mono">{time}</span>
+                                    <span className="text-[11px] font-mono text-ink-500 uppercase tracking-wider">{type}</span>
                                 </div>
-                                <h4 className="text-slate-200 font-bold text-sm truncate group-hover:text-cyan-400 transition-colors">{title}</h4>
-                                <p className="text-slate-500 text-xs truncate">{desc}</p>
+                                <h4 className="text-[13px] font-semibold text-ink-100 truncate group-hover:text-accent transition-colors">{title}</h4>
+                                <p className="text-[12px] text-ink-500 truncate mt-0.5">{desc}</p>
                             </div>
+                            <span className="kpi-value text-[11px] text-ink-600 shrink-0">{time}</span>
                         </div>
                     );
                 })}

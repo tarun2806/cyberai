@@ -1,3 +1,4 @@
+import asyncio
 import numpy as np
 import pandas as pd
 from datetime import datetime
@@ -222,9 +223,12 @@ class InferenceEngine:
             beaconing_analysis = await self.temporal_engine.analyze_beaconing(source_ip, dest_ip)
 
         # 1.5 Attack Chain Reconstruction (Forensics)
+        # Sync SQLAlchemy work — keep it off the event loop (Postgres latency).
         attack_chain = {"status": "NO_CHAIN", "chain": []}
         if db:
-            attack_chain = self.attack_chain_engine.reconstruct(db, source_ip, user_email)
+            attack_chain = await asyncio.to_thread(
+                self.attack_chain_engine.reconstruct, db, source_ip, user_email
+            )
 
         # 2. Delegate to the Autonomous Multi-Agent Loop
         try:
@@ -325,7 +329,6 @@ class InferenceEngine:
                 model = self.loader.get_model("phishing_email_v2")
                 if tfidf and hasattr(tfidf, 'get_feature_names_out'):
                     try:
-                        import asyncio
                         feat_names = list(tfidf.get_feature_names_out())
                         email_features = await asyncio.to_thread(
                             tfidf.transform, [request_data.phishing.email_text.lower()]
@@ -365,7 +368,6 @@ class InferenceEngine:
         deep_explanation = None
         if agent_decision['explain_mode'] == "FORENSIC":
             if model and feat_names:
-                import asyncio
                 deep_explanation = await asyncio.to_thread(
                     self.explain_engine.deep_explain, model, feat_names, feat_vals
                 )
@@ -444,30 +446,32 @@ class InferenceEngine:
                 "system_state": result["system_defcon"]["state"]
             })
 
-            # 9. Persistence
+            # 9. Persistence — all synchronous SQLAlchemy work is isolated in a
+            # worker thread so Postgres latency cannot stall the event loop.
+            # Broadcasts stay on the loop after the thread returns.
             if db:
-                try:
+                def _persist_block():
                     # Phase 3D.2: Generate fingerprint before saving
                     fingerprint = self.deduplication_engine._generate_fingerprint(result)
                     result["fingerprint"] = fingerprint
-                    
+
                     # Save threat event with fingerprint
                     saved_event = save_threat_event(db, result)
                     result["threat_event_id"] = getattr(saved_event, "id", None)
-                    
+
                     # Phase 3D.1: Incident Correlation (backward compatible)
                     # Check for duplicates first
                     duplicate_check = self.deduplication_engine.check_duplicate(result, db)
-                    
+
                     if not duplicate_check["is_duplicate"]:
                         # Process incident correlation
                         incident_info = self.incident_manager.process_event(result, db)
-                        
+
                         # Update ThreatEvent with incident_id and fingerprint
                         # Phase 3D.2: Now we update the saved event with incident_id and fingerprint
                         from .db.crud import update_threat_event_incident
                         update_threat_event_incident(db, result.get("request_id"), incident_info["incident_id"], fingerprint)
-                        
+
                         # Add incident information to response (backward compatible)
                         result["incident"] = {
                             "incident_id": incident_info["incident_id"],
@@ -511,22 +515,12 @@ class InferenceEngine:
                                     commit=False,
                                 )
                             result["persisted_evidence_ids"] = [r.id for r in persisted_records]
-                        
-                        # Phase 3D.4: Broadcast real-time WebSocket incident updates
-                        try:
-                            from .websocket_manager import manager
-                            if incident_info["is_new"]:
-                                await manager.broadcast_incident_created(result["incident"])
-                            else:
-                                await manager.broadcast_incident_updated(incident_info["incident_id"], result["incident"])
-                        except Exception as ws_err:
-                            logger.debug(f"WebSocket incident broadcast skipped: {ws_err}")
-
+                        return {"kind": "incident", "incident_info": incident_info}
                     else:
                         # Update ThreatEvent with fingerprint even if duplicate
                         from .db.crud import update_threat_event_incident
                         update_threat_event_incident(db, result.get("request_id"), None, fingerprint)
-                        
+
                         result["incident"] = {
                             "incident_id": None,
                             "status": "DUPLICATE",
@@ -534,8 +528,25 @@ class InferenceEngine:
                             "duplicate_count": duplicate_check["duplicate_count"],
                             "tenant_id": result.get("tenant_id"),
                         }
+                        return {"kind": "duplicate"}
+
+                try:
+                    persist_info = await asyncio.to_thread(_persist_block)
                 except Exception as db_err:
                     logger.error(f"Failed to persist audit event: {db_err}")
+                    persist_info = None
+
+                # Phase 3D.4: Broadcast real-time WebSocket incident updates
+                if persist_info and persist_info.get("kind") == "incident":
+                    try:
+                        from .websocket_manager import manager
+                        incident_info = persist_info["incident_info"]
+                        if incident_info["is_new"]:
+                            await manager.broadcast_incident_created(result["incident"])
+                        else:
+                            await manager.broadcast_incident_updated(incident_info["incident_id"], result["incident"])
+                    except Exception as ws_err:
+                        logger.debug(f"WebSocket incident broadcast skipped: {ws_err}")
 
         # Phase 5.2: Prometheus Metrics Observability
         try:

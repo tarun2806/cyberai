@@ -1,10 +1,7 @@
 """Regression tests for the CyberAI Security & Correctness Audit remediation."""
 from __future__ import annotations
 
-import hashlib
-import hmac
 import inspect
-import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -23,6 +20,7 @@ from app.agents.network_agent import NetworkAgent
 from app.agents.phishing_agent import PhishingAgent
 from app.api import decision as decision_api
 from app.config.settings import settings
+from app.core import attestation
 from app.core.decision_narrator import ExplanationRenderer
 from app.core.llm_engine import LLMEngine
 from app.core.scenario_engine import ScenarioEngine
@@ -79,6 +77,7 @@ def test_p1_4_decision_attestation_uses_hmac_and_preserves_forensic_fields():
         decision_owner_id=None,
         decision_timestamp=None,
         attestation_signature=None,
+        attestation_payload=None,
     )
     fake_db = MagicMock()
     fake_db.query.return_value.filter.return_value.first.return_value = fake_event
@@ -98,34 +97,41 @@ def test_p1_4_decision_attestation_uses_hmac_and_preserves_forensic_fields():
             "/api/decision/42/attest",
             json={"decision": "FALSE_POSITIVE", "notes": "verified benign"},
         )
-    assert r.status_code == 200
+        assert r.status_code == 200
+        # Independent verification endpoint must confirm the stored signature.
+        v = client.get("/api/decision/42/attestation/verify")
     body = r.json()
     assert body["status"] == "ATTESTED"
     assert body["new_state"] == "IGNORE"
+    assert body["key_version"] == settings.ATTESTATION_KEY_VERSION
     # Forensic fields preserved immutably!
     assert fake_event.severity == "HIGH"
     assert fake_event.threat_score == 85
-    # Signature is keyed HMAC-SHA256, not unkeyed SHA-256
-    payload = {
-        "event_id": 42,
-        "event_hash": "abc123",
-        "decision": "FALSE_POSITIVE",
-        "user": "analyst@test.local",
-        "timestamp": fake_event.decision_timestamp.isoformat(),
-        "notes": "verified benign",
-    }
-    canon = json.dumps(payload, sort_keys=True)
-    expected_hmac = hmac.new(settings.SECRET_KEY.encode("utf-8"), canon.encode("utf-8"), hashlib.sha256).hexdigest()
-    plain_sha256 = hashlib.sha256(canon.encode("utf-8")).hexdigest()
-    assert body["signature"] == expected_hmac
-    assert body["signature"] != plain_sha256
+    # The exact signed payload (incl. key_version/algorithm) is persisted.
+    assert fake_event.attestation_payload is not None
+    assert fake_event.attestation_payload["key_version"] == settings.ATTESTATION_KEY_VERSION
+    assert fake_event.attestation_payload["decision"] == "FALSE_POSITIVE"
+    # Signature is keyed HMAC-SHA256 over the canonical stored payload.
+    result = attestation.verify_decision(fake_event.attestation_payload, body["signature"])
+    assert result["valid"] is True
+    assert result["algorithm"] == "HMAC-SHA256"
+    # Tampering with the stored payload must fail verification.
+    tampered = dict(fake_event.attestation_payload)
+    tampered["notes"] = "forged"
+    assert attestation.verify_decision(tampered, body["signature"])["valid"] is False
+    # The HTTP verify endpoint agrees.
+    assert v.status_code == 200
+    assert v.json()["valid"] is True
+    assert v.json()["attested"] is True
 
 
 def test_p1_8_network_agent_observe_does_not_store_coroutine():
     agent = NetworkAgent()
     obs = agent.observe({"features": {"source_ip": "10.0.0.1"}})
-    assert obs["history"] is None
-    assert not inspect.iscoroutine(obs["history"])
+    # Temporal history is fetched asynchronously inside decide(); observe()
+    # must not carry an unawaited coroutine or a fake placeholder.
+    assert "history" not in obs
+    assert not any(inspect.iscoroutine(v) for v in obs.values())
 
 
 def test_p1_9_rate_limiter_ignores_spoofed_xff_unless_trusted_proxy(monkeypatch):
@@ -164,3 +170,84 @@ def test_p2_phishing_agent_act_aligns_with_url_threshold():
     agent = PhishingAgent()
     res = agent.act({"status": "MALICIOUS", "url_threat": 0.695, "url_threshold": 0.69})
     assert res["action"] == "ALERT_USER"
+
+
+# --- P0-1 follow-up: real HTTP coverage for POST /api/analyze ---
+# Exercises the actual application route + ThreatAnalysisResponse contract,
+# including fail-closed (all-None) and partial-signal engine outputs.
+
+class _StubInferenceEngine:
+    def __init__(self, result):
+        self._result = result
+
+    async def analyze_event(self, request_data, audit_metadata=None, db=None, shadow_mode=False):
+        return self._result
+
+
+def _analyze_result(**overrides):
+    base = {
+        "threat_score": None,
+        "severity": "UNKNOWN",
+        "action": "NO_ACTION_INVALID_INPUT",
+        "explanation": {"reason": "missing_evidence"},
+        "individual_scores": {
+            "network_score": None,
+            "malware_score": None,
+            "phishing_url_score": None,
+            "phishing_email_score": None,
+            "zeroday_score": None,
+        },
+        "timestamp": "2026-12-30T00:00:00",
+        "confidence": None,
+    }
+    base.update(overrides)
+    return base
+
+
+def test_p0_1_analyze_http_fail_closed_null_scores(client, auth_headers, monkeypatch):
+    monkeypatch.setattr(
+        "app.main.inference_engine",
+        _StubInferenceEngine(_analyze_result()),
+    )
+    r = client.post("/api/analyze", headers=auth_headers("analyst-token"), json={})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["threat_score"] is None
+    assert body["confidence"] is None
+    assert all(v is None for v in body["individual_scores"].values())
+
+
+def test_p0_1_analyze_http_partial_signal_scores(client, auth_headers, monkeypatch):
+    monkeypatch.setattr(
+        "app.main.inference_engine",
+        _StubInferenceEngine(_analyze_result(
+            threat_score=72,
+            severity="HIGH",
+            action="RECOMMEND_ALERT",
+            confidence=0.81,
+            individual_scores={
+                "network_score": 0.72,
+                "malware_score": None,
+                "phishing_url_score": None,
+                "phishing_email_score": None,
+                "zeroday_score": None,
+            },
+        )),
+    )
+    r = client.post(
+        "/api/analyze",
+        headers=auth_headers("analyst-token"),
+        json={"network": {"features": {"source_ip": "10.0.0.9"}}},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["threat_score"] == 72
+    assert body["individual_scores"]["network_score"] == 0.72
+    assert body["individual_scores"]["malware_score"] is None
+
+
+def test_p0_1_analyze_http_requires_analyst_role(client, auth_headers):
+    r = client.post("/api/analyze", headers=auth_headers("viewer-token"), json={})
+    assert r.status_code in (401, 403)
+    r2 = client.post("/api/analyze", json={})
+    assert r2.status_code in (401, 403)

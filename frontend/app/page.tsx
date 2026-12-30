@@ -2,9 +2,9 @@
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-    ShieldCheck, 
-    ChevronRight, 
+import {
+    ShieldCheck,
+    ChevronRight,
     Loader2,
     Mail,
     Lock,
@@ -14,29 +14,30 @@ import {
     Activity,
     BrainCircuit,
     Terminal,
-    Key
+    Radar,
+    Globe,
+    Hexagon
 } from 'lucide-react'
 import { loginWithEmail, registerWithEmail, loginWithGoogle } from '@/lib/firebase'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 
-// --- Visual Components ---
-const GridBackground = () => (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(17,24,39,1),rgba(0,0,0,1))]" />
-        <div className="absolute inset-0 opacity-[0.03]" 
-             style={{ 
-                 backgroundImage: 'linear-gradient(#00f2ff 1px, transparent 1px), linear-gradient(90deg, #00f2ff 1px, transparent 1px)', 
-                 backgroundSize: '40px 40px' 
-             }} 
-        />
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-slate-950/50 to-slate-950" />
-    </div>
-)
+const ease = [0.16, 1, 0.3, 1] as const
 
-const GlowingOrb = ({ className }: { className?: string }) => (
-    <div className={`absolute rounded-full blur-[100px] opacity-20 pointer-events-none mix-blend-screen ${className}`} />
-)
+const features = [
+    { icon: ShieldAlert, title: 'Threat Detection', desc: 'Real-time neural monitoring across endpoints, network and identity.' },
+    { icon: BrainCircuit, title: 'AI Autopilot', desc: 'Autonomous containment policies executed at machine speed.' },
+    { icon: Activity, title: 'Network Pulse', desc: 'Packet-level anomaly scoring with behavioral baselines.' },
+    { icon: Radar, title: 'Attack Surface', desc: 'Continuous exposure mapping and prioritised remediation.' },
+]
+
+const tickerItems = [
+    'PHISH · credential-harvest blocked',
+    'MALWARE · entropy anomaly quarantined',
+    'C2 · beacon interval deviation flagged',
+    'IDENTITY · impossible travel suppressed',
+    'NETFLOW · lateral movement chain mapped',
+]
 
 export default function LandingPage() {
     const router = useRouter()
@@ -53,20 +54,20 @@ export default function LandingPage() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [username, setUsername] = useState('')
-    
+
     const { success, error: showToastError } = useToast()
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setIsLoading(true)
-        
+
         try {
             if (isRegister) {
                 const { user, error } = await registerWithEmail(email, password, username)
                 if (error) {
                     showToastError(error)
                 } else if (user) {
-                    success("Identity Verification Complete. Initializing Dashboard...")
+                    success("Identity verification complete. Initializing console…")
                     router.push('/dashboard')
                 }
             } else {
@@ -74,12 +75,12 @@ export default function LandingPage() {
                 if (error) {
                     showToastError(error)
                 } else if (user) {
-                    success("Access Granted. Welcome back, Officer.")
+                    success("Access granted. Welcome back, operator.")
                     router.push('/dashboard')
                 }
             }
-        } catch (err: unknown) {
-            showToastError("Authentication Protocol Failed.")
+        } catch {
+            showToastError("Authentication protocol failed.")
         } finally {
             setIsLoading(false)
         }
@@ -92,263 +93,246 @@ export default function LandingPage() {
             showToastError(error)
             setIsLoading(false)
         } else if (user) {
-            success("Federated Identity Verified.")
+            success("Federated identity verified.")
             router.push('/dashboard')
         }
     }
 
-    const features = [
-        { icon: ShieldAlert, title: 'Threat Detection', desc: 'Real-time neural monitoring' },
-        { icon: BrainCircuit, title: 'AI Autopilot', desc: 'Autonomous defense protocols' },
-        { icon: Activity, title: 'Network Pulse', desc: 'Packet-level anomaly scanning' },
-    ]
-
     return (
-        <div className="min-h-screen bg-slate-950 flex relative overflow-hidden text-white font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
-            <GridBackground />
-            
-            {/* Ambient Lighting */}
-            <GlowingOrb className="w-[500px] h-[500px] bg-cyan-500/20 -top-20 -left-20 animate-pulse" />
-            <GlowingOrb className="w-[600px] h-[600px] bg-indigo-500/20 -bottom-32 -right-32 animate-pulse delay-700" />
+        <div className="min-h-screen bg-void text-ink-100 flex relative overflow-hidden font-sans selection:bg-accent/25">
+            {/* Ambient background */}
+            <div className="absolute inset-0 pointer-events-none bg-noise">
+                <div className="absolute inset-0 bg-grid bg-grid-fade opacity-70" />
+                <div className="absolute -top-32 -left-32 w-[560px] h-[560px] rounded-full bg-accent/[0.07] blur-[130px]" />
+                <div className="absolute top-1/3 -right-40 w-[520px] h-[520px] rounded-full bg-violet/[0.06] blur-[140px]" />
+                <div className="absolute bottom-0 left-1/3 w-[420px] h-[420px] rounded-full bg-accent/[0.04] blur-[120px]" />
+            </div>
 
-            {/* --- LEFT SECTOR: VISUAL & MARKETING --- */}
-            <div className="hidden lg:flex w-7/12 relative flex-col justify-between p-16 z-10 border-r border-cyan-900/10 bg-slate-950/30 backdrop-blur-[2px]">
+            {/* --- LEFT: BRAND / VALUE PROPOSITION --- */}
+            <div className="hidden lg:flex w-[58%] relative flex-col justify-between p-14 xl:p-20 z-10 border-r border-line-subtle">
                 {/* Header */}
-                <motion.div 
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8 }}
-                    className="flex items-center gap-4"
+                <motion.div
+                    initial={{ opacity: 0, y: -12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, ease }}
+                    className="flex items-center gap-3"
                 >
-                    <div className="relative group">
-                        <div className="absolute inset-0 bg-cyan-500 blur-lg opacity-20 group-hover:opacity-40 transition-opacity duration-500" />
-                        <div className="w-14 h-14 bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 rounded-xl flex items-center justify-center relative shadow-2xl">
-                            <ShieldCheck className="w-8 h-8 text-cyan-400" />
+                    <div className="relative">
+                        <div className="absolute inset-0 bg-accent/25 blur-xl rounded-xl opacity-60" />
+                        <div className="relative w-11 h-11 rounded-xl bg-gradient-to-br from-panel to-overlay border border-line-strong flex items-center justify-center">
+                            <Hexagon className="w-5 h-5 text-accent" strokeWidth={2.2} />
+                            <ShieldCheck className="w-2.5 h-2.5 text-accent absolute" strokeWidth={3} />
                         </div>
                     </div>
                     <div>
-                        <h1 className="text-3xl font-black tracking-tighter text-white">
-                            CYBER<span className="text-cyan-400">AI</span>
-                        </h1>
-                        <div className="flex items-center gap-2 text-[10px] font-mono text-cyan-600 uppercase tracking-widest">
-                            <span className="w-2 h-2 rounded-full bg-cyan-500 animate-ping" />
-                            System Online
-                        </div>
+                        <span className="text-[15px] font-bold tracking-tight text-white leading-none block">SENTINEL</span>
+                        <span className="eyebrow mt-1 block">CyberAI · Security Operations</span>
                     </div>
                 </motion.div>
 
-                {/* Hero Content */}
-                <div className="space-y-12 max-w-2xl">
+                {/* Hero */}
+                <div className="space-y-10 max-w-2xl">
                     <motion.div
-                        initial={{ opacity: 0, y: 20 }}
+                        initial={{ opacity: 0, y: 24 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8, delay: 0.2 }}
+                        transition={{ duration: 0.8, delay: 0.15, ease }}
                     >
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/30 border border-cyan-900/30 text-cyan-400 text-xs font-mono mb-6">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-accent/20 bg-accent/[0.06] text-accent text-[11px] font-mono mb-7">
                             <Terminal className="w-3 h-3" />
-                            <span>v3.0.4 BUILD_STABLE</span>
+                            <span>v3.0 · SOC CONSOLE</span>
+                            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                         </div>
-                        <h2 className="text-6xl font-black tracking-tight leading-[1.1] mb-6">
-                            Autonomous <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400 animate-gradient-x">
-                                Security Intelligence
-                            </span>
-                        </h2>
-                        <p className="text-lg text-slate-400 leading-relaxed max-w-lg border-l-2 border-cyan-500/30 pl-6">
-                            Next-generation SOC platform powered by neural networks. Detect, analyze, and neutralize threats at machine speed.
+                        <h1 className="text-[56px] xl:text-[68px] font-bold tracking-[-0.03em] leading-[1.02] text-white">
+                            Autonomous<br />
+                            <span className="text-gradient">security intelligence</span>
+                        </h1>
+                        <p className="mt-6 text-[15px] text-ink-400 leading-relaxed max-w-lg border-l-2 border-accent/30 pl-5">
+                            Detect, analyse, and neutralise threats across endpoint, network, and identity — powered by neural detection pipelines and deterministic response playbooks.
                         </p>
                     </motion.div>
 
-                    {/* Features Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Feature grid */}
+                    <div className="grid grid-cols-2 gap-3">
                         {features.map((feature, i) => (
                             <motion.div
-                                key={i}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ delay: 0.4 + (i * 0.1) }}
-                                className="group relative p-4 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800/60 transition-all duration-300 overflow-hidden"
+                                key={feature.title}
+                                initial={{ opacity: 0, y: 16 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.6, delay: 0.35 + i * 0.08, ease }}
+                                className="group relative p-4 rounded-xl border border-line-subtle bg-white/[0.02] hover:bg-white/[0.04] hover:border-line-strong transition-all duration-300"
                             >
-                                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/0 via-cyan-500/5 to-cyan-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2 rounded-lg bg-cyan-950/30 text-cyan-400 group-hover:text-cyan-300 group-hover:scale-110 transition-all">
-                                        <feature.icon className="w-6 h-6" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-sm font-bold text-slate-200">{feature.title}</h3>
-                                        <p className="text-xs text-slate-500 mt-1">{feature.desc}</p>
-                                    </div>
-                                </div>
+                                <feature.icon className="w-5 h-5 text-accent/80 group-hover:text-accent transition-colors mb-3" strokeWidth={1.8} />
+                                <h3 className="text-[13px] font-semibold text-ink-100">{feature.title}</h3>
+                                <p className="text-[11px] text-ink-500 mt-1 leading-relaxed">{feature.desc}</p>
                             </motion.div>
                         ))}
                     </div>
                 </div>
 
-                {/* Footer Metrics */}
-                <motion.div 
+                {/* Live ticker */}
+                <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 1 }}
-                    className="flex items-center gap-8 pt-8 border-t border-slate-800/50"
+                    transition={{ delay: 0.9, duration: 0.8 }}
+                    className="relative overflow-hidden rounded-xl border border-line-subtle bg-void/60 backdrop-blur-sm"
                 >
-                    <div className="flex flex-col">
-                        <span className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Active Nodes</span>
-                        <span className="text-xl font-mono text-cyan-400 font-bold">14,203</span>
+                    <div className="flex items-center gap-2 px-4 py-2.5 border-b border-line-subtle">
+                        <span className="status-dot bg-red-400 text-red-400" />
+                        <span className="eyebrow !text-red-300/80">Live detections</span>
+                        <span className="ml-auto eyebrow text-ink-600">stream · soc-01</span>
                     </div>
-                    <div className="w-px h-8 bg-slate-800" />
-                    <div className="flex flex-col">
-                        <span className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Threats Blocked</span>
-                        <span className="text-xl font-mono text-emerald-400 font-bold">99.9%</span>
-                    </div>
-                    <div className="w-px h-8 bg-slate-800" />
-                    <div className="flex items-center gap-2">
-                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                         <span className="text-xs font-mono text-emerald-500">OPERATIONAL</span>
+                    <div className="relative overflow-hidden py-2.5">
+                        <div className="flex gap-10 whitespace-nowrap animate-[marquee_28s_linear_infinite]">
+                            {[...tickerItems, ...tickerItems].map((item, i) => (
+                                <span key={i} className="flex items-center gap-2 text-[11px] font-mono text-ink-400">
+                                    <span className="w-1 h-1 rounded-full bg-accent/60" />
+                                    {item}
+                                </span>
+                            ))}
+                        </div>
                     </div>
                 </motion.div>
             </div>
 
-            {/* --- RIGHT SECTOR: AUTHENTICATION PORTAL --- */}
-            <div className="w-full lg:w-5/12 flex items-center justify-center p-8 relative z-20">
-                {/* Mobile Background Helper (only visible on small screens) */}
-                <div className="absolute inset-0 bg-slate-950/90 lg:hidden z-[-1]" />
+            {/* --- RIGHT: AUTH PANEL --- */}
+            <div className="flex-1 flex items-center justify-center p-6 sm:p-10 relative z-20">
+                <div className="absolute inset-0 bg-void/80 lg:hidden" />
 
                 <motion.div
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                    className="w-full max-w-md"
-                >   
-                    {/* Mobile Logo */}
-                    <div className="lg:hidden text-center mb-8">
-                         <ShieldCheck className="w-12 h-12 text-cyan-400 mx-auto mb-4" />
-                         <h1 className="text-2xl font-black text-white">CYBER<span className="text-cyan-400">AI</span></h1>
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, delay: 0.2, ease }}
+                    className="w-full max-w-[420px] relative"
+                >
+                    {/* Mobile brand */}
+                    <div className="lg:hidden flex items-center justify-center gap-3 mb-10">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-panel to-overlay border border-line-strong flex items-center justify-center">
+                            <Hexagon className="w-5 h-5 text-accent" strokeWidth={2.2} />
+                        </div>
+                        <span className="text-lg font-bold tracking-tight text-white">SENTINEL</span>
                     </div>
 
-                    {/* Auth Card */}
-                    <div className="relative group">
-                        {/* Glowing Border Effect */}
-                        <div className="absolute -inset-0.5 bg-gradient-to-r from-cyan-500 to-indigo-500 rounded-2xl opacity-50 blur group-hover:opacity-75 transition duration-1000 group-hover:duration-200" />
-                        
-                        <div className="relative bg-slate-950 border border-slate-800 rounded-2xl p-8 overflow-hidden">
-                            {/* Decorative Top Bar */}
-                            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-indigo-600" />
-                            
-                            <div className="mb-8 relative">
-                                <h2 className="text-3xl font-bold text-white mb-2">
-                                    {isRegister ? 'Initialize Protocol' : 'Access Terminal'}
-                                </h2>
-                                <p className="text-slate-400 text-sm">
-                                    {isRegister ? 'Create new clearance identity' : 'Enter credentials to proceed'}
-                                </p>
-                                <div className="absolute -right-4 -top-4 opacity-10">
-                                    <Key className="w-24 h-24 text-white rotate-12" />
+                    <div className="panel p-7 sm:p-8 relative overflow-hidden scanline">
+                        {/* Header accent */}
+                        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
+
+                        <div className="mb-7">
+                            <p className="eyebrow mb-2">Secure access</p>
+                            <h2 className="text-2xl font-bold text-white tracking-tight">
+                                {isRegister ? 'Create operator account' : 'Sign in to console'}
+                            </h2>
+                            <p className="text-[13px] text-ink-500 mt-1.5">
+                                {isRegister ? 'Provision a new analyst identity' : 'Authenticate to continue to your workspace'}
+                            </p>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <AnimatePresence mode="popLayout">
+                                {isRegister && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        transition={{ duration: 0.3, ease }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="relative">
+                                            <Fingerprint className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600" />
+                                            <input
+                                                type="text"
+                                                placeholder="Operator alias"
+                                                value={username}
+                                                onChange={(e) => setUsername(e.target.value)}
+                                                className="w-full bg-white/[0.03] border border-line rounded-lg py-2.5 pl-10 pr-4 text-sm text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all font-mono"
+                                                required
+                                            />
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            <div className="space-y-3.5">
+                                <div className="relative">
+                                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600" />
+                                    <input
+                                        type="email"
+                                        placeholder="name@organization.com"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        className="w-full bg-white/[0.03] border border-line rounded-lg py-2.5 pl-10 pr-4 text-sm text-ink-100 placeholder:text-ink-700 hover:border-line-strong focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all font-mono"
+                                        required
+                                    />
                                 </div>
-                            </div>
-
-                            <form onSubmit={handleSubmit} className="space-y-5">
-                                <AnimatePresence mode="popLayout">
-                                    {isRegister && (
-                                        <motion.div
-                                            initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                                            animate={{ opacity: 1, height: 'auto', marginBottom: 20 }}
-                                            exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="relative group/input">
-                                                <Fingerprint className="absolute left-4 top-3.5 w-5 h-5 text-slate-500 group-focus-within/input:text-cyan-400 transition-colors" />
-                                                <input
-                                                    type="text"
-                                                    placeholder="Operator Alias"
-                                                    value={username}
-                                                    onChange={(e) => setUsername(e.target.value)}
-                                                    className="w-full bg-slate-900/50 border border-slate-700 rounded-xl py-3 pl-12 pr-4 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all font-mono"
-                                                    required
-                                                />
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-
-                                <div className="space-y-4">
-                                    <div className="relative group/input">
-                                        <Mail className="absolute left-4 top-3.5 w-5 h-5 text-slate-500 group-focus-within/input:text-cyan-400 transition-colors" />
-                                        <input
-                                            type="email"
-                                            placeholder="Corporate Email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            className="w-full bg-slate-900/50 border border-slate-700 rounded-xl py-3 pl-12 pr-4 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all font-mono"
-                                            required
-                                        />
-                                    </div>
-
-                                    <div className="relative group/input">
-                                        <Lock className="absolute left-4 top-3.5 w-5 h-5 text-slate-500 group-focus-within/input:text-cyan-400 transition-colors" />
-                                        <input
-                                            type="password"
-                                            placeholder="Secure Passkey"
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full bg-slate-900/50 border border-slate-700 rounded-xl py-3 pl-12 pr-4 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all font-mono"
-                                            required
-                                        />
-                                    </div>
+                                <div className="relative">
+                                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600" />
+                                    <input
+                                        type="password"
+                                        placeholder="••••••••••••"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="w-full bg-white/[0.03] border border-line rounded-lg py-2.5 pl-10 pr-4 text-sm text-ink-100 placeholder:text-ink-700 hover:border-line-strong focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all font-mono"
+                                        required
+                                    />
                                 </div>
-
-                                <button
-                                    type="submit"
-                                    disabled={isLoading}
-                                    className="w-full relative overflow-hidden bg-white text-slate-950 hover:bg-cyan-50 font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed group/btn shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:shadow-[0_0_25px_rgba(255,255,255,0.5)]"
-                                >
-                                    {isLoading ? (
-                                        <>
-                                            <Loader2 className="w-5 h-5 animate-spin" />
-                                            <span>Processing Request...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span>{isRegister ? 'Confirm Identity' : 'Authenticate'}</span>
-                                            <ChevronRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
-                                        </>
-                                    )}
-                                </button>
-                            </form>
-
-                            <div className="my-8 flex items-center gap-4">
-                                <div className="h-px bg-slate-800 flex-1" />
-                                <span className="text-[10px] font-bold uppercase text-slate-600 tracking-wider">Federated Access</span>
-                                <div className="h-px bg-slate-800 flex-1" />
                             </div>
 
                             <button
-                                onClick={handleGoogle}
+                                type="submit"
                                 disabled={isLoading}
-                                className="w-full bg-slate-900 border border-slate-700 hover:border-slate-500 hover:bg-slate-800 text-slate-300 font-medium py-3 rounded-xl flex items-center justify-center gap-3 transition-all duration-300 group/google"
+                                className="w-full relative overflow-hidden bg-accent text-void hover:bg-accent-strong font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_24px_rgba(34,211,238,0.2)] hover:shadow-[0_0_32px_rgba(34,211,238,0.35)] group/btn"
                             >
-                                <Chrome className="w-5 h-5 group-hover/google:text-white transition-colors" />
-                                <span>Sign in with Google</span>
+                                {isLoading ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        <span className="text-sm">Authenticating…</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="text-sm">{isRegister ? 'Create account' : 'Sign in'}</span>
+                                        <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform" />
+                                    </>
+                                )}
                             </button>
+                        </form>
 
-                            <div className="text-center mt-6">
-                                <button
-                                    onClick={() => setIsRegister(!isRegister)}
-                                    className="text-sm text-slate-500 hover:text-cyan-400 transition-colors font-medium"
-                                >
-                                    {isRegister 
-                                        ? 'Existing User? Return to Login' 
-                                        : 'New Agent? Request Clearance'}
-                                </button>
-                            </div>
+                        <div className="my-6 flex items-center gap-4">
+                            <div className="h-px bg-line-subtle flex-1" />
+                            <span className="eyebrow">or continue with</span>
+                            <div className="h-px bg-line-subtle flex-1" />
+                        </div>
+
+                        <button
+                            onClick={handleGoogle}
+                            disabled={isLoading}
+                            className="w-full bg-white/[0.03] border border-line hover:border-line-strong hover:bg-white/[0.05] text-ink-200 font-medium py-2.5 rounded-lg flex items-center justify-center gap-3 transition-all duration-200 text-sm"
+                        >
+                            <Chrome className="w-4 h-4" />
+                            <span>Google</span>
+                        </button>
+
+                        <div className="text-center mt-6">
+                            <button
+                                onClick={() => setIsRegister(!isRegister)}
+                                className="text-[13px] text-ink-500 hover:text-accent transition-colors font-medium"
+                            >
+                                {isRegister
+                                    ? 'Already have an account? Sign in'
+                                    : 'New operator? Create account'}
+                            </button>
                         </div>
                     </div>
-                    
-                    {/* Disclaimer */}
-                    <div className="mt-8 text-center">
-                        <p className="text-[10px] text-slate-600 font-mono">
-                            UNAUTHORIZED ACCESS TO THIS SYSTEM IS STRICTLY PROHIBITED.<br/>
-                            ALL IP ADDRESSES ARE LOGGED AND MONITORED.
-                        </p>
+
+                    {/* Session metadata */}
+                    <div className="mt-6 flex items-center justify-center gap-5 text-ink-600">
+                        <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider">
+                            <Globe className="w-3 h-3" /> TLS 1.3
+                        </span>
+                        <span className="w-px h-3 bg-line" />
+                        <span className="text-[10px] font-mono uppercase tracking-wider">SOC · US-EAST</span>
+                        <span className="w-px h-3 bg-line" />
+                        <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider">
+                            <ShieldCheck className="w-3 h-3" /> MFA ready
+                        </span>
                     </div>
                 </motion.div>
             </div>

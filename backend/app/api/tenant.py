@@ -6,6 +6,7 @@ sanitized tenant-tagged audit logging.
 """
 from __future__ import annotations
 
+import asyncio
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -55,7 +56,7 @@ def _resolve_or_raise(request: Request, db: Session, tenant_id: str):
 
 
 @router.get("/me/memberships")
-async def list_my_memberships(request: Request, db: Session = Depends(get_db)):
+def list_my_memberships(request: Request, db: Session = Depends(get_db)):
     user = getattr(getattr(request, "state", None), "user", None)
     if not user or not user.get("uid"):
         raise HTTPException(status_code=401, detail="Authentication required.")
@@ -66,7 +67,7 @@ async def list_my_memberships(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/{tenant_id}/incidents")
-async def list_tenant_incidents(
+def list_tenant_incidents(
     tenant_id: str,
     request: Request,
     q: Optional[str] = None,
@@ -90,7 +91,7 @@ async def list_tenant_incidents(
 
 
 @router.get("/{tenant_id}/incidents/{incident_id}")
-async def get_tenant_incident(
+def get_tenant_incident(
     tenant_id: str,
     incident_id: str,
     request: Request,
@@ -116,7 +117,7 @@ async def get_tenant_incident(
 
 
 @router.post("/{tenant_id}/incidents/{incident_id}/notes")
-async def add_tenant_incident_note(
+def add_tenant_incident_note(
     tenant_id: str,
     incident_id: str,
     body: TenantNoteCreateRequest,
@@ -155,7 +156,7 @@ async def add_tenant_incident_note(
 
 
 @router.get("/{tenant_id}/events")
-async def list_tenant_events(
+def list_tenant_events(
     tenant_id: str,
     request: Request,
     limit: int = 50,
@@ -186,7 +187,7 @@ async def list_tenant_events(
 
 
 @router.get("/{tenant_id}/soar/actions")
-async def list_tenant_soar_actions(
+def list_tenant_soar_actions(
     tenant_id: str,
     request: Request,
     limit: int = 50,
@@ -221,7 +222,7 @@ async def create_tenant_soar_action(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    ctx = _resolve_or_raise(request, db, tenant_id)
+    ctx = await asyncio.to_thread(_resolve_or_raise, request, db, tenant_id)
     try:
         ctx.require_permission("update_incidents")
     except TenantAccessError as err:
@@ -238,7 +239,7 @@ async def create_tenant_soar_action(
 
 
 @router.get("/{tenant_id}/audit")
-async def list_tenant_audit_logs(
+def list_tenant_audit_logs(
     tenant_id: str,
     request: Request,
     limit: int = 50,

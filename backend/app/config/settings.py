@@ -50,6 +50,18 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     
+    # Decision attestation (HMAC-SHA256)
+    # Dedicated signing key — kept separate from SECRET_KEY so JWT/session
+    # key rotation does not silently invalidate forensic attestations.
+    ATTESTATION_SECRET_KEY: str = Field(default="", env="ATTESTATION_SECRET_KEY")
+    # Key version recorded inside every signed payload (e.g. "v1").
+    ATTESTATION_KEY_VERSION: str = Field(default="v1", env="ATTESTATION_KEY_VERSION")
+    # Optional JSON key ring for verifying signatures made under retired
+    # versions, e.g. ATTESTATION_KEY_RING='{"v1":"...","v2":"..."}'.
+    # Rotation: generate a new key, add old key to the ring under its
+    # version, bump ATTESTATION_KEY_VERSION, set ATTESTATION_SECRET_KEY.
+    ATTESTATION_KEY_RING: str = Field(default="", env="ATTESTATION_KEY_RING")
+
     # Artifact Integrity Verification
     VERIFY_ARTIFACTS: bool = Field(default=True, env="VERIFY_ARTIFACTS")
 

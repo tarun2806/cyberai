@@ -2,151 +2,183 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { 
-    ShieldCheck, 
-    LayoutDashboard, 
+import {
+    ShieldCheck,
+    LayoutDashboard,
     Building2,
-    ShieldAlert, 
-    Bug, 
-    Activity, 
-    Bot, 
-    MessageSquare, 
-    FileText, 
+    ShieldAlert,
+    Bug,
+    Activity,
+    Bot,
+    MessageSquare,
+    FileText,
     Settings,
     LogOut,
-    AlertTriangle
+    AlertTriangle,
+    Hexagon
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
-const navItems = [
-    { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { href: '/dashboard/workspace', icon: Building2, label: 'Workspace' },
-    { href: '/dashboard/incidents', icon: AlertTriangle, label: 'Incidents' },
-    { href: '/dashboard/phishing', icon: ShieldAlert, label: 'Phishing Detection' },
-    { href: '/dashboard/malware', icon: Bug, label: 'Malware Analysis' },
-    { href: '/dashboard/network', icon: Activity, label: 'Network Monitor' },
-    { href: '/dashboard/ai-autopilot', icon: Bot, label: 'Automation Engine' },
-    { href: '/dashboard/chatbot', icon: MessageSquare, label: 'Security Assistant' },
-    { href: '/dashboard/logs', icon: FileText, label: 'Logs & Activity' },
+const navSections = [
+    {
+        label: 'Operations',
+        items: [
+            { href: '/dashboard', icon: LayoutDashboard, label: 'Overview' },
+            { href: '/dashboard/incidents', icon: AlertTriangle, label: 'Incidents' },
+            { href: '/dashboard/network', icon: Activity, label: 'Network Monitor' },
+            { href: '/dashboard/logs', icon: FileText, label: 'Logs & Activity' },
+        ]
+    },
+    {
+        label: 'Detection',
+        items: [
+            { href: '/dashboard/phishing', icon: ShieldAlert, label: 'Phishing' },
+            { href: '/dashboard/malware', icon: Bug, label: 'Malware' },
+        ]
+    },
+    {
+        label: 'Intelligence',
+        items: [
+            { href: '/dashboard/ai-autopilot', icon: Bot, label: 'Autopilot' },
+            { href: '/dashboard/chatbot', icon: MessageSquare, label: 'Assistant' },
+            { href: '/dashboard/workspace', icon: Building2, label: 'Workspace' },
+        ]
+    },
 ]
 
 export default function Sidebar() {
     const pathname = usePathname()
     const router = useRouter()
     const { profile, logout } = useAuth()
-    const username = profile?.displayName || 'User'
+    const username = profile?.displayName || 'Operator'
     const role = profile?.role || 'Analyst'
+    const initial = (profile?.displayName || profile?.email || 'O').charAt(0).toUpperCase()
 
     const handleLogout = async () => {
         await logout()
         router.push('/')
     }
 
+    const isActive = (href: string) =>
+        href === '/dashboard'
+            ? pathname === '/dashboard'
+            : pathname === href || pathname.startsWith(href + '/')
+
     return (
-        <aside className="w-80 h-full border-r border-slate-800/60 bg-slate-950/30 backdrop-blur-md flex flex-col relative overflow-hidden">
-            {/* Logo Section */}
-            <div className="p-6 pb-2">
-                <div className="flex items-center gap-4 mb-8 relative group">
-                    <div className="absolute inset-0 bg-cyan-500 blur-lg opacity-10 group-hover:opacity-30 transition-opacity" />
-                    <div className="relative w-12 h-12 bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 rounded-xl flex items-center justify-center shadow-xl">
-                        <ShieldCheck className="w-7 h-7 text-cyan-400" />
+        <aside className="w-[264px] h-full flex flex-col relative border-r border-line-subtle bg-void/60 backdrop-blur-xl">
+            {/* Top hairline accent */}
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent" />
+
+            {/* Logo */}
+            <div className="px-5 pt-6 pb-5">
+                <Link href="/dashboard" className="flex items-center gap-3 group">
+                    <div className="relative">
+                        <div className="absolute inset-0 bg-accent/30 blur-lg rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                        <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-panel to-overlay border border-line-strong flex items-center justify-center">
+                            <Hexagon className="w-5 h-5 text-accent" strokeWidth={2.2} />
+                            <ShieldCheck className="w-2.5 h-2.5 text-accent absolute" strokeWidth={3} />
+                        </div>
                     </div>
                     <div>
-                        <h1 className="text-xl font-black text-white tracking-tight leading-none">
-                            CYBER<span className="text-cyan-400">AI</span>
-                        </h1>
-                        <p className="text-[10px] text-slate-500 font-mono font-medium tracking-widest mt-1 uppercase">
-                            Enterprise SOC v2.4
-                        </p>
+                        <div className="flex items-baseline gap-1.5">
+                            <span className="text-[15px] font-bold tracking-tight text-white leading-none">SENTINEL</span>
+                        </div>
+                        <span className="eyebrow mt-1 block">CyberAI · SOC</span>
                     </div>
-                </div>
+                </Link>
 
-                <div className="flex items-center gap-2 mb-6 px-3 py-2 bg-slate-900/50 border border-emerald-500/20 rounded-lg">
-                    <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-xs font-mono text-emerald-500 font-bold uppercase tracking-wider">System Operational</span>
+                {/* System status pill */}
+                <div className="mt-5 flex items-center gap-2 px-3 py-2 rounded-lg border border-emerald-400/15 bg-emerald-400/[0.05]">
+                    <span className="status-dot bg-emerald-400 text-emerald-400" />
+                    <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-emerald-300">
+                        All systems nominal
+                    </span>
                 </div>
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 overflow-y-auto px-4 space-y-1 scrollbar-hide py-2">
-                <p className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Main Terminal</p>
-                
-                {navItems.map((item) => {
-                    const isActive =
-                        pathname === item.href ||
-                        (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'))
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={cn(
-                                "group flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 relative overflow-hidden",
-                                isActive 
-                                    ? "bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border border-cyan-500/20" 
-                                    : "hover:bg-slate-800/50 border border-transparent"
-                            )}
-                        >
-                            {isActive && (
-                                <motion.div
-                                    layoutId="activeTab"
-                                    className="absolute inset-0 bg-cyan-500/5"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                />
-                            )}
-                            <item.icon className={cn(
-                                "w-5 h-5 transition-colors relative z-10", 
-                                isActive ? "text-cyan-400" : "text-slate-500 group-hover:text-slate-300"
-                            )} />
-                            <span className={cn(
-                                "text-sm font-medium relative z-10 transition-colors",
-                                isActive ? "text-cyan-50" : "text-slate-400 group-hover:text-slate-200"
-                            )}>
-                                {item.label}
-                            </span>
-                            {isActive && (
-                                <div className="absolute right-3 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.5)] animate-pulse" />
-                            )}
-                        </Link>
-                    )
-                })}
+            <nav className="flex-1 overflow-y-auto scrollbar-hide px-3 pb-4 space-y-6">
+                {navSections.map((section) => (
+                    <div key={section.label}>
+                        <p className="eyebrow px-3 mb-2">{section.label}</p>
+                        <div className="space-y-0.5">
+                            {section.items.map((item) => {
+                                const active = isActive(item.href)
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={cn(
+                                            "group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all duration-200 border border-transparent",
+                                            active
+                                                ? "nav-active text-white"
+                                                : "text-ink-400 hover:text-ink-100 hover:bg-white/[0.04] hover:border-line-subtle"
+                                        )}
+                                    >
+                                        {active && (
+                                            <motion.span
+                                                layoutId="nav-indicator"
+                                                className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-accent shadow-[0_0_12px_rgba(34,211,238,0.7)]"
+                                                transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                                            />
+                                        )}
+                                        <item.icon
+                                            className={cn(
+                                                "w-[18px] h-[18px] transition-colors shrink-0",
+                                                active ? "text-accent" : "text-ink-500 group-hover:text-ink-200"
+                                            )}
+                                            strokeWidth={active ? 2.2 : 1.8}
+                                        />
+                                        <span className="truncate">{item.label}</span>
+                                        {active && (
+                                            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent/80 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                                        )}
+                                    </Link>
+                                )
+                            })}
+                        </div>
+                    </div>
+                ))}
 
-                <div className="my-6 border-t border-slate-800/50" />
-
-                <p className="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Configuration</p>
-                <Link
-                    href="/dashboard/settings"
-                    className={cn(
-                        "group flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-800/50 border border-transparent mb-1",
-                        pathname === '/dashboard/settings' && "bg-slate-800/50 border-cyan-500/20"
-                    )}
-                >
-                    <Settings className="w-5 h-5 text-slate-500 group-hover:text-cyan-400 transition-colors" />
-                    <span className="text-sm font-medium text-slate-400 group-hover:text-slate-200 transition-colors">Settings</span>
-                </Link>
+                <div className="pt-2">
+                    <p className="eyebrow px-3 mb-2">Configuration</p>
+                    <Link
+                        href="/dashboard/settings"
+                        className={cn(
+                            "group flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all duration-200 border border-transparent",
+                            pathname.startsWith('/dashboard/settings')
+                                ? "nav-active text-white"
+                                : "text-ink-400 hover:text-ink-100 hover:bg-white/[0.04] hover:border-line-subtle"
+                        )}
+                    >
+                        <Settings className={cn(
+                            "w-[18px] h-[18px] transition-colors",
+                            pathname.startsWith('/dashboard/settings') ? "text-accent" : "text-ink-500 group-hover:text-ink-200"
+                        )} strokeWidth={1.8} />
+                        <span>Settings</span>
+                    </Link>
+                </div>
             </nav>
 
-            {/* Profile Footer */}
-            <div className="p-4 border-t border-slate-800/60 bg-slate-950/50">
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/50 border border-slate-800 hover:border-slate-700 transition-colors group">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">
-                        {username.charAt(0).toUpperCase()}
+            {/* Profile footer */}
+            <div className="p-3 border-t border-line-subtle bg-void/40">
+                <div className="flex items-center gap-3 p-2.5 rounded-xl border border-line-subtle bg-white/[0.02]">
+                    <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-accent/20 to-violet/20 border border-accent/20 flex items-center justify-center text-accent font-bold text-sm font-mono">
+                        {initial}
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-white truncate">{username}</p>
-                        <p className="text-xs text-slate-500 truncate font-mono uppercase">{role}</p>
+                        <p className="text-[13px] font-semibold text-ink-100 truncate">{username}</p>
+                        <p className="text-[10px] font-mono uppercase tracking-wider text-ink-500 truncate">{role}</p>
                     </div>
+                    <button
+                        onClick={handleLogout}
+                        aria-label="Sign out"
+                        className="p-2 rounded-lg text-ink-500 hover:text-red-300 hover:bg-red-400/10 transition-colors"
+                    >
+                        <LogOut className="w-4 h-4" />
+                    </button>
                 </div>
-                
-                <button
-                    onClick={handleLogout}
-                    className="w-full mt-3 flex items-center justify-center gap-2 p-2.5 rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-red-500 hover:text-red-400 text-xs font-bold uppercase tracking-wider transition-all"
-                >
-                    <LogOut className="w-3 h-3" />
-                    Disconnect
-                </button>
             </div>
         </aside>
     )

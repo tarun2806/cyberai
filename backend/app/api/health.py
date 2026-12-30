@@ -6,6 +6,7 @@ from ..db.session import get_db
 from ..config.settings import settings
 from ..model_loader import ModelLoader
 from ..security.firebase_auth import get_firebase_status
+import asyncio
 import time
 
 router = APIRouter()
@@ -39,7 +40,7 @@ async def readiness_probe(db: Session = Depends(get_db)):
 
     # 1. Check Database
     try:
-        db.execute(text("SELECT 1"))
+        await asyncio.to_thread(db.execute, text("SELECT 1"))
         checks["database"] = "ok"
     except Exception:
         checks["database"] = "unavailable"
@@ -81,7 +82,7 @@ async def health_check(db: Session = Depends(get_db)):
     # Check Database
     db_status = "unhealthy"
     try:
-        db.execute(text("SELECT 1"))
+        await asyncio.to_thread(db.execute, text("SELECT 1"))
         db_status = "healthy"
     except Exception:
         pass

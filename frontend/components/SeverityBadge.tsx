@@ -1,37 +1,52 @@
 import React from 'react'
+import { cn } from '@/lib/utils'
 
 interface SeverityBadgeProps {
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'INSUFFICIENT_EVIDENCE' | 'PARTIAL_ANALYSIS' | 'INVALID_INPUT' | string
   className?: string
 }
 
-const severityConfig: Record<string, { color: string; label: string }> = {
+const severityConfig: Record<string, { dot: string; text: string; border: string; label: string }> = {
   LOW: {
-    color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+    dot: 'bg-emerald-400',
+    text: 'text-emerald-300',
+    border: 'border-emerald-400/20 bg-emerald-400/[0.07]',
     label: 'Low'
   },
   MEDIUM: {
-    color: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+    dot: 'bg-amber-400',
+    text: 'text-amber-300',
+    border: 'border-amber-400/20 bg-amber-400/[0.07]',
     label: 'Medium'
   },
   HIGH: {
-    color: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
+    dot: 'bg-orange-400',
+    text: 'text-orange-300',
+    border: 'border-orange-400/20 bg-orange-400/[0.07]',
     label: 'High'
   },
   CRITICAL: {
-    color: 'bg-red-500/10 text-red-500 border-red-500/20',
+    dot: 'bg-red-400',
+    text: 'text-red-300',
+    border: 'border-red-400/25 bg-red-400/[0.08]',
     label: 'Critical'
   },
   INSUFFICIENT_EVIDENCE: {
-    color: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
+    dot: 'bg-ink-500',
+    text: 'text-ink-400',
+    border: 'border-ink-500/30 bg-ink-500/[0.08]',
     label: 'Insufficient Evidence'
   },
   PARTIAL_ANALYSIS: {
-    color: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+    dot: 'bg-amber-400',
+    text: 'text-amber-300',
+    border: 'border-amber-400/25 bg-amber-400/[0.08]',
     label: 'Partial Analysis'
   },
   INVALID_INPUT: {
-    color: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
+    dot: 'bg-rose-400',
+    text: 'text-rose-300',
+    border: 'border-rose-400/25 bg-rose-400/[0.08]',
     label: 'Invalid Telemetry'
   }
 }
@@ -39,9 +54,15 @@ const severityConfig: Record<string, { color: string; label: string }> = {
 export function SeverityBadge({ severity, className = '' }: SeverityBadgeProps) {
   // Never silently render unknown/unavailable severities as green LOW
   const config = severityConfig[severity] || severityConfig.INSUFFICIENT_EVIDENCE
-  
+
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${config.color} ${className}`}>
+    <span className={cn(
+      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-wide border font-mono',
+      config.border,
+      config.text,
+      className
+    )}>
+      <span className={cn('w-1.5 h-1.5 rounded-full', config.dot)} />
       {config.label}
     </span>
   )

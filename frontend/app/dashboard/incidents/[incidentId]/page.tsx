@@ -16,6 +16,11 @@ import { ContainmentPanel } from '@/components/incidents/ContainmentPanel'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useSocket } from '@/contexts/SocketContext'
+import { ArrowLeft, Loader2, UserPlus } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const inputClass = "w-full bg-white/[0.03] border border-line rounded-lg px-3 py-2 text-[13px] text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all"
+const selectClass = "bg-white/[0.03] border border-line rounded-lg px-3 py-1.5 text-[13px] font-semibold text-ink-100 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 transition-all disabled:opacity-50"
 
 export default function IncidentDetailPage() {
   const params = useParams()
@@ -23,22 +28,19 @@ export default function IncidentDetailPage() {
   const { profile } = useAuth()
   const { success, error: showError } = useToast()
   const { onIncidentEvent, removeIncidentEventListener } = useSocket()
-  
+
   const incidentId = params.incidentId as string
-  
+
   const [incident, setIncident] = useState<Incident | null>(null)
   const [notes, setNotes] = useState<IncidentNote[]>([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState<string | null>(null)
-  
-  // Note creation
+
   const [newNote, setNewNote] = useState('')
   const [addingNote, setAddingNote] = useState(false)
-  
-  // Status update
+
   const [updatingStatus, setUpdatingStatus] = useState(false)
-  
-  // Assignment
+
   const [assignedToInput, setAssignedToInput] = useState('')
   const [updatingAssignment, setUpdatingAssignment] = useState(false)
 
@@ -50,7 +52,7 @@ export default function IncidentDetailPage() {
         api.getIncident(incidentId),
         api.getIncidentNotes(incidentId)
       ])
-      
+
       const inc = incidentData as Incident
       setIncident(inc)
       setNotes((notesData as IncidentNotesResponse).notes || [])
@@ -71,7 +73,6 @@ export default function IncidentDetailPage() {
   // Real-time WebSocket incident updates for targeted incident
   useEffect(() => {
     const handleIncidentEvent = (event: any) => {
-      // Refresh detail if event is for this incident
       if (event.incident_id === incidentId || (event.data && event.data.incident_id === incidentId)) {
         fetchIncidentData()
       }
@@ -111,7 +112,7 @@ export default function IncidentDetailPage() {
 
   const handleAddNote = async () => {
     if (!newNote.trim()) return
-    
+
     try {
       setAddingNote(true)
       await api.addIncidentNote(incidentId, newNote.trim())
@@ -127,53 +128,55 @@ export default function IncidentDetailPage() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-7xl mx-auto text-center py-20">
-        <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-cyan-400 mb-4" />
-        <h2 className="text-xl font-bold text-white">Loading Analyst Intelligence</h2>
-        <p className="text-slate-400 text-sm mt-1">Retrieving evidence chains and correlation graph...</p>
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <div className="w-12 h-12 rounded-xl border border-accent/25 bg-accent/[0.06] flex items-center justify-center mb-5">
+          <Loader2 className="w-5 h-5 text-accent animate-spin" />
+        </div>
+        <h2 className="text-[15px] font-semibold text-ink-100">Loading incident intelligence</h2>
+        <p className="text-[13px] text-ink-500 mt-1.5 font-mono">Retrieving evidence chains and correlation graph…</p>
       </div>
     )
   }
 
   if (fetchError || !incident) {
     return (
-      <div className="p-6 max-w-7xl mx-auto space-y-4">
-        <Link href="/dashboard/incidents" className="text-slate-400 hover:text-white text-sm flex items-center gap-1">
-          ← Back to Incidents
+      <div className="space-y-4">
+        <Link href="/dashboard/incidents" className="text-[13px] text-ink-400 hover:text-accent transition-colors inline-flex items-center gap-1.5">
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to incidents
         </Link>
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-6 text-red-400">
-          <h3 className="font-bold text-lg">Error Loading Incident</h3>
-          <p className="text-sm mt-1">{fetchError || 'Incident requested does not exist or access was denied.'}</p>
+        <div className="rounded-xl border border-red-400/25 bg-red-400/[0.06] p-6">
+          <h3 className="font-semibold text-red-200">Error loading incident</h3>
+          <p className="text-[13px] text-red-300/80 mt-1.5">{fetchError || 'Incident requested does not exist or access was denied.'}</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
-      {/* Top Breadcrumb & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <button
             onClick={() => router.push('/dashboard/incidents')}
-            className="text-slate-400 hover:text-cyan-400 text-sm font-medium inline-flex items-center gap-1.5 transition-colors mb-2"
+            className="text-[13px] text-ink-400 hover:text-accent transition-colors inline-flex items-center gap-1.5 mb-3"
           >
-            ← Return to Incident List
+            <ArrowLeft className="w-3.5 h-3.5" /> Incident command
           </button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-white font-mono">{incident.incident_id}</h1>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-[24px] font-bold text-white font-mono tracking-tight">{incident.incident_id}</h1>
             <SeverityBadge severity={incident.severity as any} />
           </div>
         </div>
 
-        {/* Quick Analyst Status Dropdown */}
-        <div className="bg-slate-800/80 border border-slate-700/70 rounded-xl p-3 flex items-center gap-3 shadow-md">
-          <span className="text-xs uppercase font-semibold tracking-wider text-slate-400">Lifecycle Status:</span>
+        {/* Status control */}
+        <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-line bg-white/[0.03]">
+          <span className="eyebrow">Lifecycle</span>
           <select
             value={incident.status}
             onChange={(e) => handleStatusChange(e.target.value)}
             disabled={updatingStatus}
-            className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white font-semibold focus:outline-none focus:border-cyan-500 disabled:opacity-50"
+            className={selectClass}
           >
             <option value="OPEN">Open</option>
             <option value="INVESTIGATING">Investigating</option>
@@ -181,156 +184,117 @@ export default function IncidentDetailPage() {
             <option value="RESOLVED">Resolved</option>
             <option value="CLOSED">Closed</option>
           </select>
-          {updatingStatus && <span className="text-xs text-cyan-400 animate-pulse font-mono">Updating...</span>}
+          {updatingStatus && <Loader2 className="w-3.5 h-3.5 text-accent animate-spin" />}
         </div>
       </div>
 
-      {/* Overview Cards Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Primary Vector</div>
-          <div className="text-white font-semibold text-sm mt-1 truncate">{incident.primary_threat_type}</div>
-        </div>
-
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Aggregate Score</div>
-          <div className="text-amber-400 font-mono font-bold text-base mt-1">
-            {(incident.aggregate_score * 100).toFixed(0)}%
+      {/* KPI strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { label: 'Primary vector', value: incident.primary_threat_type, mono: false, accent: false },
+          { label: 'Aggregate score', value: `${(incident.aggregate_score * 100).toFixed(0)}%`, mono: true, accent: true },
+          { label: 'Threat events', value: String(incident.event_count), mono: true, accent: false },
+          { label: 'Target IP / user', value: incident.source_ip || incident.user_id || 'N/A', mono: true, accent: false },
+          { label: 'First seen', value: incident.first_seen ? new Date(incident.first_seen).toLocaleString() : 'N/A', mono: true, accent: false },
+          { label: 'Assigned analyst', value: incident.assigned_to || 'Unassigned', mono: false, accent: false },
+        ].map((item) => (
+          <div key={item.label} className="panel px-4 py-3">
+            <div className="eyebrow mb-1.5">{item.label}</div>
+            <div className={cn(
+              'text-[13px] font-semibold truncate',
+              item.mono && 'font-mono',
+              item.accent ? 'text-amber-300' : 'text-ink-100'
+            )}>
+              {item.value}
+            </div>
           </div>
-        </div>
-
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Threat Events</div>
-          <div className="text-white font-mono font-bold text-base mt-1">{incident.event_count}</div>
-        </div>
-
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Target IP / User</div>
-          <div className="text-cyan-300 font-mono text-xs mt-1 truncate">
-            {incident.source_ip || incident.user_id || 'N/A'}
-          </div>
-        </div>
-
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">First Seen</div>
-          <div className="text-slate-300 text-xs mt-1 truncate font-mono">
-            {incident.first_seen ? new Date(incident.first_seen).toLocaleString() : 'N/A'}
-          </div>
-        </div>
-
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Assigned Analyst</div>
-          <div className="text-purple-300 text-xs font-medium mt-1 truncate">
-            {incident.assigned_to || 'Unassigned'}
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Assignment Control Box */}
-      <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">SOC Analyst Assignment</div>
-          <p className="text-slate-400 text-xs mt-0.5">Assign responsible SOC engineer for incident containment</p>
+      {/* Assignment */}
+      <div className="panel p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-violet/[0.08] border border-violet/20 flex items-center justify-center">
+            <UserPlus className="w-4 h-4 text-violet" />
+          </div>
+          <div>
+            <div className="text-[13px] font-semibold text-ink-100">Analyst assignment</div>
+            <p className="text-[11px] text-ink-500 mt-0.5">Route this incident to a responsible SOC engineer</p>
+          </div>
         </div>
         <div className="flex items-center gap-2 flex-1 max-w-md">
           <input
             type="text"
             value={assignedToInput}
             onChange={(e) => setAssignedToInput(e.target.value)}
-            placeholder="Enter analyst email (e.g. analyst@cyberai.internal)"
-            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+            placeholder="analyst@organization.com"
+            className={inputClass}
           />
           <button
             onClick={handleAssignmentChange}
             disabled={updatingAssignment}
-            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-accent hover:bg-accent-strong text-void rounded-lg text-[12px] font-bold whitespace-nowrap disabled:opacity-50 transition-colors shadow-[0_0_16px_rgba(34,211,238,0.15)]"
           >
-            {updatingAssignment ? 'Saving...' : 'Update Analyst'}
+            {updatingAssignment ? 'Saving…' : 'Assign'}
           </button>
         </div>
       </div>
 
-      {/* SECTION 1: XAI Decision Explanation */}
-      <section>
-        <DecisionExplanation incident={incident} />
-      </section>
-
-      {/* SECTION 1.5: MITRE ATT&CK Intelligence Mapping */}
-      <section>
-        <MitreTechniquePanel attackTechniques={incident.attack_techniques} />
-      </section>
-
-      {/* SECTION 2: ATT&CK Kill-Chain Visualization */}
-      <section>
-        <AttackChainTimeline attackChain={incident.attack_chain} />
-      </section>
-
-      {/* SECTION 3: Forensic Threat Evidence */}
-      <section>
-        <IncidentEvidence incidentId={incidentId} />
-      </section>
-
-      {/* SECTION 4: Correlated Related Incidents */}
-      <section>
-        <RelatedIncidents incidentId={incidentId} />
-      </section>
-
-      {/* SECTION 5: Chronological Incident Timeline */}
-      <section>
-        <IncidentTimeline incidentId={incidentId} />
-      </section>
-
-      {/* SECTION 5.5: Response & Containment (SOAR Phase 5.3) */}
+      {/* Investigation sections */}
+      <section><DecisionExplanation incident={incident} /></section>
+      <section><MitreTechniquePanel attackTechniques={incident.attack_techniques} /></section>
+      <section><AttackChainTimeline attackChain={incident.attack_chain} /></section>
+      <section><IncidentEvidence incidentId={incidentId} /></section>
+      <section><RelatedIncidents incidentId={incidentId} /></section>
+      <section><IncidentTimeline incidentId={incidentId} /></section>
       <ContainmentPanel incidentId={incidentId} userRole={profile?.role || 'analyst'} />
 
-      {/* SECTION 6: Analyst Notes (Safe Text Rendering) */}
-      <section className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-6 space-y-6">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-700/50">
+      {/* Analyst notes */}
+      <section className="panel p-6 space-y-5">
+        <div className="flex items-center justify-between pb-4 border-b border-line-subtle">
           <div>
-            <h3 className="text-lg font-semibold text-white">Analyst Notes & Audit Log</h3>
-            <p className="text-slate-400 text-xs mt-1">Append-only investigation log for SOC audit compliance.</p>
+            <h3 className="text-[15px] font-semibold text-white">Analyst notes & audit log</h3>
+            <p className="text-[12px] text-ink-500 mt-1">Append-only investigation record for SOC compliance</p>
           </div>
-          <span className="text-xs font-mono text-slate-400 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">
-            {notes.length} Notes Recorded
+          <span className="text-[10px] font-mono font-semibold text-ink-400 bg-white/[0.04] border border-line px-2.5 py-1 rounded-md uppercase tracking-wider">
+            {notes.length} notes
           </span>
         </div>
 
-        {/* Add Note Form */}
-        <div className="bg-slate-900/80 border border-slate-700/60 rounded-lg p-4 space-y-3">
+        <div className="rounded-xl border border-line bg-void/50 p-4 space-y-3">
           <textarea
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Add investigation findings, containment steps, or forensic notes..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 min-h-[90px]"
+            placeholder="Record findings, containment steps, or forensic observations…"
+            className="w-full bg-transparent border border-line rounded-lg p-3 text-[13px] text-ink-100 placeholder:text-ink-700 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/15 min-h-[90px] transition-all"
           />
           <div className="flex justify-end">
             <button
               onClick={handleAddNote}
               disabled={addingNote || !newNote.trim()}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold disabled:opacity-40 transition-colors"
+              className="px-4 py-2 bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-300 border border-emerald-400/25 rounded-lg text-[12px] font-bold disabled:opacity-40 transition-colors"
             >
-              {addingNote ? 'Saving Note...' : 'Add Analyst Note'}
+              {addingNote ? 'Saving…' : 'Add note'}
             </button>
           </div>
         </div>
 
-        {/* Notes List (Plain Text Escaped) */}
         {notes.length === 0 ? (
-          <div className="text-center py-6 text-slate-500 text-sm">
+          <div className="text-center py-8 text-[13px] text-ink-600">
             No analyst notes recorded for this incident yet.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {notes.map((note) => (
-              <div key={note.id} className="bg-slate-900/60 border border-slate-700/50 rounded-lg p-4">
-                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800">
-                  <span className="text-xs font-bold text-emerald-400">{note.author}</span>
-                  <span className="text-xs font-mono text-slate-400">
+              <div key={note.id} className="rounded-xl border border-line-subtle bg-white/[0.02] p-4">
+                <div className="flex items-center justify-between gap-2 mb-2.5 pb-2.5 border-b border-line-subtle">
+                  <span className="text-[12px] font-semibold text-emerald-300 font-mono">{note.author}</span>
+                  <span className="text-[11px] font-mono text-ink-500">
                     {note.created_at ? new Date(note.created_at).toLocaleString() : 'N/A'}
                   </span>
                 </div>
                 {/* Safe plain text rendering - React auto-escapes string content */}
-                <p className="text-slate-200 text-sm whitespace-pre-wrap leading-relaxed">
+                <p className="text-[13px] text-ink-200 whitespace-pre-wrap leading-relaxed">
                   {note.content}
                 </p>
               </div>

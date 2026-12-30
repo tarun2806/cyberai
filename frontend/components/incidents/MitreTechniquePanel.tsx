@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { AttackTechniquesData } from '@/lib/types/api'
+import { Target } from 'lucide-react'
 
 interface MitreTechniquePanelProps {
   attackTechniques?: AttackTechniquesData | null
@@ -13,11 +14,11 @@ export function MitreTechniquePanel({ attackTechniques }: MitreTechniquePanelPro
 
   if (!techniques || techniques.length === 0) {
     return (
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 backdrop-blur-md">
-        <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-2">
-          MITRE ATT&CK® Intelligence
+      <div className="panel p-5">
+        <h3 className="eyebrow mb-2">
+          MITRE ATT&CK® intelligence
         </h3>
-        <p className="text-xs text-slate-500 italic">
+        <p className="text-[11px] text-ink-600 italic">
           No ATT&CK technique established for current incident telemetry.
         </p>
       </div>
@@ -25,29 +26,30 @@ export function MitreTechniquePanel({ attackTechniques }: MitreTechniquePanelPro
   }
 
   return (
-    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5 backdrop-blur-md space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="panel p-5 space-y-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">
-            MITRE ATT&CK® Intelligence
+          <h3 className="text-[13px] font-semibold text-ink-200 uppercase tracking-wider flex items-center gap-2">
+            <Target className="w-4 h-4 text-red-300" />
+            MITRE ATT&CK® intelligence
           </h3>
-          <p className="text-xs text-slate-400">
-            Mapped Adversary Tactics & Techniques (v14)
+          <p className="text-[11px] text-ink-500 mt-0.5">
+            Mapped adversary tactics &amp; techniques (v14)
           </p>
         </div>
-        <span className="text-xs px-2.5 py-1 rounded-full bg-cyan-950/80 text-cyan-400 border border-cyan-800/50 font-mono font-medium">
-          {techniques.length} {techniques.length === 1 ? 'Technique' : 'Techniques'}
+        <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-accent/[0.08] text-accent border border-accent/25">
+          {techniques.length} {techniques.length === 1 ? 'technique' : 'techniques'}
         </span>
       </div>
 
       {/* Tactics Badges */}
       {tactics.length > 0 && (
         <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-xs text-slate-500 font-medium mr-1">Tactics:</span>
+          <span className="text-[10px] text-ink-600 font-mono uppercase tracking-wider mr-1">Tactics</span>
           {tactics.map((tactic) => (
             <span
               key={tactic}
-              className="text-xs px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-800/40 font-medium"
+              className="text-[11px] px-2 py-0.5 rounded-md bg-violet/[0.08] text-violet border border-violet/25 font-mono"
             >
               {tactic}
             </span>
@@ -66,29 +68,29 @@ export function MitreTechniquePanel({ attackTechniques }: MitreTechniquePanelPro
           return (
             <div
               key={`${tech.technique_id}:${tech.subtechnique_id}:${tech.source_vector}`}
-              className="p-3.5 rounded-lg bg-slate-950/70 border border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3"
+              className="p-3.5 rounded-lg bg-void/60 border border-line-subtle flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-red-950/80 text-red-400 border border-red-800/50">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-400/10 text-red-300 border border-red-400/25">
                     {displayId}
                   </span>
-                  <span className="text-sm font-semibold text-slate-100">
+                  <span className="text-[13px] font-semibold text-ink-100">
                     {displayName}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] text-ink-500 leading-relaxed">
                   {tech.reason}
                 </p>
               </div>
 
               <div className="flex items-center gap-3 self-end md:self-auto shrink-0">
-                <span className="text-xs px-2 py-1 rounded bg-slate-900 text-slate-400 border border-slate-800 font-mono">
+                <span className="text-[10px] px-2 py-1 rounded bg-void text-ink-500 border border-line font-mono uppercase tracking-wider">
                   {tech.source_vector}
                 </span>
                 <div className="text-right">
-                  <div className="text-[10px] text-slate-500 font-medium">Confidence</div>
-                  <div className="text-xs font-mono text-cyan-400 font-semibold">
+                  <div className="text-[9px] text-ink-600 font-mono uppercase tracking-wider">Confidence</div>
+                  <div className="text-[11px] font-mono text-accent font-semibold">
                     {Math.round(tech.confidence * 100)}%
                   </div>
                 </div>
@@ -100,3 +102,5 @@ export function MitreTechniquePanel({ attackTechniques }: MitreTechniquePanelPro
     </div>
   )
 }
+
+export default MitreTechniquePanel

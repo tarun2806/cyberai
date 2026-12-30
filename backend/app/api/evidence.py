@@ -42,7 +42,7 @@ def _resolve_tenant(request: Request, db: Session, tenant_id: str):
 
 
 @router.get("/{tenant_id}/evidence")
-async def list_tenant_evidence(
+def list_tenant_evidence(
     tenant_id: str,
     request: Request,
     module: Optional[str] = None,
@@ -71,7 +71,7 @@ async def list_tenant_evidence(
 
 
 @router.get("/{tenant_id}/evidence/summary")
-async def tenant_evidence_summary(
+def tenant_evidence_summary(
     tenant_id: str,
     request: Request,
     db: Session = Depends(get_db),
@@ -81,7 +81,7 @@ async def tenant_evidence_summary(
 
 
 @router.get("/{tenant_id}/evidence/incident/{incident_id}")
-async def list_incident_evidence(
+def list_incident_evidence(
     tenant_id: str,
     incident_id: str,
     request: Request,
@@ -105,7 +105,7 @@ async def list_incident_evidence(
 
 
 @router.get("/{tenant_id}/evidence/{evidence_id}")
-async def get_tenant_evidence(
+def get_tenant_evidence(
     tenant_id: str,
     evidence_id: str,
     request: Request,

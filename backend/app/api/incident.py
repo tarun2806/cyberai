@@ -13,6 +13,7 @@ Provides endpoints for:
 from fastapi import APIRouter, HTTPException, Depends, Request
 from sqlalchemy.orm import Session
 from typing import Optional, List
+import asyncio
 import logging
 
 from ..dependencies import get_inference_engine
@@ -39,7 +40,7 @@ def get_incident_manager():
 
 
 @router.get("", dependencies=[Depends(require_viewer)])
-async def list_incidents(
+def list_incidents(
     request: Request,
     status: Optional[str] = None,
     severity: Optional[str] = None,
@@ -97,7 +98,7 @@ async def list_incidents(
 # ============================================================
 
 @router.get("/search", dependencies=[Depends(require_viewer)])
-async def search_incidents_endpoint(
+def search_incidents_endpoint(
     request: Request,
     q: Optional[str] = None,
     incident_id: Optional[str] = None,
@@ -212,7 +213,7 @@ def _tenant_scoped_event_filter(incident):
 
 
 @router.get("/{incident_id}", dependencies=[Depends(require_viewer)])
-async def get_incident(
+def get_incident(
     incident_id: str,
     request: Request,
     db: Session = Depends(get_db)
@@ -262,7 +263,7 @@ async def get_incident(
 
 
 @router.get("/{incident_id}/events", dependencies=[Depends(require_viewer)])
-async def get_incident_events(
+def get_incident_events(
     incident_id: str,
     request: Request,
     db: Session = Depends(get_db)
@@ -301,7 +302,7 @@ async def get_incident_events(
 
 
 @router.get("/{incident_id}/timeline", dependencies=[Depends(require_viewer)])
-async def get_incident_timeline(
+def get_incident_timeline(
     incident_id: str,
     request: Request,
     db: Session = Depends(get_db)
@@ -329,7 +330,7 @@ async def get_incident_timeline(
 # ============================================================
 
 @router.get("/{incident_id}/export", dependencies=[Depends(require_viewer)])
-async def export_incident_forensics(
+def export_incident_forensics(
     incident_id: str,
     request: Request,
     db: Session = Depends(get_db)
@@ -405,7 +406,7 @@ async def export_incident_forensics(
 
 
 @router.get("/{incident_id}/audit", dependencies=[Depends(require_viewer)])
-async def get_incident_audit_log(
+def get_incident_audit_log(
     incident_id: str,
     request: Request,
     limit: int = 50,
@@ -460,7 +461,7 @@ async def get_incident_audit_log(
 
 
 @router.get("/{incident_id}/notes", dependencies=[Depends(require_viewer)])
-async def get_incident_notes(
+def get_incident_notes(
     incident_id: str,
     request: Request,
     db: Session = Depends(get_db)
@@ -496,19 +497,25 @@ async def update_incident_status(
     user = getattr(request.state, 'user', {})
     user_email = user.get('email', 'unknown')
 
-    incident = _get_incident_or_404(db, incident_id)
-    _enforce_incident_tenant(request, db, incident)
+    def _apply_status_update():
+        incident = _get_incident_or_404(db, incident_id)
+        _enforce_incident_tenant(request, db, incident)
+        incident_tenant_id = getattr(incident, "tenant_id", None)
 
-    incident_manager = get_incident_manager()
+        incident_manager = get_incident_manager()
 
-    try:
-        result = incident_manager.update_status(
-            incident_id=incident_id,
-            new_status=request_data.status,
-            user_email=user_email,
-            db=db
-        )
-        
+        try:
+            result = incident_manager.update_status(
+                incident_id=incident_id,
+                new_status=request_data.status,
+                user_email=user_email,
+                db=db
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except LookupError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
         # Audit log
         audit_metadata = Auditor.capture_metadata(request)
         Auditor.log_event(
@@ -521,20 +528,19 @@ async def update_incident_status(
                 "new_status": result.get("status")
             }
         )
-        
-        # Phase 3D.2: Broadcast status change
-        await manager.broadcast_incident_status_changed(
-            incident_id,
-            result.get("old_status"),
-            result.get("status"),
-            tenant_id=getattr(incident, "tenant_id", None),
-        )
-        
-        return result
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except LookupError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        return result, incident_tenant_id
+
+    result, incident_tenant_id = await asyncio.to_thread(_apply_status_update)
+
+    # Phase 3D.2: Broadcast status change
+    await manager.broadcast_incident_status_changed(
+        incident_id,
+        result.get("old_status"),
+        result.get("status"),
+        tenant_id=incident_tenant_id,
+    )
+
+    return result
 
 
 @router.patch("/{incident_id}/assignment", dependencies=[Depends(require_analyst)])
@@ -550,19 +556,23 @@ async def assign_incident(
     user = getattr(request.state, 'user', {})
     user_email = user.get('email', 'unknown')
 
-    incident = _get_incident_or_404(db, incident_id)
-    _enforce_incident_tenant(request, db, incident)
+    def _apply_assignment():
+        incident = _get_incident_or_404(db, incident_id)
+        _enforce_incident_tenant(request, db, incident)
+        incident_tenant_id = getattr(incident, "tenant_id", None)
 
-    incident_manager = get_incident_manager()
+        incident_manager = get_incident_manager()
 
-    try:
-        result = incident_manager.assign_incident(
-            incident_id=incident_id,
-            assigned_to=request_data.assigned_to,
-            user_email=user_email,
-            db=db
-        )
-        
+        try:
+            result = incident_manager.assign_incident(
+                incident_id=incident_id,
+                assigned_to=request_data.assigned_to,
+                user_email=user_email,
+                db=db
+            )
+        except LookupError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
         # Audit log
         audit_metadata = Auditor.capture_metadata(request)
         Auditor.log_event(
@@ -575,22 +585,23 @@ async def assign_incident(
                 "new_assigned_to": result.get("assigned_to")
             }
         )
-        
-        # Phase 3D.2: Broadcast assignment change
-        await manager.broadcast_incident_assigned(
-            incident_id,
-            result.get("old_assigned_to"),
-            result.get("assigned_to"),
-            tenant_id=getattr(incident, "tenant_id", None),
-        )
-        
-        return result
-    except LookupError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        return result, incident_tenant_id
+
+    result, incident_tenant_id = await asyncio.to_thread(_apply_assignment)
+
+    # Phase 3D.2: Broadcast assignment change
+    await manager.broadcast_incident_assigned(
+        incident_id,
+        result.get("old_assigned_to"),
+        result.get("assigned_to"),
+        tenant_id=incident_tenant_id,
+    )
+
+    return result
 
 
 @router.post("/{incident_id}/notes", dependencies=[Depends(require_analyst)])
-async def add_incident_note(
+def add_incident_note(
     incident_id: str,
     request_data: IncidentNoteRequest,
     request: Request,
@@ -633,7 +644,7 @@ async def add_incident_note(
 
 
 @router.get("/{incident_id}/related", dependencies=[Depends(require_viewer)])
-async def get_related_incidents(
+def get_related_incidents(
     incident_id: str,
     request: Request,
     limit: int = 10,
@@ -677,7 +688,7 @@ soar_service = SOARService()
 
 
 @router.get("/{incident_id}/playbooks", response_model=List[PlaybookSummaryResponse], dependencies=[Depends(require_viewer)])
-async def get_incident_playbooks(
+def get_incident_playbooks(
     incident_id: str,
     request: Request,
     db: Session = Depends(get_db)
@@ -701,14 +712,17 @@ async def create_soar_action(
     """
     Create a SOAR containment action or dry-run. Requires Analyst or Admin role.
     """
-    incident = _get_incident_or_404(db, incident_id)
-    tenant_ctx = _enforce_incident_tenant(request, db, incident)
+    def _load_authorized_incident():
+        incident = _get_incident_or_404(db, incident_id)
+        return _enforce_incident_tenant(request, db, incident)
+
+    tenant_ctx = await asyncio.to_thread(_load_authorized_incident)
     user_email = request.state.user.get("email", "unknown")
     return await soar_service.create_action(incident_id, action_request, user_email, db, tenant_ctx=tenant_ctx)
 
 
 @router.get("/{incident_id}/actions", response_model=List[SOARActionResponse], dependencies=[Depends(require_viewer)])
-async def get_soar_action_history(
+def get_soar_action_history(
     incident_id: str,
     request: Request,
     status: Optional[str] = None,
@@ -724,7 +738,7 @@ async def get_soar_action_history(
 
 
 @router.get("/{incident_id}/actions/{action_id}", response_model=SOARActionResponse, dependencies=[Depends(require_viewer)])
-async def get_soar_action(
+def get_soar_action(
     incident_id: str,
     action_id: str,
     request: Request,
@@ -753,8 +767,11 @@ async def confirm_soar_action(
     """
     Explicitly confirm and execute a pending SOAR containment action. Requires Analyst or Admin role.
     """
-    incident = _get_incident_or_404(db, incident_id)
-    _enforce_incident_tenant(request, db, incident)
+    def _authorize_incident():
+        incident = _get_incident_or_404(db, incident_id)
+        _enforce_incident_tenant(request, db, incident)
+
+    await asyncio.to_thread(_authorize_incident)
     user_email = request.state.user.get("email", "unknown")
     return await soar_service.confirm_action(
         incident_id, action_id, confirmation_body.confirmation_token, user_email, db
@@ -771,8 +788,11 @@ async def cancel_soar_action(
     """
     Cancel a pending SOAR containment action. Requires Analyst or Admin role.
     """
-    incident = _get_incident_or_404(db, incident_id)
-    _enforce_incident_tenant(request, db, incident)
+    def _authorize_incident():
+        incident = _get_incident_or_404(db, incident_id)
+        _enforce_incident_tenant(request, db, incident)
+
+    await asyncio.to_thread(_authorize_incident)
     user_email = request.state.user.get("email", "unknown")
     return await soar_service.cancel_action(incident_id, action_id, user_email, db)
 

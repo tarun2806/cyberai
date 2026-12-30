@@ -104,7 +104,10 @@ class EmberWorkerClient:
         self,
         *,
         ttl_seconds: float = 60.0,
-        timeout_seconds: float = 15.0,
+        # Cold .venv-ember interpreter start + lief/ember/sklearn imports can
+        # exceed 30s on first run (AV scanning, slow disks); 60s is still a
+        # genuine bounded timeout, not a hang mask.
+        timeout_seconds: float = 60.0,
         force: bool = False,
     ) -> Dict[str, Any]:
         """Run a bounded, TTL-cached runtime health probe against the isolated worker.
@@ -202,7 +205,10 @@ class EmberWorkerClient:
         self,
         file_bytes: bytes,
         *,
-        timeout_seconds: float = 20.0,
+        # Each call spawns a fresh worker subprocess, so the budget must cover
+        # cold interpreter start + heavy native imports (lief/ember/sklearn),
+        # not just extraction itself.
+        timeout_seconds: float = 90.0,
     ) -> List[float]:
         """Run genuine EMBER v2 extraction in the isolated worker and return 2,381 finite floats."""
         if not isinstance(file_bytes, (bytes, bytearray)) or len(file_bytes) == 0:
@@ -278,7 +284,7 @@ class EmberWorkerClient:
         self,
         file_bytes: bytes,
         *,
-        timeout_seconds: float = 20.0,
+        timeout_seconds: float = 90.0,
     ) -> Dict[str, float]:
         """Return validated EMBER v2 features mapped to canonical ordered keys f1..f2381."""
         vec = await self.extract_features(file_bytes, timeout_seconds=timeout_seconds)
