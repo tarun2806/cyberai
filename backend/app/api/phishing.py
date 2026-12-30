@@ -85,6 +85,7 @@ async def scan_url(
                 "timestamp": result.get('timestamp', datetime.now().isoformat()),
                 "evidence_availability": "UNAVAILABLE",
                 "url_evidence": {"available": False, "status": "UNAVAILABLE", "score": None},
+                "event_id": result.get("threat_event_id"),
                 "decision_class": "INSUFFICIENT_EVIDENCE",
                 "recommended_action": "NO_ACTION_INVALID_INPUT",
                 "automated_action_eligible": False,
@@ -137,6 +138,7 @@ async def scan_url(
             "state": "ALERT" if is_phishing else "MONITORING",
             "timestamp": result.get('timestamp', datetime.now().isoformat()),
             "evidence_availability": "AVAILABLE",
+            "event_id": result.get("threat_event_id"),
             "url_evidence": {
                 "available": True,
                 "status": "AVAILABLE",
@@ -211,6 +213,7 @@ async def analyze_email(
                 "evidence_availability": decision.evidence_availability,
                 "authentication_status": decision.authentication_status,
                 "email_zero_vector": False,
+                "event_id": None,
                 "mime_summary": safe_mime_summary,
                 "corroborating_signals": decision.corroborating_signals,
                 "weak_heuristic_signals": decision.weak_heuristic_signals,
@@ -247,6 +250,7 @@ async def analyze_email(
                 "evidence_availability": decision.evidence_availability,
                 "authentication_status": decision.authentication_status,
                 "email_zero_vector": True,
+                "event_id": None,
                 "mime_summary": safe_mime_summary,
                 "corroborating_signals": decision.corroborating_signals,
                 "weak_heuristic_signals": decision.weak_heuristic_signals,
@@ -345,6 +349,7 @@ async def analyze_email(
             "contradictory_evidence": decision.contradictory_evidence,
             "missing_metadata": missing_meta,
             "input_truncated": text_truncated,
+            "event_id": result.get("threat_event_id"),
         }
     except HTTPException:
         raise

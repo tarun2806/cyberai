@@ -365,20 +365,24 @@ class ConnectionManager:
             "type": "incident_created",
             "data": incident_data
         }
+        if incident_data.get("tenant_id"):
+            payload["tenant_id"] = incident_data["tenant_id"]
         await self.publish_event(event_type="incident_created", payload=payload)
         logger.info(f"[WS] Incident created broadcast published: {incident_data.get('incident_id')}")
 
-    async def broadcast_incident_updated(self, incident_id: str, update_data: dict):
+    async def broadcast_incident_updated(self, incident_id: str, update_data: dict, tenant_id: Optional[str] = None):
         """Broadcast incident update event across all workers."""
         payload = {
             "type": "incident_updated",
             "incident_id": incident_id,
             "data": update_data
         }
+        if tenant_id or (isinstance(update_data, dict) and update_data.get("tenant_id")):
+            payload["tenant_id"] = tenant_id or update_data.get("tenant_id")
         await self.publish_event(event_type="incident_updated", payload=payload)
         logger.info(f"[WS] Incident updated broadcast published: {incident_id}")
 
-    async def broadcast_incident_status_changed(self, incident_id: str, old_status: str, new_status: str):
+    async def broadcast_incident_status_changed(self, incident_id: str, old_status: str, new_status: str, tenant_id: Optional[str] = None):
         """Broadcast incident status change event across all workers."""
         payload = {
             "type": "incident_status_changed",
@@ -388,10 +392,12 @@ class ConnectionManager:
                 "new_status": new_status
             }
         }
+        if tenant_id:
+            payload["tenant_id"] = tenant_id
         await self.publish_event(event_type="incident_status_changed", payload=payload)
         logger.info(f"[WS] Incident status changed broadcast published: {incident_id} {old_status} -> {new_status}")
 
-    async def broadcast_incident_assigned(self, incident_id: str, old_assigned: str, new_assigned: str):
+    async def broadcast_incident_assigned(self, incident_id: str, old_assigned: str, new_assigned: str, tenant_id: Optional[str] = None):
         """Broadcast incident assignment event across all workers."""
         payload = {
             "type": "incident_assigned",
@@ -401,6 +407,8 @@ class ConnectionManager:
                 "new_assigned_to": new_assigned
             }
         }
+        if tenant_id:
+            payload["tenant_id"] = tenant_id
         await self.publish_event(event_type="incident_assigned", payload=payload)
         logger.info(f"[WS] Incident assigned broadcast published: {incident_id} {old_assigned} -> {new_assigned}")
 

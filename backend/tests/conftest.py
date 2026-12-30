@@ -4,8 +4,13 @@ Pytest configuration and shared fixtures.
 import sys
 from unittest.mock import MagicMock
 
-# Stub shap before app import when llvmlite is unavailable (e.g. Python 3.14).
-if "shap" not in sys.modules:
+# Stub shap before app import ONLY when the real package cannot be imported
+# (e.g. llvmlite unavailable on Python 3.14). When shap is installed, tests
+# must exercise the real SHAP engine — a MagicMock would silently fake
+# FORENSIC/deep_explain coverage.
+try:
+    import shap as _real_shap  # noqa: F401
+except Exception:
     _shap_stub = MagicMock()
     _shap_stub.TreeExplainer = type("TreeExplainer", (), {})
     _shap_stub.KernelExplainer = MagicMock

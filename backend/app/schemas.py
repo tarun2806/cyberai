@@ -60,14 +60,18 @@ class AnalysisRequest(BaseModel):
     explain_mode: Optional[str] = Field("fast", description="fast or SHAP mode for explanations")
 
 class ThreatAnalysisResponse(BaseModel):
-    """Response schema for threat analysis."""
-    threat_score: int = Field(..., ge=0, le=100)
+    """Response schema for threat analysis.
+
+    Score fields are Optional to preserve fail-closed semantics: unavailable
+    evidence must surface as null, never as a fabricated numeric score.
+    """
+    threat_score: Optional[int] = Field(None, ge=0, le=100)
     severity: str
     action: str
     explanation: Any
-    individual_scores: Dict[str, float]
+    individual_scores: Dict[str, Optional[float]]
     timestamp: str
-    confidence: float = 0.5
+    confidence: Optional[float] = None
     temporal: Optional[Dict[str, Any]] = None
     deep_explanation: Optional[Any] = None
     response_action: Optional[Dict[str, Any]] = None

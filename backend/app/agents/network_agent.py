@@ -1,3 +1,5 @@
+import asyncio
+
 import numpy as np
 import pandas as pd
 from .base_agent import BaseAgent
@@ -18,16 +20,13 @@ class NetworkAgent(BaseAgent):
         self.port_scan_detector = PortScanDetector()
         
     def observe(self, raw_data: dict):
-        """Pre-processes NetFlow features and updates temporal state."""
+        """Pre-processes NetFlow features without calling async temporal coroutines synchronously."""
         features = raw_data.get('features', {})
         source_ip = features.get('source_ip', 'unknown')
-        
-        # Capture sequence context from temporal engine
-        history = self.temporal_engine.get_sequence(source_ip, features)
-        
+
         return {
             "features": features,
-            "history": history,
+            "history": None,
             "source_ip": source_ip
         }
 
@@ -38,7 +37,22 @@ class NetworkAgent(BaseAgent):
         
         # Use config-based model names for Network
         network_model_name = config.get('models', 'model_priority.network.primary')
-        network_scaler_name = network_model_name.replace('isolation_forest', 'scaler')
+        # Explicit model→scaler mapping: the previous string-replace heuristic
+        # resolved to the model artifact itself for non-IsolationForest names,
+        # silently breaking the escalation/rollback path.
+        _SCALER_MAP = {
+            "network_isolation_forest_2026_08_12": "network_scaler_2026_08_12",
+            "network_isolation_forest_v2": "network_scaler_v2",
+            "network_xgboost_v2": "network_scaler_v2",
+            "network_lightgbm_v2": "network_scaler_v2",
+            "network_cicids": "network_scaler_v2",
+            "network_ctu13": "network_scaler_v2",
+            "network_unsw": "network_scaler_v2",
+        }
+        network_scaler_name = _SCALER_MAP.get(
+            network_model_name,
+            network_model_name.replace('isolation_forest', 'scaler'),
+        )
         
         model = self.loader.get_model(network_model_name)
         scaler = self.loader.get_model(network_scaler_name)
@@ -107,12 +121,15 @@ class NetworkAgent(BaseAgent):
             }
 
         feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
-        scaled = scaler.transform(feat_df)
-        raw_score = float(model.decision_function(scaled)[0])
+        raw_score = await asyncio.to_thread(
+            lambda: float(model.decision_function(scaler.transform(feat_df))[0])
+        )
         stat_threat = float(1.0 / (1.0 + np.exp(raw_score * 5)))
 
         # Zero-Day Evaluation (strict validation against zero-day scaler contract too)
-        zeroday_score = 0.0
+        # None = unavailable; a fabricated 0.0 would masquerade as benign evidence
+        # in downstream fusion weighting.
+        zeroday_score = None
         if zd_model and zd_scaler:
             zd_expected = (
                 list(zd_scaler.feature_names_in_)
@@ -138,8 +155,9 @@ class NetworkAgent(BaseAgent):
                     "feature_contract_version": NETWORK_FEATURE_CONTRACT_VERSION,
                 }
             zd_df = pd.DataFrame([zd_feats], columns=zd_expected)
-            zd_scaled = zd_scaler.transform(zd_df)
-            zd_raw = float(zd_model.decision_function(zd_scaled)[0])
+            zd_raw = await asyncio.to_thread(
+                lambda: float(zd_model.decision_function(zd_scaler.transform(zd_df))[0])
+            )
             zeroday_score = float(1.0 / (1.0 + np.exp(zd_raw * 5)))
 
         # 2. Sequential/Temporal Analysis (LSTM)

@@ -66,26 +66,11 @@ export default function AIAutopilotPage() {
                 timestamp: new Date()
             }])
         } catch (error) {
-            // Fallback response
-            const fallbackResponses: { [key: string]: string } = {
-                phishing: "🎣 **Phishing Detection Tips:**\n\n1. **Check the sender's email** - Look for misspellings or suspicious domains\n2. **Hover over links** - Verify URLs before clicking\n3. **Look for urgency** - Scammers create false urgency\n4. **Check for generic greetings** - Legitimate companies use your name\n5. **Report suspicious emails** - Use your email's report feature\n\n⚠️ When in doubt, contact the company directly through official channels.",
-                malware: "🦠 **Malware Protection Guide:**\n\n1. **Keep software updated** - Install security patches promptly\n2. **Use antivirus** - Keep real-time protection enabled\n3. **Be cautious with downloads** - Only download from trusted sources\n4. **Backup regularly** - Protect against ransomware\n5. **Use strong passwords** - Prevent unauthorized access\n\n🛡️ If infected: Disconnect from network, run full scan, change passwords.",
-                password: "🔐 **Password Security Best Practices:**\n\n1. **Use 12+ characters** - Longer is stronger\n2. **Mix character types** - Upper, lower, numbers, symbols\n3. **Unique passwords** - Never reuse across sites\n4. **Use a password manager** - Bitwarden, 1Password, LastPass\n5. **Enable 2FA** - Add extra layer of security\n\n💡 Example strong password: `Tr0ub4dor&3#Horse!`",
-                network: "🌐 **Network Security Essentials:**\n\n1. **Change default router password** - Use strong, unique credentials\n2. **Enable WPA3 encryption** - Or WPA2 at minimum\n3. **Update firmware** - Keep router software current\n4. **Use a firewall** - Block unauthorized connections\n5. **Segment your network** - Separate IoT from main devices\n\n🔍 Regular security audits help identify vulnerabilities.",
-                default: "💡 I'm here to help with cybersecurity questions! I can assist with:\n\n• Phishing detection and prevention\n• Malware analysis and protection\n• Network security best practices\n• Password and authentication security\n• Incident response procedures\n\nPlease ask a specific question and I'll provide detailed guidance!"
-            }
-
-            const lowerText = messageText.toLowerCase()
-            let response = fallbackResponses.default
-            if (lowerText.includes('phishing')) response = fallbackResponses.phishing
-            else if (lowerText.includes('malware') || lowerText.includes('virus')) response = fallbackResponses.malware
-            else if (lowerText.includes('password')) response = fallbackResponses.password
-            else if (lowerText.includes('network')) response = fallbackResponses.network
-
+            console.error("Assistant request failed:", error)
             setMessages(prev => [...prev, {
                 id: Date.now() + 1,
                 role: 'assistant',
-                content: response,
+                content: "⚠️ The security assistant is currently unavailable. Please try again later.",
                 timestamp: new Date()
             }])
         }

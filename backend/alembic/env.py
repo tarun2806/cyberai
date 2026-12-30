@@ -25,6 +25,7 @@ from app.db.models import (  # noqa: F401
     Incident,
     IncidentNote,
     SOARAction,
+    CanonicalEvidenceRecord,
 )
 from app.config.settings import settings
 

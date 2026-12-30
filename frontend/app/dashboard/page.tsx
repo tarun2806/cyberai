@@ -23,7 +23,7 @@ interface DashboardStats {
   scans_today: number
   users_protected: number
   pie_data?: Array<{ name: string, value: number, color: string }>
-  trend_data?: Array<{ date: string, threats: number, blocked: number }>
+  trend_data?: Array<{ date: string, threats: number, recommended: number }>
 }
 
 interface StatCardProps {
@@ -31,7 +31,7 @@ interface StatCardProps {
     value: number | string
     icon: LucideIcon
     color: 'cyan' | 'indigo' | 'emerald' | 'red' | 'orange' | 'amber'
-    change: string
+    change?: string
     delay: number
 }
 
@@ -48,10 +48,12 @@ const StatCard = ({ title, value, icon: Icon, color, change, delay }: StatCardPr
             <div className={`p-3 rounded-lg bg-${color}-500/10 border border-${color}-500/20`}>
                 <Icon className={`w-6 h-6 text-${color}-500`} />
             </div>
-            <div className="flex items-center gap-1 text-xs font-mono font-medium text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20">
-                <ArrowUpRight className="w-3 h-3" />
-                {change}
-            </div>
+            {change && (
+                <div className="flex items-center gap-1 text-xs font-mono font-medium text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20">
+                    <ArrowUpRight className="w-3 h-3" />
+                    {change}
+                </div>
+            )}
         </div>
         
         <div className="relative z-10">
@@ -158,37 +160,33 @@ export default function Dashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard 
-                title="Threats Neutralized" 
-                value={stats.threats_count} 
-                icon={ShieldAlert} 
-                color="red" 
-                change="+12%" 
-                delay={0} 
+            <StatCard
+                title="Threat Events"
+                value={stats.threats_count}
+                icon={ShieldAlert}
+                color="red"
+                delay={0}
             />
-            <StatCard 
-                title="Quarantined Files" 
-                value={stats.quarantined_count} 
-                icon={Lock} 
-                color="orange" 
-                change="+5%" 
-                delay={0.1} 
+            <StatCard
+                title="Containment Recommendations"
+                value={stats.quarantined_count}
+                icon={Lock}
+                color="orange"
+                delay={0.1}
             />
-            <StatCard 
-                title="Active Scans" 
-                value={stats.scans_today.toLocaleString()} 
-                icon={Search} 
-                color="cyan" 
-                change="+18%" 
-                delay={0.2} 
+            <StatCard
+                title="Analyses Today"
+                value={stats.scans_today.toLocaleString()}
+                icon={Search}
+                color="cyan"
+                delay={0.2}
             />
-            <StatCard 
-                title="Protected endpoints" 
-                value={stats.users_protected} 
-                icon={Users} 
-                color="emerald" 
-                change="+8%" 
-                delay={0.3} 
+            <StatCard
+                title="Active Operators"
+                value={stats.users_protected}
+                icon={Users}
+                color="emerald"
+                delay={0.3}
             />
         </div>
 
@@ -256,7 +254,7 @@ export default function Dashboard() {
                                 />
                                 <Area 
                                     type="monotone" 
-                                    dataKey="blocked" 
+                                    dataKey="recommended" 
                                     stroke="#06b6d4" 
                                     strokeWidth={3}
                                     fillOpacity={1} 
@@ -308,8 +306,8 @@ export default function Dashboard() {
                     )}
                     {pieData.length > 0 && (
                         <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
-                            <span className="text-3xl font-black text-white">100%</span>
-                            <span className="text-xs text-slate-500 uppercase tracking-widest font-bold">Blocked</span>
+                            <span className="text-3xl font-black text-white">{stats.threats_count}</span>
+                            <span className="text-xs text-slate-500 uppercase tracking-widest font-bold">Events</span>
                         </div>
                     )}
                 </div>

@@ -464,6 +464,8 @@ export default function SettingsPage() {
                                     Permanently delete your account and all associated data. This action cannot be undone.
                                 </div>
                                 <button
+                                    disabled
+                                    title="Account deletion is not available in this deployment. Contact your administrator."
                                     style={{
                                         padding: '12px 20px',
                                         borderRadius: '10px',
@@ -472,10 +474,11 @@ export default function SettingsPage() {
                                         color: t.danger,
                                         fontSize: '14px',
                                         fontWeight: 600,
-                                        cursor: 'pointer'
+                                        cursor: 'not-allowed',
+                                        opacity: 0.5
                                     }}
                                 >
-                                    Delete Account
+                                    Delete Account (Unavailable)
                                 </button>
                             </div>
 
@@ -493,6 +496,8 @@ export default function SettingsPage() {
                                     Download all your data including scan history and settings.
                                 </div>
                                 <button
+                                    disabled
+                                    title="Data export is not available in this deployment. Contact your administrator."
                                     style={{
                                         padding: '12px 20px',
                                         borderRadius: '10px',
@@ -501,10 +506,11 @@ export default function SettingsPage() {
                                         color: t.warning,
                                         fontSize: '14px',
                                         fontWeight: 600,
-                                        cursor: 'pointer'
+                                        cursor: 'not-allowed',
+                                        opacity: 0.5
                                     }}
                                 >
-                                    Export Data
+                                    Export Data (Unavailable)
                                 </button>
                             </div>
 

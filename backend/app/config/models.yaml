@@ -30,6 +30,11 @@ model_priority:
     escalation_threshold: 0.90
   
   phishing_url:
+    # NOTE: Runtime default is core8_lgbm_v1 (native LightGBM, 8-feature
+    # contract, artifacts/models/phishing_url/, code-pinned SHA-256,
+    # threshold @0.69) selected via PHISHING_URL_MODEL_VERSION in
+    # phishing_agent.py — NOT the artifacts below. The entries here are the
+    # legacy_v2 rollback path (PHISHING_URL_MODEL_VERSION=legacy_v2).
     primary: "phishing_url_v2"
     secondary: "phishing_url_logistic"
     fallback: ["phishing_url"]

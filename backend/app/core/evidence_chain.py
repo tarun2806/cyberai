@@ -63,18 +63,26 @@ class EvidenceChain:
         return hashlib.sha256(json.dumps(seal_content, sort_keys=True).encode()).hexdigest()
 
     @staticmethod
-    def verify_event_integrity(db: Session, limit: int = 1000) -> Dict[str, Any]:
-        """Validates the forensic integrity of threat event history."""
+    def verify_event_integrity(db: Session, limit: int = 1000, tenant_id: Optional[str] = None) -> Dict[str, Any]:
+        """Validates the forensic integrity of threat event history.
+
+        The SHA-256 chain is a single global sequence ordered by event id, so
+        chain continuity must always be verified across ALL events. When
+        tenant_id is supplied, reported issues are filtered to that tenant's
+        events so callers cannot enumerate other tenants' record IDs; the
+        overall status still reflects the global chain.
+        """
         events = db.query(ThreatEvent).order_by(ThreatEvent.id).all()
-        
+
         issues = []
         expected_prev_hash = "GENESIS"
-        
+
         for event in events:
             # 1. Check Link
             if event.previous_hash != expected_prev_hash:
                 issues.append({
                     "id": event.id,
+                    "tenant_id": event.tenant_id,
                     "error": "CHAIN_BROKEN",
                     "expected": expected_prev_hash,
                     "actual": event.previous_hash
@@ -94,6 +102,7 @@ class EvidenceChain:
             if event.event_hash != recalc_hash:
                 issues.append({
                     "id": event.id,
+                    "tenant_id": event.tenant_id,
                     "error": "EVENT_TAMPERED",
                     "stored_hash": event.event_hash,
                     "recalculated": recalc_hash
@@ -104,10 +113,20 @@ class EvidenceChain:
         status = "VERIFIED" if not issues else "TAMPERED"
         if status == "TAMPERED":
             logger.critical(f"[FORENSIC_FAILURE] Threat event history compromised! Total issues: {len(issues)}")
-            
+
+        if tenant_id is not None:
+            scoped_issues = [i for i in issues if i.get("tenant_id") == tenant_id]
+            scoped_count = sum(1 for e in events if e.tenant_id == tenant_id)
+        else:
+            scoped_issues = issues
+            scoped_count = len(events)
+
         return {
             "status": status,
             "total_events": len(events),
-            "issues": issues,
+            "scoped_event_count": scoped_count,
+            "issues": scoped_issues,
+            "tenant_scope": tenant_id,
+            "global_issue_count": len(issues),
             "timestamp": datetime.utcnow().isoformat()
         }

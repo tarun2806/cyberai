@@ -1,4 +1,5 @@
 import os
+import asyncio
 import logging
 from typing import Optional, Dict, Any, List
 import json
@@ -51,16 +52,18 @@ class LLMEngine:
         
         if self.gemini_available:
             try:
-                response = self.gemini_model.generate_content(prompt)
+                # SDK calls are synchronous — keep them off the event loop.
+                response = await asyncio.to_thread(self.gemini_model.generate_content, prompt)
                 return response.text.strip()
             except Exception as e:
                 logger.error(f"[LLM] Gemini generation failed: {e}")
-        
+
         if self.openai_available:
             try:
-                response = self.openai_client.chat.completions.create(
+                response = await asyncio.to_thread(
+                    self.openai_client.chat.completions.create,
                     model="gpt-4o",
-                    messages=[{"role": "user", "content": prompt}]
+                    messages=[{"role": "user", "content": prompt}],
                 )
                 return response.choices[0].message.content.strip()
             except Exception as e:
@@ -78,16 +81,17 @@ class LLMEngine:
         raw_response = ""
         if self.gemini_available:
             try:
-                response = self.gemini_model.generate_content(prompt)
+                response = await asyncio.to_thread(self.gemini_model.generate_content, prompt)
                 raw_response = response.text.strip()
             except Exception as e:
                 logger.error(f"[LLM] Gemini forensic failed: {e}")
-        
+
         if not raw_response and self.openai_available:
             try:
-                response = self.openai_client.chat.completions.create(
+                response = await asyncio.to_thread(
+                    self.openai_client.chat.completions.create,
                     model="gpt-4o",
-                    messages=[{"role": "user", "content": prompt}]
+                    messages=[{"role": "user", "content": prompt}],
                 )
                 raw_response = response.choices[0].message.content.strip()
             except Exception as e:
@@ -139,12 +143,12 @@ class LLMEngine:
         }
 
     def _generate_simulated_advanced_response(self, message: str, context: Optional[Dict[str, Any]], mode: str) -> str:
-        """High-quality fallback simulating an advanced model."""
+        """Truthful offline fallback when no external LLM provider is configured."""
         responses = {
-            "phishing": "Analysis of the content suggests high-confidence phishing. The URL lacks valid SSL certification and uses a punycode-masked domain. Recommend immediate blocking of the sender and a reset of any credentials entered.",
-            "malware": "The binary signature matches known ransomware patterns (Entropy: 7.8). Source behavior indicates rapid encryption attempts. Automated isolation has been triggered. Perform forensic memory analysis of the host.",
-            "network": "Egress traffic patterns to unknown CIDR blocks suggests data exfiltration or C2 beaconing. Flow duration and packet intervals match the Cobalt Strike profile. Investigate internal lateral movement.",
-            "default": "I am analyzing the security telemetry. All systems show active monitoring. If you have a specific threat signature or IP to investigate, please provide it for a deep forensic sweep."
+            "phishing": "Offline guidance (LLM unavailable): review the URL structure, sender authentication, and phishing model score before taking action. Automated blocking is disabled by policy.",
+            "malware": "Offline guidance (LLM unavailable): malware detection is alert-only (no automated isolation or quarantine is executed). Review the PE scan evidence, hashes, and analyst triage notes.",
+            "network": "Offline guidance (LLM unavailable): inspect the flagged flow evidence, source/destination telemetry, and temporal context. Automated blocking is disabled by policy.",
+            "default": "No external LLM provider is currently configured. Review structured detection evidence and canonical alerts directly in the SOC dashboard."
         }
         
         text = message.lower()

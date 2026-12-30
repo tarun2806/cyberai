@@ -26,8 +26,8 @@ class ExplanationRenderer:
             "executive": "High-risk score detected; performing deep inspection."
         },
         "CRITICAL_THRESHOLD": {
-            "analyst": "Severity reached CRITICAL level, triggering automated mitigation and source isolation.",
-            "executive": "Critical threat detected. Automated protection actions have been taken."
+            "analyst": "Severity reached CRITICAL level. Analyst-reviewed containment is recommended (automated blocking is disabled by policy).",
+            "executive": "Critical threat detected. Containment recommendation queued for analyst approval."
         },
         "STEADY_STATE": {
             "analyst": "System maintains steady-state monitoring with no significant escalations.",

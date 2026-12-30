@@ -1,24 +1,35 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from ..db.session import get_db
 from ..core.evidence_chain import EvidenceChain
 from ..core.state_engine import StateEngine
 from ..security.rbac import require_analyst
+from ..security.tenant_context import resolve_scoped_tenant, TenantAccessError
 import logging
 
 router = APIRouter()
 logger = logging.getLogger("Cyberai.API.Forensics")
 
 @router.get("/verify", dependencies=[Depends(require_analyst)])
-async def verify_history(db: Session = Depends(get_db)):
+async def verify_history(request: Request, db: Session = Depends(get_db)):
     """
     Forensic Integrity Verification: Validates the SHA-256 evidence chain.
     If tampering is detected, escalates system state to CRITICAL.
+
+    The evidence chain is a single global hash sequence, so continuity is
+    always verified across all events. When the caller supplies a verified
+    X-Tenant-ID, reported issue details are scoped to that tenant's events.
     """
-    report = EvidenceChain.verify_event_integrity(db)
+    try:
+        tenant_ctx = resolve_scoped_tenant(request, db)
+    except TenantAccessError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+
+    scoped_tenant_id = tenant_ctx.tenant_id if tenant_ctx is not None else None
+    report = EvidenceChain.verify_event_integrity(db, tenant_id=scoped_tenant_id)
 
     if report["status"] == "TAMPERED":
-        logger.critical(f"[VERIFICATION_FAILURE] Evidence integrity check failed for {len(report['issues'])} records.")
+        logger.critical(f"[VERIFICATION_FAILURE] Evidence integrity check failed for {report['global_issue_count']} records.")
 
         state_engine = StateEngine()
         for _ in range(10):
@@ -33,5 +44,7 @@ async def verify_history(db: Session = Depends(get_db)):
     return {
         "status": "VERIFIED",
         "threat_escalated": False,
-        "total_verified": report["total_events"]
+        "total_verified": report["total_events"],
+        "scoped_event_count": report["scoped_event_count"],
+        "tenant_scope": report["tenant_scope"],
     }

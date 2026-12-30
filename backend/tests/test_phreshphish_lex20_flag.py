@@ -24,8 +24,18 @@ async def test_default_flag_remains_core8_lgbm_v1(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_phreshphish_lex20_requires_candidate_opt_in(monkeypatch):
+    """Candidate model selection must not bypass authorization gates via env alone."""
+    monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "phreshphish_lex20_v1")
+    monkeypatch.delenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", raising=False)
+    agent = PhishingAgent()
+    assert agent._url_model_pref == "core8_lgbm_v1"
+
+
+@pytest.mark.asyncio
 async def test_phreshphish_lex20_flag_loads_and_scores_cleanly(monkeypatch):
     monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "phreshphish_lex20_v1")
+    monkeypatch.setenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", "1")
     agent = PhishingAgent()
 
     # Exact 20-feature contract check
@@ -55,6 +65,7 @@ async def test_phreshphish_lex20_flag_loads_and_scores_cleanly(monkeypatch):
 @pytest.mark.asyncio
 async def test_phreshphish_lex20_fails_closed_on_hash_mismatch(monkeypatch):
     monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "phreshphish_lex20_v1")
+    monkeypatch.setenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", "1")
     monkeypatch.setitem(
         __import__("app.agents.phishing_agent", fromlist=["_LEX20_EXPECTED_SHA256"])._LEX20_EXPECTED_SHA256,
         "cand_phreshphish_lex20_lgbm.txt",

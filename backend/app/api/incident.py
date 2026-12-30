@@ -59,9 +59,17 @@ async def list_incidents(
     retain their legacy meaning here (created_at window) via created_start/created_end.
     """
     from ..core.incident_search import search_incidents
+    from ..security.tenant_context import TenantAccessError, resolve_scoped_tenant
+
+    try:
+        tenant_ctx = resolve_scoped_tenant(request, db)
+    except TenantAccessError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message)
 
     result = search_incidents(
         db,
+        tenant_id=tenant_ctx.tenant_id if tenant_ctx else None,
+        unscoped_tenant_only=tenant_ctx is None,
         status=status,
         severity=severity,
         assigned_to=assigned_to,
@@ -129,9 +137,17 @@ async def search_incidents_endpoint(
     - page_size is capped at 100; invalid ranges return HTTP 400/422.
     """
     from ..core.incident_search import search_incidents
+    from ..security.tenant_context import TenantAccessError, resolve_scoped_tenant
+
+    try:
+        tenant_ctx = resolve_scoped_tenant(request, db)
+    except TenantAccessError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message)
 
     result = search_incidents(
         db,
+        tenant_id=tenant_ctx.tenant_id if tenant_ctx else None,
+        unscoped_tenant_only=tenant_ctx is None,
         q=q,
         incident_id=incident_id,
         source_ip=source_ip,
@@ -162,17 +178,37 @@ async def search_incidents_endpoint(
     return result
 
 
-def _enforce_incident_tenant(request: Request, db: Session, incident) -> None:
-    """Block cross-tenant IDOR on legacy /api/incidents/{id} routes when tenant_id is set."""
+def _enforce_incident_tenant(request: Request, db: Session, incident):
+    """Block cross-tenant IDOR on legacy /api/incidents/{id} routes when tenant_id is set.
+
+    Returns the verified TenantContext for the incident's tenant, or None for
+    legacy unscoped (tenant_id IS NULL) incidents.
+    """
     if not getattr(incident, "tenant_id", None):
-        return
+        return None
     from ..security.tenant_context import TenantAccessError, TenantAuthorizationService
     try:
-        TenantAuthorizationService.resolve_from_request(
+        return TenantAuthorizationService.resolve_from_request(
             request, db, explicit_tenant_id=incident.tenant_id
         )
     except TenantAccessError as err:
         raise HTTPException(status_code=err.status_code, detail=err.message)
+
+
+def _get_incident_or_404(db: Session, incident_id: str):
+    from ..db.models import Incident
+    incident = db.query(Incident).filter(Incident.incident_id == incident_id).first()
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return incident
+
+
+def _tenant_scoped_event_filter(incident):
+    """Return a ThreatEvent tenant predicate matching the incident's tenant scope."""
+    from ..db.models import ThreatEvent
+    if getattr(incident, "tenant_id", None):
+        return ThreatEvent.tenant_id == incident.tenant_id
+    return ThreatEvent.tenant_id.is_(None)
 
 
 @router.get("/{incident_id}", dependencies=[Depends(require_viewer)])
@@ -236,12 +272,12 @@ async def get_incident_events(
     """
     from ..db.models import Incident, ThreatEvent
 
-    incident = db.query(Incident).filter(Incident.incident_id == incident_id).first()
-    if incident is not None:
-        _enforce_incident_tenant(request, db, incident)
-    
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     events = db.query(ThreatEvent).filter(
-        ThreatEvent.incident_id == incident_id
+        ThreatEvent.incident_id == incident_id,
+        _tenant_scoped_event_filter(incident),
     ).order_by(ThreatEvent.timestamp.desc()).limit(100).all()
     
     return {
@@ -267,11 +303,15 @@ async def get_incident_events(
 @router.get("/{incident_id}/timeline", dependencies=[Depends(require_viewer)])
 async def get_incident_timeline(
     incident_id: str,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
     Get incident timeline.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     incident_manager = get_incident_manager()
     
     try:
@@ -304,6 +344,9 @@ async def export_incident_forensics(
     from fastapi.responses import Response
     from ..core.forensic_export import generate_forensic_export
     from ..core.audit_logger import Auditor
+
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
 
     user_email = request.state.user.get("email", "unknown") if hasattr(request.state, "user") else "unknown"
     export_id = None
@@ -364,6 +407,7 @@ async def export_incident_forensics(
 @router.get("/{incident_id}/audit", dependencies=[Depends(require_viewer)])
 async def get_incident_audit_log(
     incident_id: str,
+    request: Request,
     limit: int = 50,
     db: Session = Depends(get_db)
 ):
@@ -375,6 +419,9 @@ async def get_incident_audit_log(
     """
     from ..db.models import AuditLog
     from sqlalchemy import or_, cast, String
+
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
 
     limit = min(max(limit, 1), 200)
     needle = incident_id
@@ -415,11 +462,15 @@ async def get_incident_audit_log(
 @router.get("/{incident_id}/notes", dependencies=[Depends(require_viewer)])
 async def get_incident_notes(
     incident_id: str,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
     Get analyst notes for an incident.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     incident_manager = get_incident_manager()
     
     try:
@@ -444,9 +495,12 @@ async def update_incident_status(
     """
     user = getattr(request.state, 'user', {})
     user_email = user.get('email', 'unknown')
-    
+
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     incident_manager = get_incident_manager()
-    
+
     try:
         result = incident_manager.update_status(
             incident_id=incident_id,
@@ -472,7 +526,8 @@ async def update_incident_status(
         await manager.broadcast_incident_status_changed(
             incident_id,
             result.get("old_status"),
-            result.get("status")
+            result.get("status"),
+            tenant_id=getattr(incident, "tenant_id", None),
         )
         
         return result
@@ -494,9 +549,12 @@ async def assign_incident(
     """
     user = getattr(request.state, 'user', {})
     user_email = user.get('email', 'unknown')
-    
+
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     incident_manager = get_incident_manager()
-    
+
     try:
         result = incident_manager.assign_incident(
             incident_id=incident_id,
@@ -522,7 +580,8 @@ async def assign_incident(
         await manager.broadcast_incident_assigned(
             incident_id,
             result.get("old_assigned_to"),
-            result.get("assigned_to")
+            result.get("assigned_to"),
+            tenant_id=getattr(incident, "tenant_id", None),
         )
         
         return result
@@ -542,9 +601,12 @@ async def add_incident_note(
     """
     user = getattr(request.state, 'user', {})
     user_email = user.get('email', 'unknown')
-    
+
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     incident_manager = get_incident_manager()
-    
+
     try:
         result = incident_manager.add_note(
             incident_id=incident_id,
@@ -573,6 +635,7 @@ async def add_incident_note(
 @router.get("/{incident_id}/related", dependencies=[Depends(require_viewer)])
 async def get_related_incidents(
     incident_id: str,
+    request: Request,
     limit: int = 10,
     db: Session = Depends(get_db)
 ):
@@ -581,6 +644,9 @@ async def get_related_incidents(
     Phase 3D.4: Evidence-based related incident detection across distinct incident lifecycles.
     """
     limit = min(max(limit, 1), 50)
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
+
     incident_manager = get_incident_manager()
     
     try:
@@ -619,8 +685,10 @@ async def get_incident_playbooks(
     """
     Get available SOAR containment playbooks enriched with authoritative target data for an incident.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    tenant_ctx = _enforce_incident_tenant(request, db, incident)
     user_email = request.state.user.get("email", "unknown") if hasattr(request.state, "user") else "unknown"
-    return soar_service.get_available_playbooks(incident_id, db)
+    return soar_service.get_available_playbooks(incident_id, db, tenant_ctx=tenant_ctx)
 
 
 @router.post("/{incident_id}/actions", response_model=SOARActionResponse, dependencies=[Depends(require_analyst)])
@@ -633,13 +701,16 @@ async def create_soar_action(
     """
     Create a SOAR containment action or dry-run. Requires Analyst or Admin role.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    tenant_ctx = _enforce_incident_tenant(request, db, incident)
     user_email = request.state.user.get("email", "unknown")
-    return await soar_service.create_action(incident_id, action_request, user_email, db)
+    return await soar_service.create_action(incident_id, action_request, user_email, db, tenant_ctx=tenant_ctx)
 
 
 @router.get("/{incident_id}/actions", response_model=List[SOARActionResponse], dependencies=[Depends(require_viewer)])
 async def get_soar_action_history(
     incident_id: str,
+    request: Request,
     status: Optional[str] = None,
     playbook_id: Optional[str] = None,
     db: Session = Depends(get_db)
@@ -647,6 +718,8 @@ async def get_soar_action_history(
     """
     Get containment action history for an incident, optionally filtered by status or playbook.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
     return soar_service.get_action_history(incident_id, db, status=status, playbook_id=playbook_id)
 
 
@@ -654,11 +727,14 @@ async def get_soar_action_history(
 async def get_soar_action(
     incident_id: str,
     action_id: str,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
     Get details for a single SOAR containment action.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
     actions = soar_service.get_action_history(incident_id, db)
     for act in actions:
         if act.action_id == action_id:
@@ -677,6 +753,8 @@ async def confirm_soar_action(
     """
     Explicitly confirm and execute a pending SOAR containment action. Requires Analyst or Admin role.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
     user_email = request.state.user.get("email", "unknown")
     return await soar_service.confirm_action(
         incident_id, action_id, confirmation_body.confirmation_token, user_email, db
@@ -693,6 +771,8 @@ async def cancel_soar_action(
     """
     Cancel a pending SOAR containment action. Requires Analyst or Admin role.
     """
+    incident = _get_incident_or_404(db, incident_id)
+    _enforce_incident_tenant(request, db, incident)
     user_email = request.state.user.get("email", "unknown")
     return await soar_service.cancel_action(incident_id, action_id, user_email, db)
 

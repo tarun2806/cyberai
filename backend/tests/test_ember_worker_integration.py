@@ -103,11 +103,14 @@ def test_worker_client_fails_closed_when_missing_or_invalid_pe():
 @pytest.mark.skipif(not DEFAULT_WORKER_PYTHON.is_file(), reason=".venv-ember not installed")
 def test_real_ember_worker_probe_and_single_string_hasher_patch():
     # 1. Genuine --probe inside isolated .venv-ember
+    # Cold .venv-ember interpreter start + lief/ember/sklearn imports can
+    # exceed 20s on first run (especially under AV scanning); 60s is still a
+    # genuine timeout, not a hang mask.
     proc = subprocess.run(
         [str(DEFAULT_WORKER_PYTHON), str(DEFAULT_WORKER_SCRIPT), "--probe"],
         capture_output=True,
         text=True,
-        timeout=20,
+        timeout=60,
     )
     assert proc.returncode == 0
     payload = json.loads(proc.stdout)
@@ -131,7 +134,7 @@ def test_real_ember_worker_probe_and_single_string_hasher_patch():
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,
-        timeout=20,
+        timeout=60,
     )
     assert proc2.returncode == 0, proc2.stderr
     res2 = json.loads(proc2.stdout)

@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import json
 import os
@@ -20,6 +21,14 @@ _CORE8_COLS = [
     "has_double_slash",
     "entropy",
 ]
+# Code-pinned SHA-256 for the production-default Core-8 artifacts. The
+# model_manifest.json is self-referential (it carries the hashes it is
+# verified against), so these constants are the actual trust root — same
+# pattern as the PhreshPhish Lex-20 candidate below.
+_CORE8_EXPECTED_SHA256 = {
+    "phishing_url_core8_lgbm_v1.txt": "b4e5709012e773758e15dd83f1ce37ccf4b8952c6e3907c4a8e645ad5ab0f317",
+    "phishing_url_core8_scaler_v1.joblib": "2f48c0e710d016e67459365f5be7bca2418a06812a43d3d6e9808966656055e6",
+}
 
 
 _LEX20_DIR = _REPO_ROOT / "artifacts" / "training_candidates" / "phishing_url_phreshphish"
@@ -87,10 +96,12 @@ def _load_core8_lgbm():
     scaler_path = _CORE8_DIR / scaler_name
     if not model_path.exists() or not scaler_path.exists():
         return None, None, None
-    if hashlib.sha256(model_path.read_bytes()).hexdigest() != hashes.get(model_name):
-        return None, None, None
-    if hashlib.sha256(scaler_path.read_bytes()).hexdigest() != hashes.get(scaler_name):
-        return None, None, None
+    # Both the manifest entry AND the code-pinned hash must match; a tampered
+    # manifest+artifact pair cannot pass on its own say-so.
+    for path, name in ((model_path, model_name), (scaler_path, scaler_name)):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != hashes.get(name) or digest != _CORE8_EXPECTED_SHA256.get(name):
+            return None, None, None
     booster = lgb.Booster(model_file=str(model_path))
     scaler = joblib.load(scaler_path)
     threshold = float(
@@ -108,7 +119,28 @@ class PhishingAgent(BaseAgent):
         self.config = get_config()
         self.priority = self.config.get('models', 'model_priority', {}).get('phishing_url', {})
         self.email_priority = self.config.get('models', 'model_priority', {}).get('phishing_email', {})
-        self._url_model_pref = os.getenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1").strip()
+        # PHISHING_URL_MODEL_VERSION selects the URL scoring path. Whitelisted
+        # values only; training-candidate models additionally require an explicit
+        # opt-in flag so env configuration cannot silently bypass artifact
+        # authorization gates (authorization_gates.json is FROZEN).
+        pref = os.getenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1").strip()
+        if pref == "phreshphish_lex20_v1":
+            if os.getenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", "").strip() == "1":
+                pass
+            else:
+                self.logger.warning(
+                    "[Fail-Closed] PHISHING_URL_MODEL_VERSION=phreshphish_lex20_v1 "
+                    "is a training candidate; requires PHISHING_URL_ALLOW_CANDIDATE_MODELS=1. "
+                    "Falling back to core8_lgbm_v1."
+                )
+                pref = "core8_lgbm_v1"
+        elif pref not in ("core8_lgbm_v1", "legacy_v2"):
+            self.logger.warning(
+                "[Fail-Closed] Unknown PHISHING_URL_MODEL_VERSION %r; falling back to core8_lgbm_v1.",
+                pref,
+            )
+            pref = "core8_lgbm_v1"
+        self._url_model_pref = pref
         self._core8_booster = None
         self._core8_scaler = None
         self._core8_threshold = 0.69
@@ -231,7 +263,7 @@ class PhishingAgent(BaseAgent):
             if use_lex20 and not self._lex20_checked:
                 self._lex20_checked = True
                 try:
-                    self._lex20_booster, self._lex20_scaler, thr = _load_lex20_lgbm()
+                    self._lex20_booster, self._lex20_scaler, thr = await asyncio.to_thread(_load_lex20_lgbm)
                     if thr is not None:
                         self._lex20_threshold = thr
                 except Exception as exc:
@@ -241,7 +273,7 @@ class PhishingAgent(BaseAgent):
             if use_core8 and not self._core8_checked:
                 self._core8_checked = True
                 try:
-                    self._core8_booster, self._core8_scaler, thr = _load_core8_lgbm()
+                    self._core8_booster, self._core8_scaler, thr = await asyncio.to_thread(_load_core8_lgbm)
                     if thr is not None:
                         self._core8_threshold = thr
                 except Exception as exc:
@@ -264,8 +296,9 @@ class PhishingAgent(BaseAgent):
                 else:
                     lex_feats = self._extract_lex20_features(raw_url)
                     feat_df = pd.DataFrame([lex_feats], columns=_LEX20_COLS)
-                    scaled = self._lex20_scaler.transform(feat_df)
-                    p_score = float(self._lex20_booster.predict(scaled)[0])
+                    p_score = await asyncio.to_thread(
+                        lambda: float(self._lex20_booster.predict(self._lex20_scaler.transform(feat_df))[0])
+                    )
                     results["url_threat"] = p_score
                     results["confidence"] = abs(p_score - 0.5) * 2
                     results["version"] = "phreshphish_lex20_v1"
@@ -292,8 +325,9 @@ class PhishingAgent(BaseAgent):
                     return results
                 ordered_feats = {k: features['url_features'][k] for k in _CORE8_COLS}
                 feat_df = pd.DataFrame([ordered_feats], columns=_CORE8_COLS)
-                scaled = self._core8_scaler.transform(feat_df)
-                p_score = float(self._core8_booster.predict(scaled)[0])
+                p_score = await asyncio.to_thread(
+                    lambda: float(self._core8_booster.predict(self._core8_scaler.transform(feat_df))[0])
+                )
                 results["url_threat"] = p_score
                 results["confidence"] = abs(p_score - 0.5) * 2
                 results["version"] = "core8_lgbm_v1"
@@ -302,7 +336,14 @@ class PhishingAgent(BaseAgent):
                 url_threshold = self._core8_threshold
                 valid_scores.append(p_score)
             else:
-                # Rollback / legacy path (PHISHING_URL_MODEL_VERSION=legacy_v2)
+                if use_core8:
+                    self.logger.error(
+                        "[ModelDrift] core8_lgbm_v1 selected but artifacts unavailable/hash-mismatch; "
+                        "silently downgrading to legacy_v2 scoring path."
+                    )
+                    results["model_drift"] = "core8_unavailable_using_legacy_v2"
+                # Rollback / legacy path (PHISHING_URL_MODEL_VERSION=legacy_v2,
+                # or emergency fallback when core8 artifacts fail verification)
                 model = self.loader.get_model(self.priority.get('primary', "phishing_url_v2"))
                 scaler = self.loader.get_model("phishing_url_scaler_v2")
                 if model and scaler:
@@ -315,8 +356,9 @@ class PhishingAgent(BaseAgent):
                         return results
                     ordered_feats = {k: features['url_features'][k] for k in expected_cols}
                     feat_df = pd.DataFrame([ordered_feats], columns=expected_cols)
-                    scaled = scaler.transform(feat_df)
-                    p_score = float(model.predict_proba(scaled)[0][1])
+                    p_score = await asyncio.to_thread(
+                        lambda: float(model.predict_proba(scaler.transform(feat_df))[0][1])
+                    )
                     results["url_threat"] = p_score
                     results["confidence"] = abs(p_score - 0.5) * 2
                     results["model_version"] = "legacy_v2"
@@ -332,14 +374,16 @@ class PhishingAgent(BaseAgent):
             tfidf = self.loader.get_model("phishing_email_tfidf_v2")
             model = self.loader.get_model(self.email_priority.get('primary', "phishing_email_v2"))
             if model and tfidf:
-                vect = tfidf.transform([features['email_text'].lower()])
+                vect = await asyncio.to_thread(tfidf.transform, [features['email_text'].lower()])
                 if getattr(vect, "nnz", 1) == 0:
                     # Fail closed: never classify an all-zero TF-IDF vector from constant intercept.
                     email_insufficient = True
                     results["explanation_reason"] = "INSUFFICIENT_EMAIL_FEATURES:zero_tfidf_vector"
                     results["email_zero_vector"] = True
                 else:
-                    p_score = float(model.predict_proba(vect)[0][1])
+                    p_score = await asyncio.to_thread(
+                        lambda: float(model.predict_proba(vect)[0][1])
+                    )
                     results["email_threat"] = p_score
                     email_conf = abs(p_score - 0.5) * 2
                     results["confidence"] = max(results["confidence"] or 0.0, email_conf)
@@ -372,9 +416,13 @@ class PhishingAgent(BaseAgent):
         max_threat = max(valid)
         action = "MONITOR"
         
+        alert_thr = decision.get("url_threshold")
+        if not isinstance(alert_thr, (int, float)) or isinstance(alert_thr, bool):
+            alert_thr = 0.70
+
         if max_threat > 0.90:
             action = "QUARANTINE_AND_BLOCK"
-        elif max_threat > 0.70:
+        elif max_threat >= alert_thr:
             action = "ALERT_USER"
             
         self.logger.info(f"[!] Autonomous Action: {action} (Threat: {max_threat:.2f})")

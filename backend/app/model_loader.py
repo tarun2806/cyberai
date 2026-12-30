@@ -1,6 +1,7 @@
 import os
 import joblib
 import logging
+import threading
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -14,13 +15,16 @@ class ModelLoader:
     Phase 4A: Integrates SHA-256 artifact integrity verification before unpickling.
     """
     _instance = None
-    
+    _instance_lock = threading.Lock()
+
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super(ModelLoader, cls).__new__(cls)
-            cls._instance.models = {}
-            cls._instance._verification_report = None
-            cls._instance._load_all()
+            with cls._instance_lock:
+                if cls._instance is None:
+                    cls._instance = super(ModelLoader, cls).__new__(cls)
+                    cls._instance.models = {}
+                    cls._instance._verification_report = None
+                    cls._instance._load_all()
         return cls._instance
 
     def _load_all(self):

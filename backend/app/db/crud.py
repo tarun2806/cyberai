@@ -35,7 +35,9 @@ def save_threat_event(db: Session, event_data: Dict[str, Any]) -> ThreatEvent:
         "confidence_basis": event_data.get("confidence_basis"),
         # Phase 3D.2: Add fingerprint and incident_id
         "fingerprint": event_data.get("fingerprint"),
-        "incident_id": event_data.get("incident_id")
+        "incident_id": event_data.get("incident_id"),
+        # Phase 4.3: trusted server-side tenant resolved from verified membership
+        "tenant_id": event_data.get("tenant_id")
     }
     
     # Optional fields or cleaning
@@ -247,16 +249,28 @@ def cleanup_expired_sessions(db: Session):
 
 # --- System Stats ---
 
-def get_system_stats(db: Session, tenant_id: Optional[str] = None) -> Dict[str, Any]:
-    """Calculate real-time status metrics for the dashboard (tenant-scoped when provided)."""
+def get_system_stats(db: Session, tenant_id: Optional[str] = None, unscoped_only: bool = False) -> Dict[str, Any]:
+    """Calculate real-time status metrics for the dashboard.
+
+    tenant_id scopes to a single tenant. unscoped_only restricts to legacy
+    records with tenant_id IS NULL (used when no tenant context was supplied).
+    """
     from sqlalchemy import func
     from datetime import timedelta
 
+    def _scope(q):
+        if tenant_id is not None:
+            return q.filter(ThreatEvent.tenant_id == tenant_id)
+        if unscoped_only:
+            return q.filter(ThreatEvent.tenant_id.is_(None))
+        return q
+
     def _base():
-        q = db.query(ThreatEvent)
-        return q.filter(ThreatEvent.tenant_id == tenant_id) if tenant_id is not None else q
+        return _scope(db.query(ThreatEvent))
 
     total_threats = _base().count()
+    # Counts of PROPOSED containment actions — nothing is auto-executed
+    # (PolicyEngine routes all containment to RECOMMEND_ACTION).
     quarantined = _base().filter(ThreatEvent.action.in_(['BLOCK_SOURCE_IP', 'QUARANTINE_HOST'])).count()
 
     # Today's stats
@@ -265,27 +279,48 @@ def get_system_stats(db: Session, tenant_id: Optional[str] = None) -> Dict[str, 
     scans_today = _base().filter(ThreatEvent.timestamp >= today_start).count()
 
     # Unique users (based on initiated_by_user)
-    user_q = db.query(func.count(func.distinct(ThreatEvent.initiated_by_user)))
-    if tenant_id is not None:
-        user_q = user_q.filter(ThreatEvent.tenant_id == tenant_id)
+    user_q = _scope(db.query(func.count(func.distinct(ThreatEvent.initiated_by_user))))
     users_count = user_q.scalar() or 0
 
-    # Pie Data
-    phishing_count = _base().filter(ThreatEvent.explanation.ilike('%phish%')).count()
-    malware_count = _base().filter(ThreatEvent.explanation.ilike('%malware%')).count()
-    network_count = _base().filter(
-        ~ThreatEvent.explanation.ilike('%phish%'),
-        ~ThreatEvent.explanation.ilike('%malware%')
-    ).count()
+    # Pie Data — classify each event by its DOMINANT detection signal from
+    # individual_scores (the old explanation-text ILIKE matched nothing
+    # reliably and silently bucketed everything as "Network"). Bounded to the
+    # most recent 5000 events to keep the dashboard query cheap.
+    def _valid_score(v):
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
-    total_classified = phishing_count + malware_count + network_count
+    recent_events = _base().order_by(ThreatEvent.id.desc()).limit(5000).all()
+    vector_counts = {"Phishing": 0, "Malware": 0, "Network": 0}
+    for ev in recent_events:
+        scores = ev.individual_scores if isinstance(ev.individual_scores, dict) else {}
+        phish = max(
+            (x for x in (_valid_score(scores.get("phishing_url_score")),
+                         _valid_score(scores.get("phishing_email_score"))) if x is not None),
+            default=None,
+        )
+        mal = _valid_score(scores.get("malware_score"))
+        net = max(
+            (x for x in (_valid_score(scores.get("network_score")),
+                         _valid_score(scores.get("zeroday_score"))) if x is not None),
+            default=None,
+        )
+        candidates = {"Phishing": phish, "Malware": mal, "Network": net}
+        candidates = {k: v for k, v in candidates.items() if v is not None}
+        if not candidates:
+            continue
+        vector_counts[max(candidates, key=candidates.get)] += 1
+
+    total_classified = sum(vector_counts.values())
     if total_classified == 0:
         pie_data = []
     else:
         pie_data = [
-            {"name": "Phishing", "value": round(phishing_count / total_classified * 100), "color": "#06b6d4"},
-            {"name": "Malware", "value": round(malware_count / total_classified * 100), "color": "#6366f1"},
-            {"name": "Network", "value": round(network_count / total_classified * 100), "color": "#8b5cf6"}
+            {"name": name, "value": round(count / total_classified * 100), "color": color}
+            for name, count, color in [
+                ("Phishing", vector_counts["Phishing"], "#06b6d4"),
+                ("Malware", vector_counts["Malware"], "#6366f1"),
+                ("Network", vector_counts["Network"], "#8b5cf6"),
+            ]
         ]
 
     # Trend Data (Last 7 Days)
@@ -299,23 +334,25 @@ def get_system_stats(db: Session, tenant_id: Optional[str] = None) -> Dict[str, 
             ThreatEvent.timestamp < day_end
         ).count()
 
-        day_blocked = _base().filter(
+        # "recommended" counts events carrying a proposed containment action;
+        # PolicyEngine never auto-executes these (all become RECOMMEND_ACTION).
+        day_recommended = _base().filter(
             ThreatEvent.timestamp >= day_start,
             ThreatEvent.timestamp < day_end,
             ThreatEvent.action.in_(['BLOCK_SOURCE_IP', 'QUARANTINE_HOST'])
         ).count()
-        
+
         trend_data.append({
             "date": day_start.strftime("%a"),
             "threats": day_threats,
-            "blocked": day_blocked
+            "recommended": day_recommended
         })
 
     return {
         "threats_count": total_threats,
         "quarantined_count": quarantined,
-        "scans_today": max(scans_today, 1), # Ensure non-zero for UI if possible
-        "users_protected": max(users_count, 1),
+        "scans_today": scans_today,
+        "users_protected": users_count,
         "pie_data": pie_data,
         "trend_data": trend_data
     }

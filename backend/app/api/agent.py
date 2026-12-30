@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 import logging
 from datetime import datetime
 
@@ -14,18 +14,27 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 @router.get("/status", dependencies=[Depends(require_viewer)])
-async def get_status(db: Session = Depends(get_db)):
-    """Returns real-time status metrics for the SOC dashboard from the database."""
+async def get_status(request: Request, db: Session = Depends(get_db)):
+    """Returns real-time status metrics for the SOC dashboard, tenant-scoped when a tenant context is supplied."""
+    from ..security.tenant_context import TenantAccessError, resolve_scoped_tenant
     try:
-        stats = get_system_stats(db)
+        tenant_ctx = resolve_scoped_tenant(request, db)
+    except TenantAccessError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message)
+    try:
+        stats = get_system_stats(
+            db,
+            tenant_id=tenant_ctx.tenant_id if tenant_ctx else None,
+            unscoped_only=tenant_ctx is None,
+        )
         return stats
     except Exception as e:
         logger.error(f"Failed to fetch system stats: {e}")
         return {
             "threats_count": 0,
             "quarantined_count": 0,
-            "scans_today": 1,
-            "users_protected": 1
+            "scans_today": 0,
+            "users_protected": 0
         }
 
 @router.post("/chat", dependencies=[Depends(require_analyst)])

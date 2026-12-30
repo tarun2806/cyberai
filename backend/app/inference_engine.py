@@ -131,8 +131,8 @@ class InferenceEngine:
         if not model:
             logger.warning(f"[Fail-Suspicious] Model artifact not found for {domain}. Triggering safety fallback.")
             return {
-                "score": 0.5, 
-                "confidence": 0.0, 
+                "score": None,
+                "confidence": None,
                 "model": "NONE",
                 "explanation": "MODEL_FAILURE_FALLBACK",
                 "status": "FAIL_SUSPICIOUS"
@@ -243,11 +243,11 @@ class InferenceEngine:
         except Exception as e:
             logger.error(f"[Fail-Suspicious] Global Pipeline Failure: {e}")
             agent_fusion = {
-                "unified_risk_score": 50,
+                "unified_risk_score": None,
                 "domain_results": {
-                    "network": {"threat_score": 0.5},
-                    "malware": {"threat_score": 0.5},
-                    "phishing": {"url_threat": 0.5, "email_threat": 0.5}
+                    "network": {"threat_score": None, "status": "FAIL_SUSPICIOUS"},
+                    "malware": {"threat_score": None, "status": "FAIL_SUSPICIOUS"},
+                    "phishing": {"url_threat": None, "email_threat": None, "status": "FAIL_SUSPICIOUS"}
                 },
                 "action_plan": [{"action": "MODEL_FAILURE_FALLBACK"}],
                 "status": "FAIL_SUSPICIOUS"
@@ -312,7 +312,11 @@ class InferenceEngine:
         best_model_key = max(valid_scores, key=valid_scores.get) if valid_scores and max(valid_scores.values()) > 0 else None
         model = None
         feat_names, feat_vals = [], []
-        model_history = {} # Track models used for this inference
+        model_history = {
+            domain: res.get("model_version")
+            for domain, res in results.items()
+            if isinstance(res, dict) and res.get("model_version")
+        }
         
         if best_model_key:
             if best_model_key == 'phishing_email_score' and request_data.phishing and request_data.phishing.email_text:
@@ -321,8 +325,11 @@ class InferenceEngine:
                 model = self.loader.get_model("phishing_email_v2")
                 if tfidf and hasattr(tfidf, 'get_feature_names_out'):
                     try:
+                        import asyncio
                         feat_names = list(tfidf.get_feature_names_out())
-                        email_features = tfidf.transform([request_data.phishing.email_text.lower()])
+                        email_features = await asyncio.to_thread(
+                            tfidf.transform, [request_data.phishing.email_text.lower()]
+                        )
                         feat_vals = email_features.toarray()[0].tolist()
                     except Exception:
                         feat_names = ["email_text_features"]
@@ -334,7 +341,14 @@ class InferenceEngine:
                 info = self._extract_url_features_v2(request_data.phishing.url)
                 feat_names, feat_vals = list(info.keys()), list(info.values())
             elif best_model_key in ['network_score', 'zeroday_score'] and request_data.network:
-                model = self.loader.get_model("network_xgboost_v2") if best_model_key == "network_score" else self.loader.get_model("zeroday_autoencoder")
+                # Use the actual production primary model for explanation — the
+                # previous hardcoded network_xgboost_v2 is a legacy rollback
+                # artifact and produced explanations for the wrong model.
+                if best_model_key == "network_score":
+                    net_primary = (self.model_priorities.get('network') or {}).get('primary', 'network_isolation_forest_2026_08_12')
+                    model = self.loader.get_model(net_primary)
+                else:
+                    model = self.loader.get_model("zeroday_autoencoder")
                 if request_data.network:
                     feat_names, feat_vals = list(request_data.network.features.keys()), list(request_data.network.features.values())
             elif best_model_key == 'malware_score' and request_data.malware_features:
@@ -351,7 +365,10 @@ class InferenceEngine:
         deep_explanation = None
         if agent_decision['explain_mode'] == "FORENSIC":
             if model and feat_names:
-                deep_explanation = self.explain_engine.deep_explain(model, feat_names, feat_vals)
+                import asyncio
+                deep_explanation = await asyncio.to_thread(
+                    self.explain_engine.deep_explain, model, feat_names, feat_vals
+                )
 
         # 7. Final Response Construction
         confidence_value = (
@@ -379,6 +396,8 @@ class InferenceEngine:
             "timestamp": datetime.now().isoformat(),
             "explanation_type": agent_decision.get('explain_mode', 'FAST_XAI'),
             "model_versions_used": model_history,
+            # Trusted server-side tenant resolved from verified membership (None = legacy/unscoped)
+            "tenant_id": audit_metadata.get("tenant_id"),
             # Audit metadata integration
             "request_id": request_id,
             "user_email": user_email,
@@ -389,6 +408,9 @@ class InferenceEngine:
                 "network_features": request_data.network.features if request_data.network else None,
                 "phishing_url": request_data.phishing.url if request_data.phishing else None,
                 "phishing_email_length": len(request_data.phishing.email_text) if request_data.phishing and request_data.phishing.email_text else None,
+                # Full email_text intentionally NOT persisted (data minimization);
+                # counterfactual simulation refuses email-only events honestly.
+                "malware_features": request_data.malware_features if request_data.malware_features else None,
                 "malware_features_count": len(request_data.malware_features) if request_data.malware_features else None
             },
             
@@ -406,8 +428,9 @@ class InferenceEngine:
 
         # 8. Global State Update (Shared across instances via Redis)
         if not shadow_mode:
-            system_status = await self.state_engine.update_state(threat_score / 100.0) if threat_score is not None else {"state": "DEGRADED"}
-            result["system_defcon"] = await self.state_engine.get_system_status()
+            _tenant = result.get("tenant_id")
+            system_status = await self.state_engine.update_state(threat_score / 100.0, tenant_id=_tenant) if threat_score is not None else {"state": "DEGRADED"}
+            result["system_defcon"] = await self.state_engine.get_system_status(tenant_id=_tenant)
         else:
             result["system_defcon"] = {"state": "SHADOW_SIMULATION", "level": 1}
 
@@ -429,7 +452,8 @@ class InferenceEngine:
                     result["fingerprint"] = fingerprint
                     
                     # Save threat event with fingerprint
-                    save_threat_event(db, result)
+                    saved_event = save_threat_event(db, result)
+                    result["threat_event_id"] = getattr(saved_event, "id", None)
                     
                     # Phase 3D.1: Incident Correlation (backward compatible)
                     # Check for duplicates first
@@ -451,12 +475,13 @@ class InferenceEngine:
                             "severity": incident_info["severity"],
                             "event_count": incident_info["event_count"],
                             "is_new": incident_info["is_new"],
-                            "aggregate_score": incident_info["aggregate_score"]
+                            "aggregate_score": incident_info["aggregate_score"],
+                            "tenant_id": result.get("tenant_id"),
                         }
 
                         # Phase 7.3: Persist canonical evidence linked to the incident
                         # when a trusted server-side tenant_id is present.
-                        trusted_tenant_id = audit_metadata.get("tenant_id")
+                        trusted_tenant_id = result.get("tenant_id")
                         raw_canonical = agent_fusion.get("canonical_evidence") or []
                         persisted_records = []
                         if trusted_tenant_id and raw_canonical:
@@ -506,7 +531,8 @@ class InferenceEngine:
                             "incident_id": None,
                             "status": "DUPLICATE",
                             "is_duplicate": True,
-                            "duplicate_count": duplicate_check["duplicate_count"]
+                            "duplicate_count": duplicate_check["duplicate_count"],
+                            "tenant_id": result.get("tenant_id"),
                         }
                 except Exception as db_err:
                     logger.error(f"Failed to persist audit event: {db_err}")

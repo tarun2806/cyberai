@@ -60,58 +60,83 @@ class ScenarioEngine:
         return self._compare_outcomes(event, shadow_result)
 
     def _reconstruct_request(self, event: ThreatEvent) -> Optional[AnalysisRequest]:
-        """Rebuilds the Pydantic request object from stored JSON features."""
+        """Rebuilds the Pydantic request object from stored JSON features.
+
+        Returns None when critical raw inputs (malware vectors or email text) were not
+        persisted, rather than running an incomplete counterfactual silently.
+        """
         raw = event.raw_features
         if not raw:
             return None
-            
+
+        # Refuse incomplete counterfactual reconstruction for unpersisted malware/email payloads.
+        if raw.get('malware_features_count') and not raw.get('malware_features'):
+            return None
+        if raw.get('phishing_email_length') and not raw.get('phishing_url') and not raw.get('phishing_email_text'):
+            return None
+
         req = AnalysisRequest()
-        
-        # Reconstruct Network
+
         if raw.get('network_features'):
-             req.network = NetworkEvent(features=raw['network_features'])
-             
-        # Reconstruct Phishing
-        if raw.get('phishing_url') or raw.get('phishing_email_length'):
-            # Note: We might not have the full email text if it was truncated, 
-            # but we use what we have. If URL is stored, we use it.
+            req.network = NetworkEvent(features=raw['network_features'])
+
+        if raw.get('phishing_url') or raw.get('phishing_email_text'):
             req.phishing = PhishingEvent(
                 url=raw.get('phishing_url'),
-                # Source IP is critical for temporal lookups
+                email_text=raw.get('phishing_email_text'),
                 source_ip=raw.get('source_ip') or event.source_ip
             )
-            
-        # Reconstruct Malware
-        if raw.get('malware_features_count'):
-            # Limitation: We might store feature counts/hashes but not full vectors 
-            # in some optimized modes. If critical features are missing, simulation degrades.
-            # Assuming 'malware_features' key exists in raw dump if fully preserved.
-            pass 
+
+        if raw.get('malware_features'):
+            req.malware_features = raw['malware_features']
 
         return req
 
     def _compare_outcomes(self, original: ThreatEvent, shadow: Dict[str, Any]) -> Dict[str, Any]:
         """Calculates the delta between THEN (Original) and NOW (Shadow)."""
-        
-        score_delta = shadow['threat_score'] - original.threat_score
-        
-        # Determine drift direction
+        shadow_score = shadow.get('threat_score')
+        orig_score = original.threat_score
+
+        if shadow_score is None or orig_score is None:
+            return {
+                "status": "INDETERMINATE",
+                "original": {
+                    "score": orig_score,
+                    "action": original.action,
+                    "confidence": original.ai_confidence,
+                    "timestamp": original.timestamp.isoformat(),
+                },
+                "counterfactual": {
+                    "score": shadow_score,
+                    "action": shadow.get('action'),
+                    "confidence": shadow.get('confidence'),
+                    "timestamp": datetime.utcnow().isoformat(),
+                },
+                "delta": {
+                    "score_change": None,
+                    "change_type": "INDETERMINATE",
+                    "reason": "One or both scores are unavailable; cannot compute counterfactual delta.",
+                },
+            }
+
+        score_delta = shadow_score - orig_score
+
         change_type = "STABLE"
         if shadow['action'] != original.action:
             change_type = "ACTION_FLIP"
         elif abs(score_delta) > 10:
-             change_type = "SCORE_DRIFT"
+            change_type = "SCORE_DRIFT"
 
         return {
             "status": "SUCCESS",
             "original": {
-                "score": original.threat_score,
+                "score": orig_score,
                 "action": original.action,
                 "confidence": original.ai_confidence,
                 "timestamp": original.timestamp.isoformat()
             },
             "counterfactual": {
-                "score": shadow['threat_score'],
+                "score": shadow_score,
                 "action": shadow['action'],
                 "confidence": shadow['confidence'],
                 "timestamp": datetime.utcnow().isoformat()

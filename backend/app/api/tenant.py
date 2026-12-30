@@ -249,10 +249,20 @@ async def list_tenant_audit_logs(
         ctx.require_permission("export_reports")
     except TenantAccessError as err:
         raise HTTPException(status_code=err.status_code, detail=err.message)
-    rows = db.query(AuditLog).order_by(AuditLog.id.desc()).limit(min(max(limit * 4, 50), 400)).all()
+    # Prefer the indexed tenant_id column; legacy rows (tenant_id IS NULL) may
+    # still carry tenant scope inside metadata JSON — check both, bounded scan.
+    from sqlalchemy import or_
+    rows = (
+        db.query(AuditLog)
+        .filter(or_(AuditLog.tenant_id == ctx.tenant_id, AuditLog.tenant_id.is_(None)))
+        .order_by(AuditLog.id.desc())
+        .limit(min(max(limit * 4, 50), 400))
+        .all()
+    )
     scoped = [
         {
             "id": r.id,
+            "tenant_id": r.tenant_id,
             "user_id": r.user_id,
             "action": r.action,
             "resource": r.resource,
@@ -261,6 +271,7 @@ async def list_tenant_audit_logs(
             "metadata": TenantAwareAuditService.sanitize_payload(r.metadata_),
         }
         for r in rows
-        if isinstance(r.metadata_, dict) and r.metadata_.get("tenant_id") == ctx.tenant_id
+        if r.tenant_id == ctx.tenant_id
+        or (r.tenant_id is None and isinstance(r.metadata_, dict) and r.metadata_.get("tenant_id") == ctx.tenant_id)
     ][:limit]
     return {"tenant_id": ctx.tenant_id, "items": scoped}

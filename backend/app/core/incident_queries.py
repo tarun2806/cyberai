@@ -30,9 +30,15 @@ def query_related_incidents(
     if not conditions:
         return []
 
+    if target.tenant_id:
+        tenant_filter = Incident.tenant_id == target.tenant_id
+    else:
+        tenant_filter = Incident.tenant_id.is_(None)
+
     candidates = (
         db.query(Incident)
         .filter(Incident.incident_id != incident_id)
+        .filter(tenant_filter)
         .filter(or_(*conditions))
         .order_by(Incident.last_seen.desc())
         .limit(limit * 2)
@@ -90,9 +96,15 @@ def build_incident_timeline(incident_id: str, db: Session) -> List[Dict[str, Any
         }
     ]
 
+    if incident.tenant_id:
+        event_tenant_filter = ThreatEvent.tenant_id == incident.tenant_id
+    else:
+        event_tenant_filter = ThreatEvent.tenant_id.is_(None)
+
     events = (
         db.query(ThreatEvent)
         .filter(ThreatEvent.incident_id == incident_id)
+        .filter(event_tenant_filter)
         .order_by(ThreatEvent.timestamp.asc())
         .all()
     )

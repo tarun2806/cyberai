@@ -84,11 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                       ])
                 if (!active) return
                 setProfile(userProfile)
-                if (typeof window !== 'undefined' && userProfile) {
-                    window.localStorage.setItem('username', userProfile.displayName || '')
-                    window.localStorage.setItem('userEmail', userProfile.email || '')
-                    window.localStorage.setItem('userId', userProfile.uid || firebaseUser.uid)
-                }
             } catch {
                 if (!active) return
                 setProfile(null)

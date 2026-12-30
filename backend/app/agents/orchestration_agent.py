@@ -14,7 +14,21 @@ class OrchestrationAgent:
     """
     def __init__(self):
         self.name = "OrchestrationAgent"
-        self.severity_map = ["NORMAL", "SUSPICIOUS", "HIGH RISK", "CRITICAL"]
+        # Severity vocabulary actually produced upstream (inference_engine /
+        # risk_engine): UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL, plus the
+        # fail-suspicious SUSPICIOUS override. Temporal escalation bumps one
+        # level along this ladder; terminal states are unchanged.
+        self.severity_escalation = {
+            "UNKNOWN": "MEDIUM",
+            "LOW": "MEDIUM",
+            "INFORMATIONAL": "LOW",
+            "NORMAL": "LOW",
+            "MEDIUM": "HIGH",
+            "SUSPICIOUS": "HIGH",
+            "HIGH": "CRITICAL",
+            "HIGH RISK": "CRITICAL",
+            "CRITICAL": "CRITICAL",
+        }
         
         if _config_available:
             self.config = get_config()
@@ -48,12 +62,7 @@ class OrchestrationAgent:
         # 1. Temporal Escalation Check
         if temporal_risk == "HIGH":
             reason_codes.append("TEMPORAL_HIGH")
-            try:
-                current_idx = self.severity_map.index(severity)
-                if current_idx < len(self.severity_map) - 1:
-                    final_severity = self.severity_map[current_idx + 1]
-            except ValueError:
-                pass
+            final_severity = self.severity_escalation.get(severity, severity)
 
         # 2. Confidence Based Analysis Escalation
         if confidence is not None and confidence < self.escalation_confidence:
@@ -65,7 +74,7 @@ class OrchestrationAgent:
 
         # 3. Explainability Depth Decision (Option B: Restrict SHAP to forensic/high-severity)
         # SHAP is mathematically intensive and reserved for forensic deep-dives or high-stakes disagreement.
-        if final_severity in ["HIGH RISK", "CRITICAL"]:
+        if final_severity in ["HIGH", "HIGH RISK", "CRITICAL"]:
             if explain_mode_requested == "forensic" or model_agreement < 0.4:
                 explain_mode = "FORENSIC" # Escalation to SHAP
                 if model_agreement < 0.4:
@@ -78,7 +87,7 @@ class OrchestrationAgent:
         
         # 4. Score-based SHAP Trigger (Only if not already decided and severity is high)
         threat_score_normalized = None if threat_score is None else (threat_score / 100.0)
-        if threat_score_normalized is not None and threat_score_normalized >= self.shap_trigger_threshold and final_severity in ["HIGH RISK", "CRITICAL"]:
+        if threat_score_normalized is not None and threat_score_normalized >= self.shap_trigger_threshold and final_severity in ["HIGH", "HIGH RISK", "CRITICAL"]:
              if explain_mode_requested == "forensic":
                 explain_mode = "FORENSIC"
                 reason_codes.append("SHAP_THRESHOLD_MET")

@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from sqlalchemy.orm import Session
 from datetime import datetime
 import hashlib
+import hmac
 import json
+from ..config.settings import settings
 from ..db.session import get_db
 from ..db.models import ThreatEvent
 from ..security.rbac import require_analyst
@@ -11,6 +13,9 @@ import logging
 
 router = APIRouter()
 logger = logging.getLogger("Cyberai.Decision")
+
+_VALID_DECISIONS = {"APPROVE_BLOCK", "FALSE_POSITIVE"}
+
 
 @router.post("/{event_id}/attest")
 async def attest_decision(
@@ -28,6 +33,9 @@ async def attest_decision(
     user = getattr(request.state, "user", {})
     user_email = user.get("email", "unknown")
     user_id = user.get("uid")
+
+    if decision not in _VALID_DECISIONS:
+        raise HTTPException(status_code=422, detail=f"Invalid decision: {decision}")
 
     event = db.query(ThreatEvent).filter(ThreatEvent.id == event_id).first()
     if not event:
@@ -54,19 +62,21 @@ async def attest_decision(
         "notes": notes
     }
     canonical_json = json.dumps(sign_payload, sort_keys=True)
-    signature = hashlib.sha256(canonical_json.encode()).hexdigest()
+    secret = (settings.SECRET_KEY or "").encode("utf-8")
+    if not secret:
+        raise HTTPException(status_code=500, detail="Attestation signing key unavailable")
+    signature = hmac.new(secret, canonical_json.encode("utf-8"), hashlib.sha256).hexdigest()
 
     event.decision_source = "HUMAN"
     event.decision_owner_id = user_email
     event.decision_timestamp = timestamp
     event.attestation_signature = signature
 
+    # Preserve original forensic severity & threat_score so event_hash remains valid.
     if decision == "APPROVE_BLOCK":
         event.action = event.action.replace("RECOMMEND_", "") if "RECOMMEND_" in event.action else "BLOCK_CONFIRMED"
     elif decision == "FALSE_POSITIVE":
         event.action = "IGNORE"
-        event.severity = "LOW"
-        event.threat_score = 0
 
     db.commit()
     db.refresh(event)

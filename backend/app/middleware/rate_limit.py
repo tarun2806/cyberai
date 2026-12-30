@@ -137,13 +137,20 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return self._script_sha
 
     def _get_client_ip(self, request: Request) -> str:
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-        real_ip = request.headers.get("X-Real-IP")
-        if real_ip:
-            return real_ip
-        return request.client.host if request.client else "unknown"
+        """Return client IP, trusting forwarding headers only from explicit trusted proxies."""
+        import os
+
+        direct_host = request.client.host if request.client else "unknown"
+        raw_trusted = os.getenv("TRUSTED_PROXY_IPS", "")
+        trusted_proxies = {ip.strip() for ip in raw_trusted.split(",") if ip.strip()}
+        if direct_host in trusted_proxies:
+            forwarded = request.headers.get("X-Forwarded-For")
+            if forwarded:
+                return forwarded.split(",")[0].strip()
+            real_ip = request.headers.get("X-Real-IP")
+            if real_ip:
+                return real_ip.strip()
+        return direct_host
 
     async def _check_rate_limit(self, ip: str, tier: str) -> Tuple[bool, str, int]:
         """

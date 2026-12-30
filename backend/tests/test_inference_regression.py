@@ -31,13 +31,17 @@ async def test_inference_regression_network_and_malware():
     
     assert "threat_score" in result
     assert "confidence" in result
-    assert result["confidence"] >= 0.0 and result["confidence"] <= 1.0
+    # Fail-closed: confidence is None when no detection signal produced a score.
+    assert result["confidence"] is None or (result["confidence"] >= 0.0 and result["confidence"] <= 1.0)
     
     # Check that individual models didn't crash or return SUSPICIOUS fallback
+    # (None = signal unavailable / fail-closed, which is valid)
     scores = result.get("individual_scores", {})
-    assert scores.get("network_score", 0) >= 0.0
-    assert scores.get("malware_score", 0) >= 0.0
-    assert scores.get("zeroday_score") is None or scores["zeroday_score"] >= 0.0
+    for key in ("network_score", "malware_score"):
+        v = scores.get(key)
+        assert v is None or v >= 0.0
+    v = scores.get("zeroday_score")
+    assert v is None or v >= 0.0
     
     agent_decision = result.get("agent_decision", {})
     assert agent_decision is not None

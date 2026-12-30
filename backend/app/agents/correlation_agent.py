@@ -58,8 +58,8 @@ class CorrelationAgent:
                 user_id=user_id
             )
             
-            if lateral_results["risk"] != "LOW":
-                for note in lateral_results["notes"]:
+            if lateral_results.get("risk") not in (None, "LOW"):
+                for note in lateral_results.get("notes", []):
                     correlation_notes.append(note)
                 
                 # Direct Risk Escalation: If lateral movement is confirmed high-risk,

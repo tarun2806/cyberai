@@ -7,10 +7,11 @@ interface DecisionTimelineProps {
     eventId: string | number
     recommendation: string
     threatScore: number
+    eventTimestamp?: string | null
     onDecision?: (decision: string) => void
 }
 
-export function DecisionTimeline({ eventId, recommendation, threatScore, onDecision }: DecisionTimelineProps) {
+export function DecisionTimeline({ eventId, recommendation, threatScore, eventTimestamp, onDecision }: DecisionTimelineProps) {
     const [attesting, setAttesting] = useState(false)
     const [finalDecision, setFinalDecision] = useState<string | null>(null)
     const [signature, setSignature] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export function DecisionTimeline({ eventId, recommendation, threatScore, onDecis
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-sm font-bold text-white">AI Recommendation</span>
                             <span className="text-[10px] font-mono bg-cyan-950 text-cyan-400 px-1.5 py-0.5 rounded border border-cyan-500/20">
-                                {new Date().toLocaleTimeString()}
+                                {eventTimestamp ? new Date(eventTimestamp).toLocaleTimeString() : 'timestamp unavailable'}
                             </span>
                         </div>
                         <div className="p-3 bg-slate-950/50 rounded-lg border border-slate-800/50 text-sm text-slate-300 font-medium">

@@ -46,6 +46,7 @@ class Auditor:
             create_audit_log(db, {
                 "user_id": metadata.get("user_id"),
                 "user_email": metadata.get("user_email"),
+                "tenant_id": metadata.get("tenant_id") or (extra or {}).get("tenant_id"),
                 "action": event_name,
                 "resource": metadata.get("resource") or metadata.get("endpoint"),
                 "ip_address": metadata.get("ip_address"),

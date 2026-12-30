@@ -275,6 +275,20 @@ class TenantAuthorizationService:
         return resolve_tenant_context(db, user, target)
 
 
+def resolve_scoped_tenant(request: Any, db: Session) -> Optional[TenantContext]:
+    """Resolve tenant context from the X-Tenant-ID header when present.
+
+    Returns None when no tenant header is supplied (legacy/unscoped mode).
+    Raises TenantAccessError when a header IS supplied but membership
+    verification fails — callers must convert to HTTP 401/403.
+    """
+    headers = getattr(request, "headers", None)
+    header = headers.get("x-tenant-id") if headers is not None else None
+    if not header:
+        return None
+    return TenantAuthorizationService.resolve_from_request(request, db)
+
+
 class TenantScopedRepository:
     """Generic repository helpers enforcing strict tenant_id filtering."""
 

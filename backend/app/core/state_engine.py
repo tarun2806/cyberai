@@ -27,9 +27,15 @@ class StateEngine:
         self.redis_mgr = RedisClient.get_instance()
         self.namespace = "cyberai:state"
 
-    async def update_state(self, latest_score: float) -> DefconState:
+    @staticmethod
+    def _ns(tenant_id: Optional[str]) -> str:
+        """Per-tenant DEFCON namespace; unscoped/legacy traffic shares 'global'."""
+        return f"{tenant_id}" if tenant_id else "global"
+
+    async def update_state(self, latest_score: float, tenant_id: Optional[str] = None) -> DefconState:
         """
-        Updates the global state based on a shared sliding window of threat scores in Redis.
+        Updates the tenant-scoped state based on a shared sliding window of
+        threat scores in Redis. tenant_id=None tracks the global/unscoped lane.
         """
         if not self.redis_mgr.is_alive():
             logger.warning("[DEGRADED] Redis Down: Cannot update global system state.")
@@ -37,9 +43,10 @@ class StateEngine:
 
         try:
             conn = self.redis_mgr.client
-            window_key = f"{self.namespace}:threat_window"
-            state_key = f"{self.namespace}:current"
-            transition_key = f"{self.namespace}:last_transition"
+            ns = self._ns(tenant_id)
+            window_key = f"{self.namespace}:{ns}:threat_window"
+            state_key = f"{self.namespace}:{ns}:current"
+            transition_key = f"{self.namespace}:{ns}:last_transition"
 
             # 1. Update shared window
             await conn.rpush(window_key, latest_score)
@@ -75,8 +82,8 @@ class StateEngine:
             logger.error(f"[-] Redis Error in StateEngine.update_state: {e}")
             return self._default_state
 
-    async def get_system_status(self) -> Dict[str, Any]:
-        """Returns the current shared state and metadata from Redis."""
+    async def get_system_status(self, tenant_id: Optional[str] = None) -> Dict[str, Any]:
+        """Returns the current tenant-scoped (or global) state from Redis."""
         if not self.redis_mgr.is_alive():
             return {
                 "state": "DEGRADED",
@@ -88,10 +95,11 @@ class StateEngine:
 
         try:
             conn = self.redis_mgr.client
-            state_name = await conn.get(f"{self.namespace}:current") or DefconState.NORMAL.name
-            last_trans = await conn.get(f"{self.namespace}:last_transition") or datetime.now().isoformat()
-            
-            raw_window = await conn.lrange(f"{self.namespace}:threat_window", 0, -1)
+            ns = self._ns(tenant_id)
+            state_name = await conn.get(f"{self.namespace}:{ns}:current") or DefconState.NORMAL.name
+            last_trans = await conn.get(f"{self.namespace}:{ns}:last_transition") or datetime.now().isoformat()
+
+            raw_window = await conn.lrange(f"{self.namespace}:{ns}:threat_window", 0, -1)
             threat_window = [float(s) for s in raw_window]
             avg_score = sum(threat_window) / max(1, len(threat_window))
 

@@ -23,7 +23,8 @@ import { CounterfactualSimulator } from '@/components/CounterfactualSimulator'
 type ScanMode = 'url' | 'email' | 'sms'
 
 interface ScanResult {
-    risk_score: number
+    risk_score: number | null
+    event_id?: number | null
     verdict: string
     checks: { name: string; status: 'pass' | 'fail' | 'warn'; detail: string }[]
     features: { name: string; value: number; impact: 'positive' | 'negative' }[]
@@ -49,27 +50,12 @@ export default function PhishingPage() {
     const [result, setResult] = useState<ScanResult | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
-    const [history, setHistory] = useState<{ input: string; score: number; time: string }[]>([])
+    const [history, setHistory] = useState<{ input: string; score: number | null; time: string }[]>([])
 
     useEffect(() => {
         const mountTimer = setTimeout(() => setMounted(true), 0)
-        // Load history
-        const savedHistory = localStorage.getItem('phishing_history')
-        if (savedHistory) {
-            try {
-                setHistory(JSON.parse(savedHistory))
-            } catch {
-                console.error("Failed to parse history")
-            }
-        }
         return () => clearTimeout(mountTimer)
     }, [])
-
-    useEffect(() => {
-        if (history.length > 0) {
-            localStorage.setItem('phishing_history', JSON.stringify(history))
-        }
-    }, [history])
 
     const handleScan = async () => {
         if (!input.trim()) return
@@ -85,11 +71,9 @@ export default function PhishingPage() {
             // Map backend response to frontend ScanResult interface
             setResult({
                 ...data,
-                risk_score: data.threat_score,
-                checks: data.checks || [
-                    { name: 'SSL Certificate', status: input.startsWith('https') ? 'pass' : 'fail', detail: input.startsWith('https') ? 'Valid SSL' : 'No SSL detected' },
-                    { name: 'Domain Reputation', status: data.threat_score > 50 ? 'fail' : 'pass', detail: 'Real-time database check complete' }
-                ],
+                risk_score: data.threat_score ?? null,
+                event_id: data.event_id ?? null,
+                checks: data.checks || [],
                 features: data.deep_explanation ? 
                     data.deep_explanation.top_features.map((f: { feature: string, abs_impact: number, shap_value: number }) => ({
                         name: f.feature,
@@ -104,7 +88,7 @@ export default function PhishingPage() {
             })
             setHistory(prev => [{
                 input: input.substring(0, 40),
-                score: data.threat_score,
+                score: data.threat_score ?? null,
                 time: new Date().toLocaleTimeString()
             }, ...prev].slice(0, 5))
         } catch (error: any) {
@@ -250,7 +234,7 @@ export default function PhishingPage() {
                             >
                                 {/* Verdict Card */}
                                 <div className={`relative overflow-hidden rounded-2xl border p-8 ${
-                                    result.risk_score > 50 
+                                    (result.risk_score ?? 0) > 50 
                                         ? 'bg-red-500/5 border-red-500/20' 
                                         : 'bg-emerald-500/5 border-emerald-500/20'
                                 }`}>
@@ -258,16 +242,16 @@ export default function PhishingPage() {
                                         <div>
                                             <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-1">Final Verdict</h3>
                                             <h2 className={`text-3xl md:text-4xl font-black mb-2 ${
-                                                result.risk_score > 50 ? 'text-red-500' : 'text-emerald-500'
+                                                (result.risk_score ?? 0) > 50 ? 'text-red-500' : 'text-emerald-500'
                                             }`}>
                                                 {result.verdict}
                                             </h2>
                                         </div>
                                         <div className="text-right">
                                             <div className={`text-6xl font-black tracking-tighter leading-none ${
-                                                result.risk_score > 70 ? 'text-red-500' : result.risk_score > 40 ? 'text-amber-500' : 'text-emerald-500'
+                                                (result.risk_score ?? 0) > 70 ? 'text-red-500' : (result.risk_score ?? 0) > 40 ? 'text-amber-500' : 'text-emerald-500'
                                             }`}>
-                                                {result.risk_score}
+                                                {result.risk_score ?? '—'}
                                             </div>
                                             <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Risk Score</span>
                                         </div>
@@ -278,10 +262,10 @@ export default function PhishingPage() {
                                         <div className="h-3 w-full bg-slate-900 rounded-full overflow-hidden">
                                             <motion.div 
                                                 initial={{ width: 0 }}
-                                                animate={{ width: `${result.risk_score}%` }}
+                                                animate={{ width: `${result.risk_score ?? 0}%` }}
                                                 transition={{ duration: 1, ease: "easeOut" }}
                                                 className={`h-full ${
-                                                    result.risk_score > 70 ? 'bg-red-500' : result.risk_score > 40 ? 'bg-amber-500' : 'bg-emerald-500'
+                                                    (result.risk_score ?? 0) > 70 ? 'bg-red-500' : (result.risk_score ?? 0) > 40 ? 'bg-amber-500' : 'bg-emerald-500'
                                                 }`}
                                             />
                                         </div>
@@ -301,6 +285,9 @@ export default function PhishingPage() {
                                             Security Checks
                                         </h3>
                                         <div className="space-y-4 mb-8">
+                                            {result.checks.length === 0 && (
+                                                <p className="text-xs text-slate-500">No detailed check data returned by the analysis engine.</p>
+                                            )}
                                             {result.checks.map((check, i) => (
                                                 <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-slate-950/50 border border-slate-800/50">
                                                     <div className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center shrink-0 ${
@@ -320,19 +307,19 @@ export default function PhishingPage() {
                                             ))}
                                         </div>
                                         
-                                        {/* Accountability Timeline */}
-                                        {result.risk_score > 50 && (
+                                        {/* Accountability Timeline — requires the persisted event id */}
+                                        {(result.risk_score ?? 0) > 50 && result.event_id != null && (
                                             <DecisionTimeline 
-                                                eventId={Math.floor(Math.random() * 1000) + 1} // Mock ID for demo
-                                                recommendation={result.risk_score > 80 ? "BLOCK_ACCESS" : "QUARANTINE_URL"}
-                                                threatScore={result.risk_score}
+                                                eventId={result.event_id}
+                                                recommendation={(result.risk_score ?? 0) > 80 ? "BLOCK_ACCESS" : "QUARANTINE_URL"}
+                                                threatScore={result.risk_score ?? 0}
                                             />
                                         )}
                                         
-                                        {/* Counterfactual Analysis (Admin Panel) */}
+                                        {/* Counterfactual Analysis — only for a real persisted event */}
                                         <CounterfactualSimulator 
-                                            eventId={101} // Mock ID for demo - in prod this would come from history selection
-                                            visible={true} 
+                                            eventId={result.event_id ?? 0}
+                                            visible={result.event_id != null} 
                                         />
                                     </div>
 
@@ -502,11 +489,11 @@ export default function PhishingPage() {
                                     <div key={i} className="p-3 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors">
                                         <div className="flex justify-between items-start mb-1">
                                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                                h.score > 50 
+                                                (h.score ?? 0) > 50 
                                                     ? 'bg-red-500/10 text-red-400 border border-red-500/20' 
                                                     : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                             }`}>
-                                                SCORE: {h.score}
+                                                SCORE: {h.score ?? 'N/A'}
                                             </span>
                                             <span className="text-[10px] text-slate-500 font-mono">{h.time}</span>
                                         </div>

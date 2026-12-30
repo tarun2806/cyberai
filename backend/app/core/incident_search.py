@@ -214,6 +214,7 @@ def search_incidents(
     db: Session,
     *,
     tenant_id: Optional[str] = None,
+    unscoped_tenant_only: bool = False,
     q: Optional[str] = None,
     incident_id: Optional[str] = None,
     source_ip: Optional[str] = None,
@@ -277,6 +278,8 @@ def search_incidents(
     # --- Strict tenant boundary (Phase 4) ---
     if tenant_id is not None:
         query = query.filter(Incident.tenant_id == tenant_id)
+    elif unscoped_tenant_only:
+        query = query.filter(Incident.tenant_id.is_(None))
 
     # --- Exact field filters (remain exact) ---
     if incident_id:
@@ -300,6 +303,8 @@ def search_incidents(
         ]
         if tenant_id is not None:
             dest_conds.append(ThreatEvent.tenant_id == tenant_id)
+        elif unscoped_tenant_only:
+            dest_conds.append(ThreatEvent.tenant_id.is_(None))
         dest_exists = exists().where(and_(*dest_conds))
         query = query.filter(dest_exists)
 
