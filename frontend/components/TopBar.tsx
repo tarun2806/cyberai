@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Bell, Search, Command, X, Wifi, WifiOff, ArrowUpRight } from 'lucide-react'
+import { Bell, Search, Command, X, Wifi, WifiOff, ArrowUpRight, Menu } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSocket } from '@/contexts/SocketContext'
 import TenantSwitcher from '@/components/TenantSwitcher'
@@ -21,7 +21,7 @@ const QUICK_ROUTES = [
     { label: 'Settings', section: 'Configuration', href: '/dashboard/settings', keywords: 'profile security notifications' },
 ]
 
-export default function TopBar() {
+export default function TopBar({ onOpenMobileNav }: { onOpenMobileNav?: () => void }) {
     const router = useRouter()
     const { profile } = useAuth()
     const { stream, connectionState } = useSocket()
@@ -93,8 +93,18 @@ export default function TopBar() {
 
     return (
         <header className="h-[64px] border-b border-line-subtle bg-void/70 backdrop-blur-xl flex items-center justify-between px-4 md:px-6 sticky top-0 z-40 gap-4">
-            {/* Left: Tenant switcher + search */}
+            {/* Left: Mobile menu + Tenant switcher + search */}
             <div className="flex items-center gap-3 min-w-0">
+                {onOpenMobileNav && (
+                    <button
+                        type="button"
+                        aria-label="Open navigation menu"
+                        onClick={onOpenMobileNav}
+                        className="lg:hidden w-9 h-9 rounded-lg border border-line bg-white/[0.03] flex items-center justify-center text-ink-300 hover:text-white hover:border-line-strong shrink-0"
+                    >
+                        <Menu className="w-4 h-4" />
+                    </button>
+                )}
                 <TenantSwitcher />
                 <div ref={searchRef} className="relative w-72 xl:w-[420px] hidden md:block group">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-600 group-focus-within:text-accent transition-colors" />

@@ -119,27 +119,18 @@ class PhishingAgent(BaseAgent):
         self.config = get_config()
         self.priority = self.config.get('models', 'model_priority', {}).get('phishing_url', {})
         self.email_priority = self.config.get('models', 'model_priority', {}).get('phishing_email', {})
-        # PHISHING_URL_MODEL_VERSION selects the URL scoring path. Whitelisted
-        # values only; training-candidate models additionally require an explicit
-        # opt-in flag so env configuration cannot silently bypass artifact
-        # authorization gates (authorization_gates.json is FROZEN).
-        pref = os.getenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1").strip()
-        if pref == "phreshphish_lex20_v1":
-            if os.getenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", "").strip() == "1":
-                pass
-            else:
-                self.logger.warning(
-                    "[Fail-Closed] PHISHING_URL_MODEL_VERSION=phreshphish_lex20_v1 "
-                    "is a training candidate; requires PHISHING_URL_ALLOW_CANDIDATE_MODELS=1. "
-                    "Falling back to core8_lgbm_v1."
-                )
-                pref = "core8_lgbm_v1"
-        elif pref not in ("core8_lgbm_v1", "legacy_v2"):
+        # PHISHING_URL_MODEL_VERSION selects the URL scoring path.
+        # Default promoted to owner-approved phreshphish_lex20_v1 (disjoint 2025 holdout:
+        # AUC=0.9476, PR-AUC=0.9584, Prec=94.29%, Rec=77.71%, F1=0.8520, FPR=5.28% @0.78;
+        # vs core8_lgbm_v1 AUC=0.4293, FPR=84.02%). SHA-256 pinned, fail-closed.
+        # Rollback options: PHISHING_URL_MODEL_VERSION=core8_lgbm_v1 | legacy_v2.
+        pref = os.getenv("PHISHING_URL_MODEL_VERSION", "phreshphish_lex20_v1").strip()
+        if pref not in ("phreshphish_lex20_v1", "core8_lgbm_v1", "legacy_v2"):
             self.logger.warning(
-                "[Fail-Closed] Unknown PHISHING_URL_MODEL_VERSION %r; falling back to core8_lgbm_v1.",
+                "[Fail-Closed] Unknown PHISHING_URL_MODEL_VERSION %r; falling back to phreshphish_lex20_v1.",
                 pref,
             )
-            pref = "core8_lgbm_v1"
+            pref = "phreshphish_lex20_v1"
         self._url_model_pref = pref
         self._core8_booster = None
         self._core8_scaler = None

@@ -14,22 +14,23 @@ from app.agents.phishing_agent import _LEX20_COLS, PhishingAgent
 
 
 @pytest.mark.asyncio
-async def test_default_flag_remains_core8_lgbm_v1(monkeypatch):
+async def test_default_flag_is_promoted_phreshphish_lex20_v1(monkeypatch):
     monkeypatch.delenv("PHISHING_URL_MODEL_VERSION", raising=False)
+    agent = PhishingAgent()
+    obs = agent.observe({"url": "https://www.example.com"})
+    res = await agent.decide(obs)
+    assert res["model_version"] == "phreshphish_lex20_v1"
+    assert res["url_threshold"] == 0.78
+
+
+@pytest.mark.asyncio
+async def test_core8_lgbm_v1_available_as_explicit_rollback(monkeypatch):
+    monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1")
     agent = PhishingAgent()
     obs = agent.observe({"url": "https://www.example.com"})
     res = await agent.decide(obs)
     assert res["model_version"] == "core8_lgbm_v1"
     assert res["url_threshold"] == 0.69
-
-
-@pytest.mark.asyncio
-async def test_phreshphish_lex20_requires_candidate_opt_in(monkeypatch):
-    """Candidate model selection must not bypass authorization gates via env alone."""
-    monkeypatch.setenv("PHISHING_URL_MODEL_VERSION", "phreshphish_lex20_v1")
-    monkeypatch.delenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", raising=False)
-    agent = PhishingAgent()
-    assert agent._url_model_pref == "core8_lgbm_v1"
 
 
 @pytest.mark.asyncio

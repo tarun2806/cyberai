@@ -110,6 +110,8 @@ async def scan_url(
         raw_thr = decision_meta.get('phishing_url_threshold')
         if isinstance(raw_thr, (int, float)) and not isinstance(raw_thr, bool) and math.isfinite(float(raw_thr)) and 0.0 <= float(raw_thr) <= 1.0:
             url_threshold = float(raw_thr)
+        elif url_model_version == "phreshphish_lex20_v1":
+            url_threshold = 0.78
         elif url_model_version == "core8_lgbm_v1":
             url_threshold = 0.69
         else:

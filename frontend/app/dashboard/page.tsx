@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 import {
     ShieldAlert,
@@ -9,6 +10,9 @@ import {
     ArrowUpRight,
     ArrowDownRight,
     Radio,
+    Bug,
+    Activity,
+    AlertTriangle,
     type LucideIcon
 } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -93,6 +97,23 @@ const chartTooltipStyle = {
 }
 
 export const dynamic = 'force-dynamic'
+
+function normalizeExplanation(explanation: unknown): string[] {
+    if (Array.isArray(explanation)) return explanation.map(String).filter(Boolean)
+    if (typeof explanation === 'string' && explanation.trim()) return [explanation.trim()]
+    if (explanation && typeof explanation === 'object') {
+        const reason = (explanation as Record<string, unknown>).reason
+        if (typeof reason === 'string' && reason.trim()) return [reason.trim()]
+    }
+    return []
+}
+
+function formatEventTime(ts: unknown): string {
+    if (!ts) return '—'
+    const d = new Date(String(ts))
+    if (Number.isNaN(d.getTime())) return '—'
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
 
 export default function Dashboard() {
   const [mounted, setMounted] = useState(false)
@@ -188,6 +209,31 @@ export default function Dashboard() {
             <StatCard title="Protected operators" value={stats.users_protected.toLocaleString()} icon={Users} color="emerald" delay={0.18} />
         </div>
 
+        {/* Quick actions strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+                { href: '/dashboard/phishing', label: 'Phishing Scan', sub: 'URL & MIME email', icon: ShieldAlert, tone: 'text-accent border-accent/20 bg-accent/[0.05]' },
+                { href: '/dashboard/malware', label: 'Malware Scan', sub: 'PE & static non-PE', icon: Bug, tone: 'text-amber-300 border-amber-400/20 bg-amber-400/[0.05]' },
+                { href: '/dashboard/network', label: 'Network Monitor', sub: '78-feature flow ML', icon: Activity, tone: 'text-violet border-violet/20 bg-violet/[0.05]' },
+                { href: '/dashboard/incidents', label: 'Incidents', sub: 'Correlated cases', icon: AlertTriangle, tone: 'text-red-300 border-red-400/20 bg-red-400/[0.05]' },
+            ].map((item) => (
+                <Link
+                    key={item.href}
+                    href={item.href}
+                    className="panel panel-hover p-3.5 flex items-center gap-3 group"
+                >
+                    <div className={cn('w-9 h-9 rounded-lg border flex items-center justify-center shrink-0', item.tone)}>
+                        <item.icon className="w-4 h-4" strokeWidth={1.9} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-semibold text-ink-100 group-hover:text-white truncate">{item.label}</div>
+                        <div className="text-[11px] text-ink-500 truncate">{item.sub}</div>
+                    </div>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-600 group-hover:text-accent shrink-0 transition-colors" />
+                </Link>
+            ))}
+        </div>
+
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <motion.div
@@ -211,9 +257,9 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                <div className="h-[280px] w-full">
+                <div className="h-[280px] w-full min-w-0">
                     {mounted && trendData.length > 0 ? (
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <AreaChart data={trendData} margin={{ top: 4, right: 4, bottom: 0, left: -18 }}>
                                 <defs>
                                     <linearGradient id="gThreats" x1="0" y1="0" x2="0" y2="1">
@@ -266,9 +312,9 @@ export default function Dashboard() {
                     <p className="eyebrow mb-1">Distribution</p>
                     <h3 className="text-[15px] font-semibold text-white">Attack vectors</h3>
                 </div>
-                <div className="flex-1 min-h-[190px] relative">
+                <div className="flex-1 min-h-[190px] min-w-0 relative">
                     {mounted && pieData.length > 0 ? (
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <PieChart>
                                 <Pie
                                     data={pieData}
@@ -328,9 +374,9 @@ export default function Dashboard() {
                     <h3 className="text-[15px] font-semibold text-white">Live threat feed</h3>
                     {isConnected && <span className="status-dot bg-red-400 text-red-400" />}
                 </div>
-                <a href="/dashboard/logs" className="text-[11px] font-mono font-semibold uppercase tracking-wider text-accent hover:text-accent-strong transition-colors">
+                <Link href="/dashboard/logs" className="text-[11px] font-mono font-semibold uppercase tracking-wider text-accent hover:text-accent-strong transition-colors">
                     View full log →
-                </a>
+                </Link>
             </div>
 
             <div className="divide-y divide-line-subtle">
@@ -349,16 +395,17 @@ export default function Dashboard() {
                         <p className="text-[12px] text-ink-500 mt-1">The perimeter is holding. New detections will stream here in real time.</p>
                     </div>
                 ) : threats.map((threat, i) => {
-                    const isPhish = threat.explanation && threat.explanation.some((e: string) => e.toLowerCase().includes('phish') || e.toLowerCase().includes('url'));
-                    const isMalware = threat.explanation && threat.explanation.some((e: string) => e.toLowerCase().includes('malware') || e.toLowerCase().includes('process') || e.toLowerCase().includes('file'));
-                    const type = isPhish ? 'Phishing' : isMalware ? 'Malware' : 'Network';
-                    const title = threat.action || 'Anomaly detected';
-                    const desc = threat.explanation && threat.explanation.length > 0 ? threat.explanation.join('  ·  ') : 'Behavioural anomaly detected';
-                    const severity = (threat.severity || 'low').toLowerCase();
-                    const sev = severityStyle(severity);
-                    const time = new Date(threat.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    const explanations = normalizeExplanation(threat?.explanation)
+                    const isPhish = explanations.some((e) => e.toLowerCase().includes('phish') || e.toLowerCase().includes('url'))
+                    const isMalware = explanations.some((e) => e.toLowerCase().includes('malware') || e.toLowerCase().includes('process') || e.toLowerCase().includes('file'))
+                    const type = isPhish ? 'Phishing' : isMalware ? 'Malware' : 'Network'
+                    const title = threat?.action || 'Anomaly detected'
+                    const desc = explanations.length > 0 ? explanations.join('  ·  ') : 'Behavioural anomaly detected'
+                    const severity = String(threat?.severity || 'low').toLowerCase()
+                    const sev = severityStyle(severity)
+                    const time = formatEventTime(threat?.timestamp)
                     return (
-                        <div key={threat.id || i} className="px-5 py-3.5 hover:bg-white/[0.02] transition-colors flex items-center gap-4 group">
+                        <div key={threat?.id || i} className="px-5 py-3.5 hover:bg-white/[0.02] transition-colors flex items-center gap-4 group">
                             <span className={cn('w-2 h-2 rounded-full shrink-0', sev.dot)} />
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2.5 mb-1 flex-wrap">
