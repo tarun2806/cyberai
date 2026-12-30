@@ -1,4 +1,5 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, Request
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -9,8 +10,7 @@ from .schemas import AnalysisRequest, ThreatAnalysisResponse
 from .inference_engine import InferenceEngine
 from .dependencies import get_inference_engine, set_inference_engine
 from .websocket_manager import manager
-from .db.session import engine as db_engine, get_db
-from .db.models import Base
+from .db.session import get_db
 from .db.crud import get_threat_history
 from .api import health
 from .api import agent, network, malware, phishing, forensics, decision, analytics, scenarios, user_settings as user_settings_api, incident, metrics as metrics_api, tenant as tenant_api, evidence as evidence_api
@@ -19,6 +19,7 @@ from .core.exceptions import cyberai_exception_handler, generic_exception_handle
 from .core.audit_logger import Auditor
 from .security.firebase_auth import FirebaseAuthMiddleware, configure_firebase, get_firebase_status
 from .security.rbac import require_analyst, require_viewer
+from .security.tenant_context import TenantAccessError, TenantAuthorizationService, resolve_ingestion_tenant
 from .middleware.security_headers import SecurityHeadersMiddleware
 from .middleware.rate_limit import RateLimitMiddleware
 from .middleware.metrics_middleware import PrometheusMetricsMiddleware
@@ -36,19 +37,10 @@ logger.info(f"[*] SYSTEM STARTING IN MODE: {settings.MODE.upper()}")
 logger.info(f"[*] Database backend: {'SQLite' if settings.is_sqlite else 'PostgreSQL'}")
 logger.info(f"[*] Environment: {settings.ENVIRONMENT}")
 
-# Create database tables
-Base.metadata.create_all(bind=db_engine)
 
-# --- App Setup ---
-app = FastAPI(
-    title=settings.PROJECT_NAME,
-    description="Production-grade AI Cybersecurity Backend",
-    version=settings.VERSION
-)
-
-@app.on_event("startup")
-async def startup_event():
-    """System startup hook: Initialize shared infrastructure."""
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan: initialize and cleanly shut down runtime services."""
     firebase_ok = configure_firebase()
     if firebase_ok:
         logger.info("[+] Firebase authentication configured.")
@@ -67,25 +59,34 @@ async def startup_event():
 
     redis_client = RedisClient.get_instance()
     await redis_client.connect()
-    
+
     if not redis_client.is_alive():
         logger.error("[-] CRITICAL: System starting without Redis. Security components may fail-closed.")
     else:
         # Phase 4B.2: Start Redis Pub/Sub listener for multi-worker WebSocket distribution
         await manager.start_pubsub_listener()
 
-@app.on_event("shutdown")
-async def shutdown_event():
-    """System shutdown hook: Graceful cleanup."""
     try:
-        from .services.network_capture import get_network_capture_service
-        get_network_capture_service().stop()
-    except Exception:
-        logger.debug("Network capture shutdown skipped")
-    # Phase 4B.2: Stop Redis Pub/Sub listener before closing Redis client
-    await manager.stop_pubsub_listener()
-    redis_client = RedisClient.get_instance()
-    await redis_client.disconnect()
+        yield
+    finally:
+        try:
+            from .services.network_capture import get_network_capture_service
+            get_network_capture_service().stop()
+        except Exception:
+            logger.debug("Network capture shutdown skipped")
+        # Phase 4B.2: Stop Redis Pub/Sub listener before closing Redis client
+        await manager.stop_pubsub_listener()
+        redis_client = RedisClient.get_instance()
+        await redis_client.disconnect()
+
+
+# --- App Setup ---
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    description="Production-grade AI Cybersecurity Backend",
+    version=settings.VERSION,
+    lifespan=lifespan,
+)
 
 # Exception Handlers
 app.add_exception_handler(CyberaiException, cyberai_exception_handler)
@@ -183,15 +184,25 @@ async def analyze_event(request: Request, analysis_request: AnalysisRequest, db:
     Primary endpoint for real-time threat analysis.
     Orchestrates models, agents, and temporal intelligence with full audit logging.
     """
-    # 1. Capture Audit Metadata
+    # 0. Resolve and verify tenant context from DB membership when X-Tenant-ID is supplied
+    #    (mandatory in production; never trusts client-supplied tenant_id blindly).
+    try:
+        tenant_ctx = resolve_ingestion_tenant(request, db)
+    except TenantAccessError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message)
+
+    # 1. Capture Audit Metadata (includes verified tenant_id)
     audit_metadata = Auditor.capture_metadata(request)
-    
+    if tenant_ctx is not None:
+        audit_metadata["tenant_id"] = tenant_ctx.tenant_id
+
     # 2. Execute Inference with Audit Context and DB persistence
     result = await inference_engine.analyze_event(analysis_request, audit_metadata=audit_metadata, db=db)
-    
-    # 3. Real-time Broadcasting
-    await manager.broadcast(result)
-    
+
+    # 3. Tenant-isolated real-time broadcasting (never fan out unscoped events globally)
+    if result.get("tenant_id"):
+        await manager.broadcast(result, tenant_id=result["tenant_id"])
+
     return result
 
 from .security.ws_auth import get_ws_authenticated_user, get_ws_authenticated_tenant_user

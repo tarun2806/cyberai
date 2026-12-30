@@ -1,6 +1,8 @@
 "use client"
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
+import { apiGet } from '@/lib/api'
 import {
     ShieldX,
     Crown,
@@ -16,16 +18,40 @@ import { cn } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
-const systemInfo = [
-    { label: 'Project ID', value: 'threatforgeai-448d7', icon: Database },
-    { label: 'Auth provider', value: 'Email / Password', icon: KeyRound },
-    { label: 'Database', value: 'Cloud Firestore', icon: Server },
-    { label: 'Status', value: 'Connected', icon: CheckCircle2, live: true },
-]
+interface HealthResponse {
+    status?: string
+    database?: string
+    redis?: string
+    models_loaded?: number
+    mode?: string
+    version?: string
+}
 
 export default function AdminPage() {
     const router = useRouter()
     const { isAdmin, loading: authLoading } = useAuth()
+    const [health, setHealth] = useState<HealthResponse | null>(null)
+    const [healthError, setHealthError] = useState(false)
+
+    useEffect(() => {
+        if (!isAdmin) return
+        apiGet<HealthResponse>('/api/health')
+            .then((data) => {
+                setHealth(data)
+                setHealthError(false)
+            })
+            .catch(() => {
+                setHealth(null)
+                setHealthError(true)
+            })
+    }, [isAdmin])
+
+    const systemInfo = [
+        { label: 'Database', value: health?.database || (healthError ? 'UNAVAILABLE' : 'CHECKING…'), icon: Database, live: health?.database === 'healthy' },
+        { label: 'Redis', value: health?.redis || (healthError ? 'UNAVAILABLE' : 'CHECKING…'), icon: Server, live: health?.redis === 'healthy' },
+        { label: 'Models loaded', value: typeof health?.models_loaded === 'number' ? String(health.models_loaded) : (healthError ? 'UNKNOWN' : 'CHECKING…'), icon: KeyRound, live: (health?.models_loaded ?? 0) > 0 },
+        { label: 'Overall status', value: health?.status ? health.status.toUpperCase() : (healthError ? 'UNAVAILABLE' : 'CHECKING…'), icon: CheckCircle2, live: health?.status === 'healthy' },
+    ]
 
     if (authLoading) {
         return (

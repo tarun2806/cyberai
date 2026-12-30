@@ -8,6 +8,7 @@ from ..dependencies import get_inference_engine
 from ..db.session import get_db
 from ..schemas import NetworkEvent, AnalysisRequest, NetworkAnalyzeRequest
 from ..security.rbac import require_analyst, require_viewer
+from ..security.tenant_context import TenantAccessError, resolve_ingestion_tenant
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -30,13 +31,17 @@ async def analyze_network(
     Analyze network packet/flow for anomalies.
     """
     try:
+        try:
+            tenant_ctx = resolve_ingestion_tenant(request, db)
+        except TenantAccessError as err:
+            raise HTTPException(status_code=err.status_code, detail=err.message)
         user = getattr(request.state, 'user', {})
         import uuid
         audit_metadata = {
             "user_id": user.get('uid'),
             "user_email": user.get('email'),
             "user_role": user.get('role'),
-            "tenant_id": user.get('tenant_id'),
+            "tenant_id": tenant_ctx.tenant_id if tenant_ctx is not None else None,
             "endpoint": request.url.path,
             "request_id": str(uuid.uuid4()),
             "ip_address": request.client.host if request.client else "unknown"

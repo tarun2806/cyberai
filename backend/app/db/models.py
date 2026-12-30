@@ -133,7 +133,7 @@ class AuditLog(Base):
     user_email = Column(String)
     # Trusted server-side tenant scope (NULL = legacy/unscoped record).
     # Mirrors the tenant_id also embedded in metadata JSON for backward compat.
-    tenant_id = Column(String, index=True, nullable=True)
+    tenant_id = Column(String, ForeignKey("tenants.id", ondelete="RESTRICT"), index=True, nullable=True)
     action = Column(String, index=True)
     resource = Column(String)
     ip_address = Column(String)

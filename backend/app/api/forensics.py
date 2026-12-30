@@ -27,28 +27,36 @@ async def verify_history(request: Request, db: Session = Depends(get_db)):
         except TenantAccessError as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.message)
 
-        scoped_tenant_id = tenant_ctx.tenant_id if tenant_ctx is not None else None
-        return EvidenceChain.verify_event_integrity(db, tenant_id=scoped_tenant_id)
+        verified_tid = tenant_ctx.tenant_id if tenant_ctx is not None else None
+        return verified_tid, EvidenceChain.verify_event_integrity(db, tenant_id=verified_tid)
 
-    report = await asyncio.to_thread(_resolve_and_verify)
+    verified_tenant_id, report = await asyncio.to_thread(_resolve_and_verify)
 
     if report["status"] == "TAMPERED":
         logger.critical(f"[VERIFICATION_FAILURE] Evidence integrity check failed for {report['global_issue_count']} records.")
 
-        state_engine = StateEngine()
-        for _ in range(10):
-            await state_engine.update_state(1.0)
+        # Escalate strictly using the authenticated TenantContext (never report fields).
+        # Never mutate global DEFCON from a tenant-scoped verification request.
+        if verified_tenant_id is not None:
+            state_engine = StateEngine()
+            await state_engine.update_state(1.0, tenant_id=verified_tenant_id)
+            escalated = True
+        else:
+            escalated = False
 
         return {
             "status": "TAMPERED",
-            "threat_escalated": True,
+            "threat_escalated": escalated,
             "report": report
         }
 
     return {
-        "status": "VERIFIED",
+        "status": report["status"],
         "threat_escalated": False,
-        "total_verified": report["total_events"],
+        "total_verified": report["verified_records"],
+        "total_records": report["total_records"],
+        "complete_chain_verified": report["complete_chain_verified"],
+        "algorithm": report["algorithm"],
         "scoped_event_count": report["scoped_event_count"],
         "tenant_scope": report["tenant_scope"],
     }

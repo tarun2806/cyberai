@@ -34,22 +34,11 @@ prometheus-client>=0.19.0
 # Firebase Authentication
 firebase-admin>=6.0.0
 
-# Optional: For email processing
-nltk>=3.8.0
-regex>=2023.10.0
-
 # Testing (Development)
 pytest>=7.4.0
 pytest-asyncio>=0.21.0
 pytest-cov>=4.1.0
 httpx>=0.24.0
 
-# Optional: For future LLM integration
-openai>=1.0.0
-anthropic>=0.7.0
-google-generativeai>=0.3.0
-
-# Deep Learning
-tensorflow>=2.15.0
-transformers>=4.35.0
-torch>=2.1.0
+# Optional heavyweight deep-learning, NLP, and LLM packages were moved to
+# backend/requirements-optional.txt so the production API image stays lightweight.

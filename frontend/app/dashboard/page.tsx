@@ -18,6 +18,8 @@ import {
 import { motion } from 'framer-motion'
 import { ForensicBadge } from '@/components/ForensicBadge'
 import { api } from '@/lib/api'
+import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { useSocket } from '@/contexts/SocketContext'
 import { cn } from '@/lib/utils'
 
@@ -116,6 +118,8 @@ function formatEventTime(ts: unknown): string {
 }
 
 export default function Dashboard() {
+  const { user, loading: authLoading } = useAuth()
+  const { activeTenant, tenantEpoch, loading: tenantLoading } = useTenant()
   const [mounted, setMounted] = useState(false)
   const [stats, setStats] = useState<DashboardStats>({
     threats_count: 0,
@@ -129,24 +133,49 @@ export default function Dashboard() {
 
   useEffect(() => {
     setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (authLoading || tenantLoading) {
+      setLoading(true)
+      return
+    }
+    if (!user || !activeTenant?.tenant_id) {
+      setThreats([])
+      setStats({ threats_count: 0, quarantined_count: 0, scans_today: 0, users_protected: 0 })
+      setError(null)
+      setLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setLoading(true)
+    setThreats([])
+    setError(null)
+
     async function fetchData() {
         try {
             const [statsData, historyData] = await Promise.all([
                 api.get<DashboardStats>('/api/agent/status'),
                 api.get<any[]>('/api/history?limit=5')
             ])
+            if (cancelled) return
             setStats(statsData)
             setThreats(historyData || [])
             setError(null)
         } catch (err: any) {
+            if (cancelled) return
             console.error("Dashboard fetch error:", err)
             setError(err.message || "Failed to load dashboard data")
         } finally {
-            setLoading(false)
+            if (!cancelled) setLoading(false)
         }
     }
     fetchData()
-  }, [])
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, tenantLoading, user, activeTenant?.tenant_id, tenantEpoch])
 
   const { isConnected, lastEvent } = useSocket()
 
@@ -396,11 +425,10 @@ export default function Dashboard() {
                     </div>
                 ) : threats.map((threat, i) => {
                     const explanations = normalizeExplanation(threat?.explanation)
-                    const isPhish = explanations.some((e) => e.toLowerCase().includes('phish') || e.toLowerCase().includes('url'))
-                    const isMalware = explanations.some((e) => e.toLowerCase().includes('malware') || e.toLowerCase().includes('process') || e.toLowerCase().includes('file'))
-                    const type = isPhish ? 'Phishing' : isMalware ? 'Malware' : 'Network'
+                    const rawType = String(threat?.threat_type || threat?.signal_type || threat?.detection_domain || '').trim()
+                    const type = rawType ? rawType.replace(/_/g, ' ') : 'Unclassified'
                     const title = threat?.action || 'Anomaly detected'
-                    const desc = explanations.length > 0 ? explanations.join('  ·  ') : 'Behavioural anomaly detected'
+                    const desc = explanations.length > 0 ? explanations.join('  ·  ') : 'No explanation recorded'
                     const severity = String(threat?.severity || 'low').toLowerCase()
                     const sev = severityStyle(severity)
                     const time = formatEventTime(threat?.timestamp)

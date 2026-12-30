@@ -9,6 +9,7 @@ from ..dependencies import get_inference_engine
 from ..db.session import get_db
 from ..schemas import PhishingEvent, AnalysisRequest, URLScanRequest, EmailAnalyzeRequest
 from ..security.rbac import require_analyst, require_viewer
+from ..security.tenant_context import TenantAccessError, resolve_ingestion_tenant
 from ..services.email_decision_engine import evaluate_email_decision
 from ..services.email_intelligence import extract_structural_features
 from ..services.email_mime_parser import parse_mime_email
@@ -37,12 +38,16 @@ async def scan_url(
     Scan a URL for phishing indicators.
     """
     try:
+        try:
+            tenant_ctx = resolve_ingestion_tenant(request, db)
+        except TenantAccessError as err:
+            raise HTTPException(status_code=err.status_code, detail=err.message)
         user = getattr(request.state, 'user', {})
         audit_metadata = {
             "user_id": user.get('uid'),
             "user_email": user.get('email'),
             "user_role": user.get('role'),
-            "tenant_id": user.get('tenant_id'),
+            "tenant_id": tenant_ctx.tenant_id if tenant_ctx is not None else None,
             "endpoint": request.url.path,
             "request_id": str(uuid.uuid4()),
             "ip_address": request.client.host if request.client else "unknown"
@@ -167,8 +172,12 @@ async def analyze_email(
     Never executes scripts/attachments, fetches remote URLs, or trusts raw auth headers.
     """
     try:
+        try:
+            tenant_ctx = resolve_ingestion_tenant(request, db)
+        except TenantAccessError as err:
+            raise HTTPException(status_code=err.status_code, detail=err.message)
         user = getattr(request.state, 'user', {})
-        auth_tenant_id = user.get("tenant_id")
+        auth_tenant_id = tenant_ctx.tenant_id if tenant_ctx is not None else None
         request_id = str(uuid.uuid4())
         audit_metadata = {
             "user_id": user.get('uid'),

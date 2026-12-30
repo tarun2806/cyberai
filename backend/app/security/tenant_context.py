@@ -289,6 +289,34 @@ def resolve_scoped_tenant(request: Any, db: Session) -> Optional[TenantContext]:
     return TenantAuthorizationService.resolve_from_request(request, db)
 
 
+def resolve_ingestion_tenant(request: Any, db: Session) -> Optional[TenantContext]:
+    """Resolve and attach verified TenantContext for ingestion/analysis routes.
+
+    - If X-Tenant-ID is supplied: ALWAYS verify active DB membership (401/403 on failure).
+    - Never trusts client-supplied tenant_id without DB verification.
+    - If X-Tenant-ID is omitted:
+      * In production: fails closed with 403 (explicit tenant context required).
+      * In non-production: returns None only for legacy unscoped compatibility (never
+        invents a fake tenant or picks arbitrarily among multiple memberships).
+    """
+    from ..config.settings import settings
+
+    ctx = resolve_scoped_tenant(request, db)
+    if ctx is None:
+        if settings.is_production:
+            raise TenantAccessError("Explicit valid X-Tenant-ID header is required.", status_code=403)
+        return None
+
+    state = getattr(request, "state", None)
+    if state is not None:
+        state.tenant_context = ctx
+        user = getattr(state, "user", None)
+        if isinstance(user, dict):
+            user["tenant_id"] = ctx.tenant_id
+            user["tenant_role"] = ctx.role.value
+    return ctx
+
+
 class TenantScopedRepository:
     """Generic repository helpers enforcing strict tenant_id filtering."""
 

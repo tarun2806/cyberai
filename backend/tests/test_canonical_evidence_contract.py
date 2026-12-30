@@ -94,10 +94,12 @@ def test_soc_emits_canonical_evidence_list():
     ):
         res = asyncio.run(soc.analyze_full_spectrum({"network": {}}))
         evs = res["canonical_evidence"]
-        assert len(evs) == 3
+        assert len(evs) == 5
         by_mod = {e["source_module"]: e for e in evs}
         assert by_mod["network"]["analysis_status"] == "INVALID_INPUT"
         assert by_mod["network"]["risk_score"] is None
         assert by_mod["malware"]["risk_score"] == 0.0
         assert by_mod["phishing"]["risk_score"] == 0.1
-        assert len({e["evidence_id"] for e in evs}) == 3
+        assert by_mod["auth"]["analysis_status"] == "INSUFFICIENT_EVIDENCE"
+        assert by_mod["http"]["analysis_status"] == "INSUFFICIENT_EVIDENCE"
+        assert len({e["evidence_id"] for e in evs}) == 5

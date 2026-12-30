@@ -65,6 +65,8 @@ export default function IncidentsPage() {
         page_size: 50,
         status: statusFilter || undefined,
         severity: severityFilter || undefined,
+        primary_threat_type: threatTypeFilter || undefined,
+        assigned_to: assignedFilter || undefined,
       }
       const response = await api.getTenantIncidents(requestTenantId, params) as {
         items?: Incident[]
@@ -82,7 +84,7 @@ export default function IncidentsPage() {
     } finally {
       setLoading(false)
     }
-  }, [activeTenant?.tenant_id, page, statusFilter, severityFilter])
+  }, [activeTenant?.tenant_id, page, statusFilter, severityFilter, threatTypeFilter, assignedFilter])
 
   useEffect(() => {
     setMounted(true)

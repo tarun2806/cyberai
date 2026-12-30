@@ -7,6 +7,8 @@ from ..core.risk_engine import RiskEngine
 from .correlation_agent import CorrelationAgent
 from ..core.http_detection import HTTPDetector
 from ..core.canonical_evidence import (
+    adapt_auth_evidence,
+    adapt_http_evidence,
     adapt_malware_evidence,
     adapt_network_evidence,
     adapt_phishing_evidence,
@@ -144,6 +146,8 @@ class SOCAgent:
             adapt_network_evidence(results['network']).model_dump(mode="json"),
             adapt_malware_evidence(results['malware']).model_dump(mode="json"),
             adapt_phishing_evidence(results['phishing']).model_dump(mode="json"),
+            adapt_auth_evidence(results['auth']).model_dump(mode="json"),
+            adapt_http_evidence(results['http']).model_dump(mode="json"),
         ]
 
         return {

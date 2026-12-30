@@ -114,9 +114,9 @@ class TestEventEnvelopeAndPublishing:
         mgr.redis_mgr.is_alive.return_value = False  # Redis offline
 
         mock_ws = AsyncMock(spec=WebSocket)
-        await mgr.connect(mock_ws, {"email": "analyst@cyberai.io", "uid": "123", "role": "analyst"})
+        await mgr.connect(mock_ws, {"email": "analyst@cyberai.io", "uid": "123", "role": "analyst"}, tenant_id="tenant-alpha")
 
-        eid = await mgr.publish_event("threat_event", {"threat_score": 0.90})
+        eid = await mgr.publish_event("threat_event", {"threat_score": 0.90}, tenant_id="tenant-alpha")
 
         assert eid is not None
         # Local WS client must receive the event via fallback
@@ -167,7 +167,7 @@ class TestMultiWorkerDistribution:
         # Worker 2 (Subscriber)
         worker2_mgr = ConnectionManager()
         worker2_ws = AsyncMock(spec=WebSocket)
-        await worker2_mgr.connect(worker2_ws, {"email": "soc_analyst@cyberai.io", "uid": "w2", "role": "analyst"})
+        await worker2_mgr.connect(worker2_ws, {"email": "soc_analyst@cyberai.io", "uid": "w2", "role": "analyst"}, tenant_id="tenant-alpha")
 
         # Shared Redis channel bus simulation
         channel_bus = []
@@ -180,7 +180,7 @@ class TestMultiWorkerDistribution:
         worker1_mgr.redis_mgr.client.publish = worker1_publish
 
         # Worker 1 publishes an incident assignment update
-        eid = await worker1_mgr.broadcast_incident_assigned("INC-404", "unassigned", "analyst_alice")
+        eid = await worker1_mgr.broadcast_incident_assigned("INC-404", "unassigned", "analyst_alice", tenant_id="tenant-alpha")
 
         assert len(channel_bus) == 1
         
@@ -201,11 +201,12 @@ class TestMultiWorkerDistribution:
         """Worker 2 ignores identical event_id if received multiple times."""
         worker2_mgr = ConnectionManager()
         worker2_ws = AsyncMock(spec=WebSocket)
-        await worker2_mgr.connect(worker2_ws, {"email": "soc@cyberai.io", "uid": "w2", "role": "analyst"})
+        await worker2_mgr.connect(worker2_ws, {"email": "soc@cyberai.io", "uid": "w2", "role": "analyst"}, tenant_id="tenant-alpha")
 
         envelope = {
             "event_type": "incident_created",
             "event_id": "duplicate-uuid-9999",
+            "tenant_id": "tenant-alpha",
             "timestamp": "2026-08-13T12:00:00Z",
             "payload": {"type": "incident_created", "data": {"incident_id": "INC-777"}}
         }

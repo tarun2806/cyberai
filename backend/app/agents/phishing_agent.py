@@ -63,10 +63,29 @@ _LEX20_COLS = [
 _LEX20_THRESHOLD = 0.78
 
 
+def _check_authorization_gate(track_id: str) -> str:
+    """Read frozen authorization_gates.json status for a candidate track (fail-closed)."""
+    gates_path = _REPO_ROOT / "artifacts" / "training_candidates" / "authorization_gates.json"
+    if not gates_path.is_file():
+        return "BLOCKED"
+    try:
+        data = json.loads(gates_path.read_text(encoding="utf-8"))
+        for track in data.get("tracks", []):
+            if track.get("track_id") == track_id:
+                return str(track.get("status", "BLOCKED")).upper()
+    except Exception:
+        return "BLOCKED"
+    return "BLOCKED"
+
+
 def _load_lex20_lgbm():
-    """Verify SHA-256 and load opt-in PhreshPhish Lex-20 LightGBM booster + scaler (fail-closed)."""
+    """Verify authorization gate + SHA-256 and load opt-in PhreshPhish Lex-20 LightGBM booster + scaler."""
     import joblib
     import lightgbm as lgb
+
+    gate_status = _check_authorization_gate("PHISHING_URL_URL_BIAS_01")
+    if gate_status == "BLOCKED":
+        return None, None, None
 
     model_path = _LEX20_DIR / _LEX20_MODEL_NAME
     scaler_path = _LEX20_DIR / _LEX20_SCALER_NAME
@@ -120,17 +139,25 @@ class PhishingAgent(BaseAgent):
         self.priority = self.config.get('models', 'model_priority', {}).get('phishing_url', {})
         self.email_priority = self.config.get('models', 'model_priority', {}).get('phishing_email', {})
         # PHISHING_URL_MODEL_VERSION selects the URL scoring path.
-        # Default promoted to owner-approved phreshphish_lex20_v1 (disjoint 2025 holdout:
-        # AUC=0.9476, PR-AUC=0.9584, Prec=94.29%, Rec=77.71%, F1=0.8520, FPR=5.28% @0.78;
-        # vs core8_lgbm_v1 AUC=0.4293, FPR=84.02%). SHA-256 pinned, fail-closed.
-        # Rollback options: PHISHING_URL_MODEL_VERSION=core8_lgbm_v1 | legacy_v2.
-        pref = os.getenv("PHISHING_URL_MODEL_VERSION", "phreshphish_lex20_v1").strip()
-        if pref not in ("phreshphish_lex20_v1", "core8_lgbm_v1", "legacy_v2"):
+        # Production default is core8_lgbm_v1 (SHA-256 pinned, fail-closed).
+        # Candidate phreshphish_lex20_v1 under artifacts/training_candidates/ requires
+        # BOTH PHISHING_URL_MODEL_VERSION=phreshphish_lex20_v1 AND explicit
+        # PHISHING_URL_ALLOW_CANDIDATE_MODELS=1 — never silently defaulted.
+        # Rollback option: PHISHING_URL_MODEL_VERSION=legacy_v2.
+        pref = os.getenv("PHISHING_URL_MODEL_VERSION", "core8_lgbm_v1").strip()
+        allow_candidates = os.getenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", "").strip().lower() in ("1", "true", "yes")
+        if pref == "phreshphish_lex20_v1" and not allow_candidates:
             self.logger.warning(
-                "[Fail-Closed] Unknown PHISHING_URL_MODEL_VERSION %r; falling back to phreshphish_lex20_v1.",
+                "[Governance] Candidate model phreshphish_lex20_v1 requested without "
+                "PHISHING_URL_ALLOW_CANDIDATE_MODELS=1; blocking candidate load and using core8_lgbm_v1."
+            )
+            pref = "core8_lgbm_v1"
+        elif pref not in ("phreshphish_lex20_v1", "core8_lgbm_v1", "legacy_v2"):
+            self.logger.warning(
+                "[Fail-Closed] Unknown PHISHING_URL_MODEL_VERSION %r; falling back to core8_lgbm_v1.",
                 pref,
             )
-            pref = "phreshphish_lex20_v1"
+            pref = "core8_lgbm_v1"
         self._url_model_pref = pref
         self._core8_booster = None
         self._core8_scaler = None
@@ -380,6 +407,7 @@ class PhishingAgent(BaseAgent):
                         lambda: float(model.predict_proba(vect)[0][1])
                     )
                     results["email_threat"] = p_score
+                    results["email_threshold"] = 0.50
                     email_conf = abs(p_score - 0.5) * 2
                     results["confidence"] = max(results["confidence"] or 0.0, email_conf)
                     valid_scores.append(p_score)
@@ -404,22 +432,31 @@ class PhishingAgent(BaseAgent):
         return results
 
     def act(self, decision: dict) -> dict:
-        """Autonomous Mitigation: Quarantine or Block (never act on missing/invalid evidence)."""
-        valid = [v for v in (decision.get("url_threat"), decision.get("email_threat")) if isinstance(v, (int, float)) and not isinstance(v, bool)]
-        if decision.get("status") in ("invalid_input", "FAIL_SUSPICIOUS", "INSUFFICIENT_EVIDENCE") or not valid:
+        """Autonomous Mitigation: separate URL and email thresholds matching decide()."""
+        url_score = decision.get("url_threat")
+        email_score = decision.get("email_threat")
+        valid_url = isinstance(url_score, (int, float)) and not isinstance(url_score, bool)
+        valid_email = isinstance(email_score, (int, float)) and not isinstance(email_score, bool)
+        if decision.get("status") in ("invalid_input", "FAIL_SUSPICIOUS", "INSUFFICIENT_EVIDENCE") or (not valid_url and not valid_email):
             return {"action": "NO_ACTION_INVALID_INPUT", "threat_level": None}
-        max_threat = max(valid)
-        action = "MONITOR"
-        
-        alert_thr = decision.get("url_threshold")
-        if not isinstance(alert_thr, (int, float)) or isinstance(alert_thr, bool):
-            alert_thr = 0.70
 
+        url_thr = decision.get("url_threshold")
+        if not isinstance(url_thr, (int, float)) or isinstance(url_thr, bool):
+            url_thr = 0.69 if decision.get("model_version") == "core8_lgbm_v1" else 0.70
+        email_thr = decision.get("email_threshold")
+        if not isinstance(email_thr, (int, float)) or isinstance(email_thr, bool):
+            email_thr = 0.50
+
+        max_threat = max([v for v, ok in ((url_score, valid_url), (email_score, valid_email)) if ok])
+        url_triggered = valid_url and url_score >= url_thr
+        email_triggered = valid_email and email_score >= email_thr
+
+        action = "MONITOR"
         if max_threat > 0.90:
             action = "QUARANTINE_AND_BLOCK"
-        elif max_threat >= alert_thr:
+        elif url_triggered or email_triggered:
             action = "ALERT_USER"
-            
+
         self.logger.info(f"[!] Autonomous Action: {action} (Threat: {max_threat:.2f})")
         return {"action": action, "threat_level": max_threat}
 

@@ -243,3 +243,77 @@ def adapt_phishing_evidence(
         explanation=result.get("explanation_reason"),
         provenance=provenance or {"adapter": "adapt_phishing_evidence"},
     )
+
+
+def adapt_auth_evidence(
+    result: Dict[str, Any],
+    *,
+    observed_at: Optional[datetime] = None,
+    provenance: Optional[Dict[str, Any]] = None,
+) -> CanonicalEvidence:
+    """Adapt AuthAgent output into a CanonicalEvidence envelope (no fabricated fields)."""
+    if not isinstance(result, dict):
+        raise ValueError("AuthAgent result must be a dict")
+    raw_score = normalize_unit_score(result.get("threat_score"))
+    raw_status = result.get("status")
+    status = _normalize_agent_status(raw_status, raw_score is not None)
+    verdict = (
+        None if status in ("INVALID_INPUT", "DEGRADED", "INSUFFICIENT_EVIDENCE")
+        else ("malicious" if (raw_score is not None and raw_score >= 0.5) else "benign")
+    )
+    indicators: Dict[str, Any] = {}
+    for key in ("reason", "attack_type", "failed_attempts", "username", "source_ip"):
+        if result.get(key) is not None:
+            indicators[key] = result.get(key)
+    return CanonicalEvidence(
+        source_module="auth",
+        source_type="rule_detection",
+        observed_at=_ensure_aware(observed_at) if observed_at else _utc_now(),
+        entity_type="user" if result.get("username") else ("ip" if result.get("source_ip") else None),
+        entity_reference=result.get("username") or result.get("source_ip"),
+        verdict=verdict,
+        severity=_score_to_severity(raw_score) if status == "COMPLETE" else status,
+        confidence=normalize_unit_score(result.get("confidence")) if status == "COMPLETE" else None,
+        risk_score=raw_score if status not in ("INVALID_INPUT", "DEGRADED") else None,
+        analysis_status=status,
+        indicators=indicators,
+        explanation=result.get("reason") or result.get("explanation_reason"),
+        provenance=provenance or {"adapter": "adapt_auth_evidence"},
+    )
+
+
+def adapt_http_evidence(
+    result: Dict[str, Any],
+    *,
+    observed_at: Optional[datetime] = None,
+    provenance: Optional[Dict[str, Any]] = None,
+) -> CanonicalEvidence:
+    """Adapt HTTPDetector output into a CanonicalEvidence envelope (no fabricated fields)."""
+    if not isinstance(result, dict):
+        raise ValueError("HTTPDetector result must be a dict")
+    raw_score = normalize_unit_score(result.get("threat_score"))
+    raw_status = result.get("status")
+    status = _normalize_agent_status(raw_status, raw_score is not None)
+    verdict = (
+        None if status in ("INVALID_INPUT", "DEGRADED", "INSUFFICIENT_EVIDENCE")
+        else ("malicious" if (raw_score is not None and raw_score >= 0.5) else "benign")
+    )
+    indicators: Dict[str, Any] = {}
+    for key in ("matches", "attack_types", "reason", "path", "method"):
+        if result.get(key) is not None:
+            indicators[key] = result.get(key)
+    return CanonicalEvidence(
+        source_module="http",
+        source_type="rule_detection",
+        observed_at=_ensure_aware(observed_at) if observed_at else _utc_now(),
+        entity_type="url" if result.get("path") else None,
+        entity_reference=result.get("path"),
+        verdict=verdict,
+        severity=_score_to_severity(raw_score) if status == "COMPLETE" else status,
+        confidence=normalize_unit_score(result.get("confidence")) if status == "COMPLETE" else None,
+        risk_score=raw_score if status not in ("INVALID_INPUT", "DEGRADED") else None,
+        analysis_status=status,
+        indicators=indicators,
+        explanation=result.get("reason") or result.get("explanation_reason"),
+        provenance=provenance or {"adapter": "adapt_http_evidence"},
+    )

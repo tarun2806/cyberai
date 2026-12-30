@@ -304,9 +304,11 @@ class InferenceEngine:
             logger.warning(f"[FAIL-SUSPICIOUS] Temporal Redis unavailable. Escalating {source_ip} to SUSPICIOUS.")
 
         if fallback_active:
-            severity = "SUSPICIOUS"
-            threat_score = 50 if threat_score is None else max(threat_score, 50)
-            logger.warning(f"[Fail-Suspicious] Pipeline integrity compromised or state unavailable. Level set to SUSPICIOUS.")
+            if threat_score is None:
+                severity = "UNKNOWN"
+            else:
+                severity = "SUSPICIOUS" if severity in ("LOW", "MEDIUM", "UNKNOWN") else severity
+            logger.warning("[Fail-Suspicious] Pipeline integrity compromised or state unavailable (threat_score preserved without synthetic floor).")
 
         action = agent_decision['response_action']
         response_action = agent_fusion['action_plan'][0] if agent_fusion['action_plan'] else {"action": "ALLOW"}
@@ -315,6 +317,7 @@ class InferenceEngine:
         valid_scores = {k: v for k, v in scores.items() if v is not None}
         best_model_key = max(valid_scores, key=valid_scores.get) if valid_scores and max(valid_scores.values()) > 0 else None
         model = None
+        explanation = None
         feat_names, feat_vals = [], []
         model_history = {
             domain: res.get("model_version")
@@ -340,9 +343,48 @@ class InferenceEngine:
                 else:
                     explanation = {"reason": "Email content analysis: suspicious patterns detected in text"}
             elif best_model_key == 'phishing_url_score' and request_data.phishing and request_data.phishing.url:
-                model = self.loader.get_model("phishing_url_v2")
-                info = self._extract_url_features_v2(request_data.phishing.url)
-                feat_names, feat_vals = list(info.keys()), list(info.values())
+                active_url_version = results.get("phishing", {}).get("model_version")
+                phish_agent = self.soc_agent.phishing_agent
+                if active_url_version == "phreshphish_lex20_v1" and phish_agent._lex20_booster is not None:
+                    lex_info = phish_agent._extract_lex20_features(request_data.phishing.url)
+                    feat_names, feat_vals = list(lex_info.keys()), list(lex_info.values())
+                    # Native LightGBM Booster exposes feature_importance() rather than feature_importances_
+                    model = None
+                    try:
+                        imp = phish_agent._lex20_booster.feature_importance(importance_type="gain")
+                        total = float(sum(imp)) or 1.0
+                        ranked = sorted(zip(feat_names, imp), key=lambda x: x[1], reverse=True)[:5]
+                        explanation = {
+                            "type": "FAST",
+                            "model_version": active_url_version,
+                            "reason": f"Top lexical indicator: {ranked[0][0]}" if ranked else "Lexical URL features evaluated",
+                            "top_features": [{"feature": str(k), "impact": float(v / total)} for k, v in ranked],
+                        }
+                    except Exception:
+                        explanation = {"type": "UNAVAILABLE", "model_version": active_url_version, "reason": "Explanation unavailable for phreshphish_lex20_v1", "top_features": []}
+                elif active_url_version == "core8_lgbm_v1" and phish_agent._core8_booster is not None:
+                    info = self._extract_url_features_v2(request_data.phishing.url)
+                    feat_names, feat_vals = list(info.keys()), list(info.values())
+                    model = None
+                    try:
+                        imp = phish_agent._core8_booster.feature_importance(importance_type="gain")
+                        total = float(sum(imp)) or 1.0
+                        ranked = sorted(zip(feat_names, imp), key=lambda x: x[1], reverse=True)[:5]
+                        explanation = {
+                            "type": "FAST",
+                            "model_version": active_url_version,
+                            "reason": f"Top Core-8 indicator: {ranked[0][0]}" if ranked else "Core-8 URL features evaluated",
+                            "top_features": [{"feature": str(k), "impact": float(v / total)} for k, v in ranked],
+                        }
+                    except Exception:
+                        explanation = {"type": "UNAVAILABLE", "model_version": active_url_version, "reason": "Explanation unavailable for core8_lgbm_v1", "top_features": []}
+                elif active_url_version == "legacy_v2":
+                    model = self.loader.get_model("phishing_url_v2")
+                    info = self._extract_url_features_v2(request_data.phishing.url)
+                    feat_names, feat_vals = list(info.keys()), list(info.values())
+                else:
+                    model = None
+                    explanation = {"type": "UNAVAILABLE", "model_version": active_url_version, "reason": "Active URL model unavailable for explanation", "top_features": []}
             elif best_model_key in ['network_score', 'zeroday_score'] and request_data.network:
                 # Use the actual production primary model for explanation — the
                 # previous hardcoded network_xgboost_v2 is a legacy rollback
@@ -359,7 +401,8 @@ class InferenceEngine:
                 if request_data.malware_features:
                     feat_names, feat_vals = list(request_data.malware_features.keys()), list(request_data.malware_features.values())
 
-        explanation = self.explain_engine.explain(model, feat_names, feat_vals) if model and feat_names else {"reason": "Heuristic match"}
+        if explanation is None:
+            explanation = self.explain_engine.explain(model, feat_names, feat_vals) if model and feat_names else {"reason": "Heuristic match"}
         
         # Override explanation if in fail-suspicious mode
         if agent_fusion.get("status") == "FAIL_SUSPICIOUS":

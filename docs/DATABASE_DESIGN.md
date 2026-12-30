@@ -1,6 +1,6 @@
 # CyberAI — Database Design
 
-Derived directly from `backend/app/db/models.py` and Alembic migrations `001_initial_schema.py` through **`009_phase72_canonical_evidence.py`** (current migration head: `009_phase72_canonical_evidence`).
+Derived directly from `backend/app/db/models.py` and Alembic migrations `001_initial_schema.py` through **`012_auditlog_tenant_fk.py`** (current migration head: `012_auditlog_tenant_fk`).
 
 ## Supported Database Engines
 - **Production:** PostgreSQL 16 (connection pooling configured via `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_PRE_PING`, `DB_POOL_RECYCLE`).
@@ -161,4 +161,7 @@ erDiagram
 6. `006_phase5_search.py` — Search/query indexes.
 7. `007_phase43_multi_tenant.py` — `tenants`, `user_tenant_memberships`, nullable `tenant_id` columns.
 8. `008_phase43_tenant_fks.py` — `ON DELETE RESTRICT` tenant foreign keys on `threat_events`, `incidents`, `incident_notes`, `soar_actions`.
-9. `009_phase72_canonical_evidence.py` — `canonical_evidence` table (head).
+9. `009_phase72_canonical_evidence.py` — `canonical_evidence` table.
+10. `010_auditlog_tenant_id.py` — Indexed `audit_logs.tenant_id` column with metadata JSON backfill.
+11. `011_attestation_payload.py` — `threat_events.attestation_payload` JSON column for independent HMAC verification.
+12. `012_auditlog_tenant_fk.py` — `ON DELETE RESTRICT` foreign key on `audit_logs.tenant_id -> tenants.id` (head).

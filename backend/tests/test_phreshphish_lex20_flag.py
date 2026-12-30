@@ -14,13 +14,14 @@ from app.agents.phishing_agent import _LEX20_COLS, PhishingAgent
 
 
 @pytest.mark.asyncio
-async def test_default_flag_is_promoted_phreshphish_lex20_v1(monkeypatch):
+async def test_default_flag_is_production_core8_lgbm_v1(monkeypatch):
     monkeypatch.delenv("PHISHING_URL_MODEL_VERSION", raising=False)
+    monkeypatch.delenv("PHISHING_URL_ALLOW_CANDIDATE_MODELS", raising=False)
     agent = PhishingAgent()
     obs = agent.observe({"url": "https://www.example.com"})
     res = await agent.decide(obs)
-    assert res["model_version"] == "phreshphish_lex20_v1"
-    assert res["url_threshold"] == 0.78
+    assert res["model_version"] == "core8_lgbm_v1"
+    assert res["url_threshold"] == 0.69
 
 
 @pytest.mark.asyncio

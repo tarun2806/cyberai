@@ -33,7 +33,13 @@ const typeConfig: Record<LogEntry['type'], { icon: LucideIcon; chip: string; dot
     info: { icon: Info, chip: 'border-accent/25 bg-accent/[0.07] text-accent', dot: 'bg-accent' },
 }
 
-const categories = ['all', 'info', 'warning', 'error', 'success'] as const
+const categories = ['all', 'info', 'warning', 'error'] as const
+
+function csvEscape(value: unknown): string {
+    const raw = String(value ?? '')
+    const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    return `"${neutralized.replace(/"/g, '""')}"`
+}
 
 export default function LogsPage() {
     const { activeTenant, tenantEpoch } = useTenant()
@@ -118,8 +124,26 @@ export default function LogsPage() {
                         Tenant-scoped security events and system activity.
                     </p>
                 </div>
-                <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-line bg-white/[0.03] text-[12px] font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-white transition-all">
-                    <Download className="w-3.5 h-3.5" /> Export
+                <button
+                    type="button"
+                    disabled={filteredLogs.length === 0}
+                    onClick={() => {
+                        const header = ['timestamp', 'type', 'category', 'message', 'details']
+                        const rows = filteredLogs.map((l) =>
+                            [l.timestamp, l.type, l.category, l.message, l.details || ''].map(csvEscape).join(',')
+                        )
+                        const csv = [header.join(','), ...rows].join('\n')
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+                        const url = URL.createObjectURL(blob)
+                        const a = document.createElement('a')
+                        a.href = url
+                        a.download = `cyberai-logs-${activeTenant?.tenant_id || 'workspace'}.csv`
+                        a.click()
+                        URL.revokeObjectURL(url)
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-line bg-white/[0.03] text-[12px] font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                    <Download className="w-3.5 h-3.5" /> Export CSV
                 </button>
             </div>
 

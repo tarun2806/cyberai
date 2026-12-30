@@ -105,17 +105,23 @@ export default function PhishingPage() {
     }
 
     const modes = [
-        { id: 'url' as ScanMode, icon: LinkIcon, label: 'URL Scanner', desc: 'Scan links' },
-        { id: 'email' as ScanMode, icon: Mail, label: 'Email Analysis', desc: 'Check content' },
-        { id: 'sms' as ScanMode, icon: MessageSquare, label: 'SMS Detection', desc: 'Scan texts' }
+        { id: 'url' as ScanMode, icon: LinkIcon, label: 'URL Scanner', desc: 'Lexical LightGBM', disabled: false },
+        { id: 'email' as ScanMode, icon: Mail, label: 'Email Analysis', desc: 'Legacy TF-IDF', disabled: false },
+        { id: 'sms' as ScanMode, icon: MessageSquare, label: 'SMS Detection', desc: 'Unavailable', disabled: true }
     ]
 
     if (!mounted) return null
 
+    const isUnavailable = !result || result.verdict === 'UNAVAILABLE' || result.risk_score === null
+    const isPhishingVerdict = !isUnavailable && String(result.verdict).toUpperCase().includes('PHISHING')
     const risk = result?.risk_score ?? 0
-    const riskColor = risk > 70 ? 'text-red-300' : risk > 40 ? 'text-amber-300' : 'text-emerald-300'
-    const riskBar = risk > 70 ? 'bg-red-400' : risk > 40 ? 'bg-amber-400' : 'bg-emerald-400'
-    const verdictBorder = risk > 50 ? 'border-red-400/25 bg-red-400/[0.04]' : 'border-emerald-400/25 bg-emerald-400/[0.04]'
+    const riskColor = isUnavailable ? 'text-amber-300' : isPhishingVerdict ? 'text-red-300' : risk > 40 ? 'text-amber-300' : 'text-emerald-300'
+    const riskBar = isUnavailable ? 'bg-amber-400' : isPhishingVerdict ? 'bg-red-400' : risk > 40 ? 'bg-amber-400' : 'bg-emerald-400'
+    const verdictBorder = isUnavailable
+        ? 'border-amber-400/25 bg-amber-400/[0.04]'
+        : isPhishingVerdict
+        ? 'border-red-400/25 bg-red-400/[0.04]'
+        : 'border-emerald-400/25 bg-emerald-400/[0.04]'
 
     return (
         <div className="space-y-6 pb-8">
@@ -127,12 +133,14 @@ export default function PhishingPage() {
                         Phishing Intelligence
                     </h1>
                     <p className="text-[13px] text-ink-500 mt-2 max-w-2xl">
-                        Neural analysis for malicious URLs, deceptive emails, and fraudulent messages.
+                        Lexical LightGBM URL scoring and legacy 41-token TF-IDF email analysis. SMS detection is not deployed.
                     </p>
                 </div>
-                <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-accent/20 bg-accent/[0.06]">
-                    <Radar className="w-3.5 h-3.5 text-accent" />
-                    <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-accent">AI core active</span>
+                <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-line bg-white/[0.03]">
+                    <Radar className="w-3.5 h-3.5 text-ink-400" />
+                    <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-300">
+                        {mode === 'url' ? 'LightGBM URL' : 'TF-IDF email'}
+                    </span>
                 </div>
             </div>
 
@@ -154,10 +162,14 @@ export default function PhishingPage() {
                                 return (
                                     <button
                                         key={m.id}
-                                        onClick={() => { setMode(m.id); setResult(null); setInput('') }}
+                                        disabled={m.disabled}
+                                        title={m.disabled ? 'SMS detection model is not deployed' : undefined}
+                                        onClick={() => { if (!m.disabled) { setMode(m.id); setResult(null); setInput('') } }}
                                         className={cn(
                                             'flex flex-col items-center justify-center gap-2 p-4 rounded-xl border transition-all duration-200',
-                                            isActive
+                                            m.disabled
+                                                ? 'border-line bg-white/[0.01] text-ink-600 opacity-50 cursor-not-allowed'
+                                                : isActive
                                                 ? 'border-accent/40 bg-accent/[0.07] text-accent shadow-[0_0_20px_rgba(34,211,238,0.08)]'
                                                 : 'border-line bg-white/[0.02] text-ink-500 hover:border-line-strong hover:bg-white/[0.04] hover:text-ink-200'
                                         )}
@@ -244,7 +256,7 @@ export default function PhishingPage() {
                                     <div className="flex items-start justify-between relative z-10">
                                         <div>
                                             <p className="eyebrow mb-2">Final verdict</p>
-                                            <h2 className={cn('text-3xl md:text-4xl font-bold tracking-tight mb-1', risk > 50 ? 'text-red-300' : 'text-emerald-300')}>
+                                            <h2 className={cn('text-3xl md:text-4xl font-bold tracking-tight mb-1', isUnavailable ? 'text-amber-300' : isPhishingVerdict ? 'text-red-300' : 'text-emerald-300')}>
                                                 {result.verdict}
                                             </h2>
                                             <p className="text-[12px] text-ink-500 font-mono">Composite risk assessment</p>

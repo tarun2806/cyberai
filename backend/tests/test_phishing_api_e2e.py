@@ -31,7 +31,18 @@ def _make_client(engine_mock, *, tenant_id="tenant-alpha"):
         return await call_next(request)
 
     app.include_router(router, prefix="/api/phishing")
-    with patch("app.api.phishing.get_engine", return_value=engine_mock):
+
+    def _mock_resolve_ingestion(request, db):
+        from app.security.tenant_context import TenantAccessError, TenantContext, TenantRole
+        hdr = request.headers.get("x-tenant-id")
+        if hdr and hdr != tenant_id:
+            raise TenantAccessError("Active membership required for requested tenant.", status_code=403)
+        return TenantContext(tenant_id=tenant_id, user_id="analyst-1", role=TenantRole.ANALYST, tenant_type="organization")
+
+    with (
+        patch("app.api.phishing.get_engine", return_value=engine_mock),
+        patch("app.api.phishing.resolve_ingestion_tenant", side_effect=_mock_resolve_ingestion),
+    ):
         yield TestClient(app)
 
 
@@ -104,10 +115,18 @@ def test_analyze_tenant_bound_to_auth_context_and_no_payload_leak_on_error():
     eng = _mock_engine(score=0.25)
     fx = next(f for f in build_synthetic_corpus() if f.fixture_id == "legit_03_transactional_receipt")
     with _make_client(eng, tenant_id="tenant-real") as client:
-        resp = client.post(
+        # Unauthorized spoofed X-Tenant-ID header is rejected with 403
+        r_spoof = client.post(
             "/api/phishing/analyze",
             json={"content": fx.raw_bytes.decode("utf-8"), "tenant_id": "tenant-spoofed"},
             headers={"X-Tenant-ID": "tenant-spoofed"},
+        )
+        assert r_spoof.status_code == 403
+
+        # Body tenant_id spoofing is ignored; verified auth tenant is bound
+        resp = client.post(
+            "/api/phishing/analyze",
+            json={"content": fx.raw_bytes.decode("utf-8"), "tenant_id": "tenant-spoofed"},
         )
     assert resp.status_code == 200
     audit_meta = eng.analyze_event.call_args.kwargs["audit_metadata"]
@@ -317,10 +336,18 @@ def test_scan_empty_url_rejected_and_tenant_spoofing_ignored():
         assert r_empty.status_code == 400
         assert r_empty.json()["detail"] == "URL cannot be empty"
 
-        r_ok = client.post(
+        # Unauthorized spoofed X-Tenant-ID header is rejected with 403
+        r_spoof = client.post(
             "/api/phishing/scan",
             json={"url": "https://www.example.test", "tenant_id": "tenant-spoof", "analyst_verified": True},
             headers={"X-Tenant-ID": "tenant-spoof"},
+        )
+        assert r_spoof.status_code == 403
+
+        # Body tenant_id spoofing is ignored; verified auth tenant is bound
+        r_ok = client.post(
+            "/api/phishing/scan",
+            json={"url": "https://www.example.test", "tenant_id": "tenant-spoof", "analyst_verified": True},
         )
     assert r_ok.status_code == 200
     assert eng.analyze_event.call_args.kwargs["audit_metadata"]["tenant_id"] == "tenant-auth"

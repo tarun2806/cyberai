@@ -68,7 +68,7 @@ cd frontend && npx vitest run && npx tsc --noEmit && npm run build
 ## Documentation Index
 - [Project Overview](docs/PROJECT_OVERVIEW.md) — Scope, capabilities, and feature status
 - [Architecture](docs/ARCHITECTURE.md) — System design and Mermaid flow diagrams
-- [Database Design](docs/DATABASE_DESIGN.md) — Schema, ER diagram, constraints, and migrations (`001`–`009`)
+- [Database Design](docs/DATABASE_DESIGN.md) — Schema, ER diagram, constraints, and migrations (`001`–`012`)
 - [API Reference](docs/API_REFERENCE.md) — REST endpoints, WebSocket protocol, and auth rules
 - [Security](docs/SECURITY.md) — Auth, tenant isolation, fail-closed ML, and auditing
 - [Development Guide](docs/DEVELOPMENT_GUIDE.md) — Setup, env vars, migrations, and testing
@@ -76,7 +76,9 @@ cd frontend && npx vitest run && npx tsc --noEmit && npm run build
 - [Roadmap](docs/ROADMAP.md) — Implemented, planned, blocked, and deferred capabilities
 
 ## Current Status & Known Limitations
-- **Verified baseline:** `405` backend tests passed (`4` skipped), `6/6` frontend Vitest passed, `17/17` Next.js pages built, `27/27` production artifact SHA-256 hashes verified.
+- **Verified baseline:** `613` backend tests passed (`1` skipped), `6/6` frontend Vitest passed, `tsc --noEmit` clean, `17/17` Next.js pages built, `27/27` production artifact + `6/6` code-pinned SHA-256 hashes verified.
+- **Database migration head:** `012_auditlog_tenant_fk` (Alembic verified on SQLite; live PostgreSQL 16 integration & backup/restore tests require a running Postgres 16 / Docker daemon).
+- **Safe disabled operational paths:** `POST /api/malware/scan/async` returns HTTP `501` (pending durable Redis worker); keyed HMAC `ForensicLedger` awaits external signing-key provisioning.
 - **Email model promotion blocked:** Production `phishing_email_logistic_v2.pkl` remains authoritative; candidate `tfidf_logreg_w12` runs only in optional disabled-by-default shadow mode pending real, timestamped `2023–2026` paired email validation data.
 - **Malware detection is alert-only** by policy.
 - **License:** No `LICENSE` file is currently present in the repository root.

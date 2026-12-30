@@ -11,13 +11,21 @@ logger = logging.getLogger("Cyberai.Audit")
 class Auditor:
     @staticmethod
     def capture_metadata(request: Request) -> Dict[str, Any]:
-        user = getattr(request.state, 'user', {})
+        state = getattr(request, 'state', None)
+        user = getattr(state, 'user', None) or {}
+        tenant_ctx = getattr(state, 'tenant_context', None)
+        verified_tenant_id = (
+            tenant_ctx.tenant_id
+            if tenant_ctx is not None and getattr(tenant_ctx, 'tenant_id', None)
+            else user.get('tenant_id')
+        )
         request_id = str(uuid.uuid4())
         
         return {
             "user_id": user.get('uid'),
             "user_email": user.get('email'),
             "user_role": user.get('role'),
+            "tenant_id": verified_tenant_id,
             "endpoint": request.url.path,
             "request_id": request_id,
             "ip_address": request.client.host if request.client else "unknown"

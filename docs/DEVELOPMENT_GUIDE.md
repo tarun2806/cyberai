@@ -57,7 +57,19 @@ cd backend
 DATABASE_URL=sqlite:///./data/cyberai.db alembic upgrade head
 ```
 
-Current migration head: `009_phase72_canonical_evidence`.
+Current migration head: `012_auditlog_tenant_fk`.
+
+## 4.1 Deployment & Backup/Restore (Baseline)
+- **Containers:** `Dockerfile.backend`, `frontend/Dockerfile`, and `docker-compose.yml` (PostgreSQL 16, Redis 7, FastAPI, Next.js — internal bridge network, no public DB/Redis ports, required env vars with no hardcoded secrets).
+- **PostgreSQL driver:** `psycopg2-binary>=2.9.0` is the standardized driver across `backend/requirements.txt`, `docker-compose.yml`, and `.github/workflows/postgresql-migration-check.yml`.
+- **Startup script:** `./START_BACKEND.sh` runs `127.0.0.1 --reload` in development and multi-worker `--no-server-header` (no reload) when `ENVIRONMENT=production`.
+- **Backup & Restore (PostgreSQL custom archive format):**
+  - Backup: `./scripts/backup_database.sh` (`pg_dump --format=custom --no-owner --no-acl`).
+  - Restore: `./scripts/restore_database.sh <backup.dump> --confirm-destructive-restore` (refuses destructive `--clean --if-exists` without explicit flag; production `cyberai` target requires `--force-production-overwrite`).
+- **Operational blockers (safe disabled defaults):**
+  - `POST /api/malware/scan/async` returns HTTP `501` until a durable Redis-backed worker process is deployed.
+  - `backend/app/core/forensic_ledger.py` (keyed HMAC-SHA256) remains unwired until external signing keys (`FORENSIC_HMAC_KEYS` / `FORENSIC_HMAC_ACTIVE_KEY_VERSION`) and a dual-verification migration are provisioned.
+  - TLS / reverse-proxy termination is not yet bundled in Compose.
 
 ## 5. Running Locally
 

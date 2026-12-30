@@ -74,11 +74,14 @@ class OrchestrationAgent:
 
         # 3. Explainability Depth Decision (Option B: Restrict SHAP to forensic/high-severity)
         # SHAP is mathematically intensive and reserved for forensic deep-dives or high-stakes disagreement.
+        # Note: model_agreement is None when <2 signals are available; treat as unavailable evidence
+        # (never compare None < 0.4 or claim independent model agreement).
         if final_severity in ["HIGH", "HIGH RISK", "CRITICAL"]:
-            if explain_mode_requested == "forensic" or model_agreement < 0.4:
-                explain_mode = "FORENSIC" # Escalation to SHAP
-                if model_agreement < 0.4:
-                    reason_codes.append("MODEL_DISAGREEMENT_FORENSIC")
+            if explain_mode_requested == "forensic":
+                explain_mode = "FORENSIC"
+            elif model_agreement is not None and model_agreement < 0.4:
+                explain_mode = "FORENSIC"
+                reason_codes.append("MODEL_DISAGREEMENT_FORENSIC")
             else:
                 explain_mode = "FAST_XAI"
         else:

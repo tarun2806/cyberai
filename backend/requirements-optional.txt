@@ -1,0 +1,18 @@
+# Optional heavyweight training, experimental, and LLM provider dependencies.
+# NOT required for core FastAPI runtime or production ML inference
+# (LightGBM / XGBoost / scikit-learn).
+# Install with: pip install -r backend/requirements.txt -r backend/requirements-optional.txt
+
+# Experimental / offline training deep-learning frameworks
+tensorflow>=2.15.0
+transformers>=4.35.0
+torch>=2.1.0
+
+# Optional email NLP utilities
+nltk>=3.8.0
+regex>=2023.10.0
+
+# Optional external LLM providers (guarded by try/except in llm_engine.py)
+openai>=1.0.0
+anthropic>=0.7.0
+google-generativeai>=0.3.0

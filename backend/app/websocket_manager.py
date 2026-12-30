@@ -166,15 +166,15 @@ class ConnectionManager:
             logger.info(f"[WS] Connection closed: {user_metadata['email']} (ID: {user_metadata['connection_id']})")
 
     async def _send_local_text(self, message_str: str, tenant_id: Optional[str] = None):
-        """Send raw JSON text to local clients. When tenant_id is set, strictly isolate to that tenant room."""
-        if tenant_id is not None:
-            targets = [
-                (ws, self.active_connections[ws])
-                for ws in list(self.tenant_rooms.get(tenant_id, ()))
-                if ws in self.active_connections
-            ]
-        else:
-            targets = list(self.active_connections.items())
+        """Send raw JSON text strictly to the specified tenant room (fail-closed if tenant_id is missing)."""
+        if not tenant_id:
+            logger.warning("[WS] Refusing unscoped local broadcast without verified tenant_id.")
+            return
+        targets = [
+            (ws, self.active_connections[ws])
+            for ws in list(self.tenant_rooms.get(tenant_id, ()))
+            if ws in self.active_connections
+        ]
         for ws, user_metadata in targets:
             try:
                 await ws.send_text(message_str)
@@ -185,6 +185,16 @@ class ConnectionManager:
                 except Exception:
                     pass
                 logger.debug(f"[WS] Local send failed for {user_metadata['email']}: {e}")
+                self.disconnect(ws)
+
+    async def broadcast_system(self, message: dict) -> None:
+        """Explicit administrative/system-wide broadcast (never use for tenant-owned threat events)."""
+        message_str = json.dumps(message)
+        for ws, user_metadata in list(self.active_connections.items()):
+            try:
+                await ws.send_text(message_str)
+            except Exception as e:
+                logger.debug(f"[WS] System broadcast send failed for {user_metadata.get('email')}: {e}")
                 self.disconnect(ws)
 
     # --- Pub/Sub Event Publishing ---
@@ -355,9 +365,12 @@ class ConnectionManager:
 
     # --- Backward-Compatible Public Broadcast Methods ---
 
-    async def broadcast(self, message: dict):
-        """Send a threat alert to all authorized SOC clients across all workers."""
-        await self.publish_event(event_type="threat_event", payload=message)
+    async def broadcast(self, message: dict, *, tenant_id: Optional[str] = None):
+        """Send a threat alert strictly to the owning tenant's authorized SOC clients."""
+        resolved_tenant = tenant_id if tenant_id is not None else (message.get("tenant_id") if isinstance(message, dict) else None)
+        if not resolved_tenant:
+            raise ValueError("Verified tenant_id is required for threat-event broadcasts.")
+        await self.publish_event(event_type="threat_event", payload=message, tenant_id=resolved_tenant)
 
     async def broadcast_incident_created(self, incident_data: dict):
         """Broadcast incident creation event across all workers."""

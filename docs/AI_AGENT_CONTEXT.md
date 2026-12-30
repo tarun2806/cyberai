@@ -11,7 +11,7 @@ This is the single canonical handoff document for any AI coding agent continuing
 
 ## 2. Current Verified State
 - **Branch / HEAD:** `main` — round-1 audit remediation committed as `31d8937`; round-2 closure pass follows (see §8).
-- **Alembic migration head:** `011_attestation_payload`.
+- **Alembic migration head:** `012_auditlog_tenant_fk`.
 - **Production artifacts:** `27/27` verified SHA-256 checksums in `artifacts/artifacts_manifest.json`.
 - **Backend test baseline:** `576 passed, 4 skipped` after round-1 (`pytest backend/tests -q --no-cov`); EMBER probe timeout flake resolved.
 - **Unified evaluation contract & runner:** `backend/app/core/evaluation_contract.py` (`EvaluationResult`, `evaluate_predictions()`, deterministic stratified bootstrap 95% CIs, duplicate/fingerprint tracking, `scaler_fingerprint`, `ALLOWED_SCORE_SEMANTICS`) integrated via read-only `backend/scripts/run_unified_evaluations.py` → `artifacts/training_candidates/unified_eval_report.json` (`REPRODUCIBLE=TRUE`, SHA-256 `d576839e0063b9c845649e269798f63d9af2f84e1c4bec2cad94adf9a96427e5`; tests: `test_evaluation_contract.py`, `test_unified_evaluation_pipeline.py`).
